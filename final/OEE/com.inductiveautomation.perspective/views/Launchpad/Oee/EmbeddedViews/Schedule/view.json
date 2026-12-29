@@ -1,14 +1,6 @@
 {
   "custom": {},
-  "params": {
-    "lineName": "Line1"
-  },
-  "propConfig": {
-    "params.lineName": {
-      "paramDirection": "input",
-      "persistent": true
-    }
-  },
+  "params": {},
   "props": {
     "defaultSize": {
       "height": 221,
@@ -55,7 +47,7 @@
           "props.params.lineName": {
             "binding": {
               "config": {
-                "path": "view.params.lineName"
+                "path": "session.custom.launchpad.oee.selectedLine"
               },
               "type": "property"
             }
@@ -93,7 +85,7 @@
           "props.params.lineName": {
             "binding": {
               "config": {
-                "path": "view.params.lineName"
+                "path": "session.custom.launchpad.oee.selectedLine"
               },
               "type": "property"
             }
@@ -131,7 +123,7 @@
           "props.params.lineName": {
             "binding": {
               "config": {
-                "path": "view.params.lineName"
+                "path": "session.custom.launchpad.oee.selectedLine"
               },
               "type": "property"
             }

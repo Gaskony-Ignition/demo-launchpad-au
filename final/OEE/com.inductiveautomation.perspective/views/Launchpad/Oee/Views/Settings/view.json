@@ -442,9 +442,7 @@
                     "showCloseIcon": true,
                     "title": "Shift Schedule",
                     "type": "open",
-                    "viewParams": {
-                      "lineName": "{view.custom.selectedLine}"
-                    },
+                    "viewParams": {},
                     "viewPath": "Launchpad/Oee/EmbeddedViews/Schedule",
                     "viewportBound": false
                   },

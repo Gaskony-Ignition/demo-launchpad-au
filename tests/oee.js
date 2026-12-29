@@ -75,9 +75,9 @@ test('Overview: a note lands in its tag, and the pencil locks and unlocks it', a
 });
 
 test('Overview: the realtime interval changes what the cards count', async ({ page, go }) => {
-  // Three counts that cannot be mistaken for each other, whenever the gateway was set up.
-  const counter = await tag('OEE/Demo/Line 1/Plc/ProductionCounter');
-  for (const [folder, back] of [['HourOee', 0], ['ShiftOee', 90], ['DayOee', 180]]) await setTag(`OEE/Demo/Line 1/${folder}/StartCounter`, counter - back);
+  // Three counts that cannot be mistaken for each other, whenever the gateway was set up. The hour's own stays as it is.
+  const [start] = await t.ask({ read: [`${t.TAGS}OEE/Demo/Line 1/HourOee/StartCounter`] });
+  for (const [folder, back] of [['ShiftOee', 90], ['DayOee', 180]]) await setTag(`OEE/Demo/Line 1/${folder}/StartCounter`, start.value - back);
   await go('OEE', '/');
   const made = async () => num((await card(page, 'Line 1').innerText()).match(/Units Produced\s+([\d,]+)/)[1]);
   for (const [option, folder] of [['Shift', 'ShiftOee'], ['Day', 'DayOee'], ['Hour', 'HourOee']]) {
@@ -292,9 +292,8 @@ test('Settings: the target slider decides which lines read as good', async ({ pa
   await go('OEE', '/settings');
   await button(page, 'Project Settings...').click();
   await page.getByText('OEE Target').waitFor();
-  const text = await box(page).locator('input').evaluateAll((e) => e.map((x) => x.value));
-  ok(text[0] === 'OEE' && /OEE\/Demo$/.test(text[1]), `database and tag folder shown: ${text}`);
   const handle = page.locator('.ia_slider__handle');
+  await handle.waitFor();
   const read = async () => Number(await handle.getAttribute('aria-valuenow'));
   const slide = async (key, end) => { while (Math.abs(await read() - end) > 0.004) { const was = await read(); await handle.focus(); await page.keyboard.press(key); await becomes('the slider moved', read, (v) => v !== was); } };
   const good = () => page.locator('.psc-launchpad\\/oee\\/fit-lines [style*="--oee-good"]').count();

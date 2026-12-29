@@ -108,11 +108,14 @@ test('Overview: the trend changes its aggregation without opening, and opens on 
     const lines = all.map((e) => y(e.getAttribute('d') || '')).filter((v) => v.length > 12 && Math.max(...v) - Math.min(...v) > 5);
     return lines.length ? lines[0].reduce((a, b) => a + b, 0) / lines[0].length : null;
   });
-  const most = await becomes('a line drawn', level, (v) => v !== null);
+  // The chart grows into place, so a level counts once it has stopped moving.
+  let last = null;
+  const still = async () => { const v = await level(); const same = v !== null && v === last; last = v; return same ? v : null; };
+  const most = await becomes('a line drawn', still, (v) => v !== null);
   await choose(page, trend.locator('.ia_dropdown'), 'Minimum');
-  await becomes('the least of each hour, drawn lower', level, (v) => v > most + 0.8);
+  await becomes('the least of each hour, drawn lower', still, (v) => v > most + 0.8);
   await choose(page, trend.locator('.ia_dropdown'), 'Maximum');
-  await becomes('the most of each hour again', level, (v) => Math.abs(v - most) < 0.5);
+  await becomes('the most of each hour again', still, (v) => v !== null && Math.abs(v - most) < 0.5);
   ok(await page.locator('.ia_popup').count() === 0, 'choosing an aggregation opened the popup as well');
   await trend.locator('text=Hourly Case Analysis').click();
   await box(page).getByText('Daily Production Expected').first().waitFor();
