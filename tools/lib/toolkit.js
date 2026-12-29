@@ -1,35 +1,25 @@
-// Find the Ignition toolkit that these dev scripts borrow Playwright and the
-// gateway credentials from. IGNITION_TOOLKIT must point at its checkout.
+// Find Playwright for these dev scripts: an installed one, else the Ignition toolkit's
+// (IGNITION_TOOLKIT points at its checkout, which also holds the gateway credentials).
+const fs = require('fs');
 const path = require('path');
 
-if (!process.env.IGNITION_TOOLKIT) {
-  throw new Error('IGNITION_TOOLKIT is not set: point it at the ignition-claude-toolkit checkout');
-}
-const ROOTS = [process.env.IGNITION_TOOLKIT];
-
-const PLAYWRIGHT = [].concat(
-  ...ROOTS.map((r) => [
-    path.join(r, 'plugins/ignition/skills/verify-view/tool/node_modules/playwright'),
-    path.join(r, 'plugins/ignition/skills/scan/tool/node_modules/playwright'),
-  ]),
-);
+const ROOTS = process.env.IGNITION_TOOLKIT ? [process.env.IGNITION_TOOLKIT] : [];
+const PLAYWRIGHT = [].concat(...ROOTS.map((r) => [
+  path.join(r, 'plugins/ignition/skills/verify-view/tool/node_modules/playwright'),
+  path.join(r, 'plugins/ignition/skills/scan/tool/node_modules/playwright'),
+]));
 
 function playwright(who) {
   for (const p of [null].concat(PLAYWRIGHT)) {
     try { return p ? require(p) : require('playwright'); } catch (e) { /* next */ }
   }
-  console.error(`${who || 'tools'}: playwright not found - looked in ${PLAYWRIGHT.join(', ')}`);
+  console.error(`${who || 'tools'}: playwright not found: install it, or point IGNITION_TOOLKIT at the toolkit checkout`);
   process.exit(2);
 }
 
 // <toolkit>/plugins/ignition/<rel>, first root that has it; undefined if none do.
 function toolkitFile(rel) {
-  const fs = require('fs');
-  for (const r of ROOTS) {
-    const p = path.join(r, 'plugins/ignition', rel);
-    if (fs.existsSync(p)) return p;
-  }
-  return undefined;
+  return ROOTS.map((r) => path.join(r, 'plugins/ignition', rel)).find((p) => fs.existsSync(p));
 }
 
 module.exports = { playwright, toolkitFile, ROOTS };
