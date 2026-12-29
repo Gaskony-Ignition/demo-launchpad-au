@@ -320,22 +320,20 @@ test('Settings: the target slider decides which lines read as good', async ({ pa
   // The bars on show: a card also holds a hidden field that is painted bad while its line has a fault.
   const bars = (colour) => page.locator(`.psc-launchpad\\/oee\\/fit-lines [style*="--oee-${colour}"]`)
     .evaluateAll((e) => e.filter((x) => x.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && x.getBoundingClientRect().width > 0).length);
+  // A line that has made nothing in the hour has a bar of no width, in either colour.
+  const made = async () => (await t.ask({ read: [1, 2, 3, 4, 5, 6, 7].map((n) => `${t.TAGS}OEE/Demo/Line ${n}/HourOee/O`) })).filter((o) => o.value > 0).length;
   const show = async () => { await page.locator('.ia_popup [class*="close" i]').first().click(); await button(page, 'Overview').click(); await card(page, 'Line 7').waitFor(); };
   await becomes('the target shown', read, 0.45);
   await slide('ArrowRight', 1);
   await show();
-  await becomes('good and bad against a target of 100%', async () => [await bars('good'), await bars('bad')], [0, 7]);
+  await becomes('good and bad against a target of 100%', async () => [await bars('good'), await bars('bad') === await made()], [0, true]);
   await button(page, 'Settings').click();
   await button(page, 'Project Settings...').click();
   await becomes('the target kept', read, 1);
   await slide('ArrowLeft', 0.29);
   await slide('ArrowLeft', 0);
   await show();
-  // Good is above the target, so a line that has made nothing yet is still bad.
-  await becomes('good and bad against a target of 0, as the tags have it', async () => {
-    const made = (await t.ask({ read: [1, 2, 3, 4, 5, 6, 7].map((n) => `${t.TAGS}OEE/Demo/Line ${n}/HourOee/O`) })).filter((o) => o.value > 0).length;
-    return [await bars('good') === made, await bars('bad') === 7 - made];
-  }, [true, true]);
+  await becomes('good and bad against a target of 0, as the tags have it', async () => [await bars('good') === await made(), await bars('bad')], [true, 0]);
 });
 
 test('Settings: the project settings show the database and the tag folder in use, to read only', async ({ page, go }) => {
