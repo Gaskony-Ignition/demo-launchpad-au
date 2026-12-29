@@ -2,7 +2,7 @@ RESULT: IN PROGRESS
 
 # Release candidate 3.5.0: progress report
 
-Written 29/12/2026, 19:42 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
+Written 29/12/2026, 21:05 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
 
 ## The matrix at that commit
 
@@ -42,7 +42,9 @@ The rates and rollover tests now check for both, and were shown to fail without 
 
 The same run also showed Update tags failing once on KPI, on a script import while the project was loading; the import is gone.
 
-All six suites are running again at ca3d0e2; no result yet.
+At ca3d0e2 five suites passed whole and edge passed 108 of 109. The one failure was the target slider test: the hour had just turned, a line that was down had made nothing, and the test counted a bar that has no width. 3ac10f0 corrects the test. The OEE suite then passed three times in a row on Edge, the first of them across an hour change.
+
+Running at 3ac10f0 now, one after the other: the six suites, the release build with its gates, then the four suites on the release zips. No result yet.
 
 ## Failed since the last report, and fixed
 
@@ -61,8 +63,7 @@ Tests, each explained in its commit: a value read or typed over before it had ar
 
 1. The two fixes above, and all six suites at that commit.
 2. The release build with its gates, and standard, upgrade, edge and edge-upgrade on the four release zips.
-3. The last break records, for tests whose break was not yet written down.
-4. `cloud/rc-3.5.0` with `gate/GATE.md`, the four zips, their SHA256 and the records.
+3. `cloud/rc-3.5.0` with `gate/GATE.md`, the four zips, their SHA256 and the records.
 
 ## Packaging
 
