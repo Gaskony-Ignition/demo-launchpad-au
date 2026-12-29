@@ -47,13 +47,12 @@ The code waits for the scan to finish before it acts on anything the scan was
 meant to register. It is a configuration rescan, not a gateway restart, and
 nothing here restarts the gateway.
 
-A resource written as a file has no signature, and the gateway applies an
-unsigned resource again on every later scan: the database connection and the
-tag provider restart, and tags left half-started by that log an error on every
-change. So Setup then has the gateway sign what it wrote (`_signResources`),
-through the configuration manager, on its own resources only. On a gateway set
-up by a release that did not do this, it signs them and asks for one gateway
-restart, which is what ends the errors already running.
+The gateway applies a resource without a valid signature again on every scan:
+the database connection and the tag provider restart, and tags left half-started
+by that log an error on every change. So Setup signs each file it writes before
+the scan (`_signResources`), with the gateway's own `LastModification`, and only
+its own resources. On a gateway set up by a release that did not, it signs them
+and asks for one gateway restart, which ends the errors already running.
 
 ## What it creates
 

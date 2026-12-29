@@ -153,7 +153,7 @@ test('Setup left no error in the log and no resource unsigned', async () => {
   await ask({ scan: 'config' });
   const n = await pulse();
   await becomes('the demo running on', pulse, (v) => v !== n, 60000);
-  const lines = log().split('\n').filter((l) => /Error processing tag value|Unexpected error during|setup step .* failed/.test(l) && !/setup step database failed/.test(l));
+  const lines = log().split('\n').filter((l) => /Error processing tag value|Unexpected error during|setup step .* failed|Tag clash|Shutting down tag provider 'launchpad'|Shutting down tag provider 'edge'/.test(l) && !/setup step database failed/.test(l));
   same(lines.slice(0, 3), [], `${lines.length} log lines`);
   same(inside('sh', '-c', `cd ${DATA}/config/resources/core; grep -rl launchpad-setup --include=resource.json --include=unary-resource.json . | xargs -r -d '\\n' grep -L lastModificationSignature || true`).trim(), '', 'unsigned resources');
 }, { serial: true, before: true });

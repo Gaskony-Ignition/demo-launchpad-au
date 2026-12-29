@@ -12,6 +12,7 @@ export LP_EDITION=$1 LP_URL=${LP_URL:-http://localhost:8091} LP_CONTAINER=launch
 ZIPS=$2; shift 2
 OLD=""
 if [ -d "${1:-}" ]; then OLD=$1; shift
+elif [ -d "${LP_RELEASES:-/nowhere}/${1:-}" ]; then OLD=$LP_RELEASES/$1; shift   # already downloaded
 elif [[ "${1:-}" =~ ^v[0-9.]+$ ]]; then
   OLD=$(mktemp -d /tmp/launchpad-old.XXXX)
   for f in OEE KPI OEE_Edge KPI_Edge; do
@@ -64,6 +65,7 @@ run() {
     case "${LP_ONE:-}:$s" in OEE:kpi|OEE:dashboard|KPI:oee) continue ;; esac
     suite "$s"
   done
+  docker logs $LP_CONTAINER > "$LP_OUT/${LP_ONE:+$LP_ONE-}gateway.log" 2>&1
 }
 if [ "$LP_EDITION" = edge ]; then
   # An Edge gateway holds one project, so each of the two gets a gateway of its own.

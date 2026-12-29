@@ -229,12 +229,12 @@ def _configResource(module, kind, name, config, description, extra=None):
 
 
 def _configScan():
-	"""Register config resources by asking the configuration manager to scan, then have them signed."""
+	"""Sign the config resources Setup wrote, then register them by asking the configuration manager to scan."""
 	# Not system.project.requestScan(): the gateway has two "Scan File System" buttons and the wrong one does nothing.
 	from java.util.concurrent import TimeUnit
 	from com.inductiveautomation.ignition.gateway import IgnitionGateway
-	IgnitionGateway.get().getConfigurationManager().requestScan().get(90, TimeUnit.SECONDS)
 	_signResources()
+	IgnitionGateway.get().getConfigurationManager().requestScan().get(90, TimeUnit.SECONDS)
 	return True
 
 
@@ -249,22 +249,55 @@ def _isOurs(path):
 
 
 def _signResources():
-	"""Have the gateway sign the config resources Setup wrote; return how many needed it."""
+	"""Sign each resource of Setup's that is not signed, in its file; return how many needed it."""
 	# Every scan re-applies an unsigned resource even when nothing changed. That restarts the database connection and
 	# the tag provider, and tags still starting are left running against the stopped provider until a gateway restart.
-	from java.util.concurrent import TimeUnit
-	from com.inductiveautomation.ignition.gateway import IgnitionGateway
-	from com.inductiveautomation.ignition.common.resourcecollection import ChangeOperation, LastModification
-	cm = IgnitionGateway.get().getConfigurationManager()
-	ops = []
-	for res in cm.find("core").get().getResources():
-		# A resource whose file is unsigned is held in memory as modified by "external".
-		stamp = LastModification.of(res)
-		if _isOurs(str(res.getResourcePath())) and stamp.isPresent() and stamp.get().actor() == "external":
-			ops.append(ChangeOperation.newModifyOp(LastModification.update(res, "launchpad-setup"), res.getResourceSignature()))
-	if ops:
-		cm.push(ops).get(60, TimeUnit.SECONDS)
-	return len(ops)
+	# In the file, before the scan: signing one the gateway already runs is a change, and restarts it as well.
+	signed = 0
+	base = os.path.join(_abs(RESOURCES), "core")
+	for folder, _folders, names in os.walk(base):
+		path = os.path.relpath(folder, base).replace(os.sep, "/")
+		for name in ("resource.json", "unary-resource.json"):
+			if name in names and _isOurs(path) and _signManifest(folder, path, name):
+				signed += 1
+	return signed
+
+
+def _signManifest(folder, path, name):
+	"""Sign the resource at `path` (<module>/<type>/<name>) as the gateway would; return False if it is signed."""
+	from java.io import File
+	from java.lang import String
+	from java.nio.file import Files
+	from java.util import Map
+	from com.inductiveautomation.ignition.common.gson import Gson, JsonElement
+	from com.inductiveautomation.ignition.common.gson.reflect import TypeToken
+	from com.inductiveautomation.ignition.common.resourcecollection import (
+	    LastModification, Resource, ResourcePath, ResourceType)
+	manifest = json.loads(_read(os.path.join(folder, name)))
+	attributes = manifest.get("attributes", {})
+	if "lastModification" not in attributes:
+		return False  # a folder the gateway made, which it does not sign either
+	unary = name.startswith("unary")
+	parts = path.split("/") + (["_unary"] if unary else [])
+	builder = Resource.newBuilder().setUnary(unary).setResourcePath(
+	    ResourcePath(ResourceType(parts[0], parts[1]), "/".join(parts[2:])))
+	builder.setApplicationScope(str(manifest["scope"])).setVersion(int(manifest["version"]))
+	builder.setRestricted(bool(manifest["restricted"])).setOverridable(bool(manifest["overridable"]))
+	if manifest.get("description"):
+		builder.setDocumentation(manifest["description"])
+	# A Java map throughout: putAttribute() from Jython would store true as the number 1, and sign that.
+	builder.setAttributes(Gson().fromJson(
+	    json.dumps(attributes), TypeToken.getParameterized(Map, [String, JsonElement]).getType()))
+	for data in manifest["files"]:
+		builder.putData(data, Files.readAllBytes(File(os.path.join(folder, data)).toPath()))
+	resource = builder.build()
+	if LastModification.verify(resource):
+		return False
+	fresh = LastModification.update(resource, "launchpad-setup").getAttributes()
+	attributes["lastModification"] = json.loads(str(fresh.get("lastModification")))
+	attributes["lastModificationSignature"] = str(fresh.get("lastModificationSignature")).strip('"')
+	_write(os.path.join(folder, name), system.util.jsonEncode(manifest))
+	return True
 
 
 def _waitFor(test, seconds=60, interval=2, report=None, what=None):
@@ -303,6 +336,13 @@ def providerReady():
 	# Not a browse: browsing a missing provider returns empty instead of raising.
 	return os.path.exists(os.path.join(
 	    _abs(RESOURCES), CORE, "tag-provider", PROVIDER))
+
+
+def providerRunning():
+	"""True once the gateway has started the tag provider and loaded what it holds."""
+	from com.inductiveautomation.ignition.gateway import IgnitionGateway
+	provider = IgnitionGateway.get().getTagManager().getTagProvider(PROVIDER)
+	return provider is not None and provider.isRunning()
 
 
 def expectedLines():
@@ -826,6 +866,12 @@ def run(progress=None, force=False, history=True, tags=False):
 	if launchpad.edition.isEdge():
 		step("edgeVisualization", lambda: ensureEdgeVisualization(force),
 		     "pointing Edge at Perspective")
+	step("signatures", _signResources, "checking the installed resources are signed")
+	if isinstance(report["signatures"], int) and report["signatures"]:
+		# Signing stops the restarts; only a gateway restart drops the tag scripts an earlier one left running.
+		report["restart"] = True
+		reporter.closing.append("RESTART THE GATEWAY ONCE to finish: its tags were set up by an older release, "
+		                        "whose tag scripts keep running twice until you do.")
 	step("database", lambda: ensureDatabase(force), "creating the database connection")
 	# Stop here on failure: every later resource names this database.
 	if report.get("database") == "FAILED":
@@ -858,14 +904,8 @@ def run(progress=None, force=False, history=True, tags=False):
 		step("configScan", lambda: _configScan() and ", ".join(written), "registering gateway resources")
 	else:
 		report["configScan"] = "skipped - nothing new to register"
-		step("signatures", _signResources, "checking the installed resources are signed")
-		if isinstance(report["signatures"], int) and report["signatures"]:
-			# Signing stops the restarts; only a gateway restart drops the tag scripts an earlier one left running.
-			report["restart"] = True
-			reporter.closing.append("RESTART THE GATEWAY ONCE to finish: its tags were set up by an older release, "
-			                        "whose tag scripts keep running twice until you do.")
 	reporter.start("waiting for the database connection and tag provider")
-	if not _waitFor(lambda: databaseReady(_dbName()) and providerReady(), 90,
+	if not _waitFor(lambda: databaseReady(_dbName()) and providerRunning(), 90,
 	                report=reporter, what="waiting for the database connection "
 	                                      "and tag provider"):
 		reporter.failed("still not available after 90s")
