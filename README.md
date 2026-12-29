@@ -32,7 +32,7 @@ no PLC, no OPC server, no field device.
 ![OEE Settings showing the Gateway setup card and the Appearance card's theme dropdown](docs/images/oee-setup.png)
 *Settings — the whole install is the first card. The second picks the theme.*
 
-![The same OEE overview rendered under the Nord light theme](docs/images/oee-overview-light-theme.png)
+![The same OEE overview rendered under Ignition's Light theme](docs/images/oee-overview-light-theme.png)
 *The same page under a light theme. Every colour but the chart series follows the
 gateway's Perspective theme.*
 
@@ -53,7 +53,7 @@ gateway's Perspective theme.*
 Two ordinary Ignition project exports. There is nothing to unpack and nothing to load
 by hand.
 
-1. Download `OEE-<version>.zip` and/or `KPI-<version>.zip` from the
+1. Download `OEE-v<version>.zip` and/or `KPI-v<version>.zip` from the
    [latest release](../../releases/latest).
 2. Import each via **Platform → Projects → Import Project**. Name them `OEE` and
    `KPI` — setup points the gateway scripting project at `OEE` by name. Either
@@ -70,7 +70,13 @@ is missing, so pressing it twice is safe.
 Pressing it again is also how you take a fix. Import a newer release over the top with
 **Allow Overwrite**, press **Set up this gateway**, and anything the new version knows
 how to repair — a database connection made by an older release, say — is brought up to
-date in place. Your data is not touched.
+date in place. Your notes, rates, dashboards and history stay. If Setup ends by asking for
+a gateway restart, do it once: the tags were set up by a release whose scripts run twice
+until then.
+
+**Allow Overwrite replaces the project, its Project Properties included.** The zips carry
+the stock ones: identity provider `default`, no default database, no default tag provider.
+If you changed yours, or edited a screen, note it first and set it again afterwards.
 
 Two things it will not do. It won't repoint a gateway scripting project already set to
 something else. And if a connection under the project's own name is already there and is *not*
@@ -109,7 +115,7 @@ and KPI's dashboards are kept in the gateway's own data directory instead of in
 SQL, and KPI's tag history is seeded through `system.historian` rather than by
 writing the historian's tables.
 
-The install differs in two ways there — Edge has no project import UI, and one
+The install differs in two ways there — Edge refuses a project import, and one
 gateway setting has to change before any Perspective session will open at all.
 **[docs/EDGE.md](docs/EDGE.md)** covers both, and what the two builds do and do
 not share.
@@ -121,9 +127,8 @@ The OEE engine, UDT structure and screen designs are the original's. What change
 - **A one-click install.** The original is a set of resources you assemble by hand;
   here it's the Setup button above, which reports each step and is also exposed as a
   WebDev endpoint for scripting.
-- **The pages laid out to fit** at a normal window size — verified at 1920×1080 and
-  1600×900 against the rendered DOM — with a trimmed header and reformatted Production
-  Summary tables.
+- **The pages laid out to fit** a laptop first — 1366×640 without scrolling, then up to
+  1920×1080 — with a trimmed header and reformatted Production Summary tables.
 - **Theme-driven colour.** The original paints a fixed dark palette; here every colour
   but the chart series resolves from the gateway's Perspective theme, so Ignition's
   own six and any custom theme all work. A `color-scheme` declaration comes with it,
@@ -139,6 +144,13 @@ The OEE engine, UDT structure and screen designs are the original's. What change
   so the screens are populated whatever hour you open them.
 - **A flat tag layout**, `[Launchpad]OEE/…`, and history paths derived from the
   gateway's system name rather than baked in.
+
+## Changing it
+
+`./package.sh` builds the four zips into `dist/`; it runs from a checkout of the author's
+workspace, whose shared build script it uses. [docs/TESTING.md](docs/TESTING.md) lists every
+action the two projects offer, the test that covers it, and how to run them on a throwaway
+gateway. [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md) explains the script library.
 
 ## Use it however you like
 

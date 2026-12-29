@@ -7,6 +7,8 @@ Notes for whoever maintains `launchpad.*`. They were module docstrings; the code
 - Each project ships its own SQLite file, `${data}/OEE.db` and `${data}/KPI.db`. The schema is SQLite DDL and SQLite needs no credentials, so Setup can create the connection outright. Moving to Postgres or MSSQL needs portable DDL first; pointing Setup at an existing non-SQLite connection would half-build the schema, which is why it refuses.
 - The tag historian is one gateway provider with one database. It belongs to KPI; OEE never creates it.
 - The connection URL sets `journal_mode=WAL` so writers do not block readers, and `busy_timeout=30000` so a second writer waits instead of failing with SQLITE_BUSY.
+- Setup has the gateway sign the resources it wrote. An unsigned one is applied again on every config scan, which restarts the tag provider under its own running tags.
+- Check compares tag definitions, not file text: Set Rate writes a tag's tooltip and unit, and the gateway then saves the whole file again in its own order.
 - Pressing Setup again does not reinstall tags. Installing over live tags leaves the old tag script subscribed, so the counter runs twice per tick until a gateway restart. A reinstall is asked for explicitly (`tags=1`, the Update tags button).
 
 ## launchpad.store (OEE)

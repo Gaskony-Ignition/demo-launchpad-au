@@ -71,10 +71,12 @@ async function importProject(page, { name, file, overwrite }) {
 }
 
 // Platform > Projects > Scan File System, for a project put in the projects folder by hand (Edge refuses an import).
-async function scanProjects(page) {
-  await press(page, page.locator('text=Platform').first(), 'Platform');
-  await press(page, page.locator('text=Projects').first(), 'Projects');
+async function scanProjects(page, url) {
+  if (!/\/platform\/system\/projects/.test(page.url())) await page.goto(`${url}/app/platform/system/projects`, { waitUntil: 'load' });
   await press(page, page.locator('button:has-text("Scan File System")').first(), 'Scan File System');
+  const ask = page.locator('.MuiModal-root').last();
+  await ask.locator('button:has-text("Scan File System")').click();
+  await ask.waitFor({ state: 'hidden', timeout: 120000 });
 }
 
 const clientUrl = (url, project, route) => `${url}/data/perspective/client/${project}${route}`;

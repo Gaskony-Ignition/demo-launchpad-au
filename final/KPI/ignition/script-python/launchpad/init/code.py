@@ -341,6 +341,17 @@ def historyRowsSince(since):
 	return total
 
 
+def _firstSample(path, sinceMs):
+	"""Return the time in ms of the first sample Edge's historian holds from sinceMs on, or None."""
+	try:
+		points = system.historian.queryRawPoints(paths=[path], startTime=system.date.fromMillis(int(sinceMs)),
+		                                         endTime=system.date.now())
+		stamps = [system.date.toMillis(points.getValueAt(r, 0)) for r in range(points.getRowCount())]
+		return min(stamps) if stamps else None
+	except:
+		return None
+
+
 def backfillEdge(hours=48, step=15, force=False):
 	"""Seed KPI tag history through system.historian on a gateway with no database."""
 	# system.tag.storeTagHistory accepts the call against Edge's historian but stores nothing.
@@ -357,20 +368,6 @@ def backfillEdge(hours=48, step=15, force=False):
 	startMs = nowMs - count * stepMs
 	stamps = [int(startMs + i * stepMs) for i in range(count)]
 
-	if not force:
-		# Probe the old end of the window: only a backfill writes there, live recording fills the recent end.
-		try:
-			probe = system.historian.queryRawPoints(
-				paths=[tags[0][0]],
-				startTime=system.date.fromMillis(startMs),
-				endTime=system.date.fromMillis(int(startMs + 2 * stepMs)))
-			if probe.getRowCount():
-				return {"rows": 0, "tags": len(tags), "tagsSeeded": 0,
-				        "tagsSkipped": len(tags),
-				        "note": "already seeded - pass force to redo it"}
-		except:
-			pass
-
 	total, skipped, skippedPaths = 0, 0, []
 	# Wait once for the set to publish; per-tag waits would multiply the delay.
 	import time
@@ -381,6 +378,14 @@ def backfillEdge(hours=48, step=15, force=False):
 		time.sleep(2)
 
 	for path, isInt in tags:
+		# Up to the tag's first recorded sample; a tag with samples at the old end is seeded already.
+		before = nowMs
+		if not force:
+			first = _firstSample(path, startMs)
+			if first is not None and first <= startMs + 2 * stepMs:
+				skipped += 1
+				continue
+			before = first or nowMs
 		leaf = path.split("]")[-1].lower()
 		shape = _SHAPES.get(leaf)
 		base = baseValue(path, shape, attempts=(10 if shape else 1))
@@ -399,7 +404,7 @@ def backfillEdge(hours=48, step=15, force=False):
 				shape = None
 
 		values, quals, times = [], [], []
-		for ts in stamps:
+		for ts in [ts for ts in stamps if ts < before]:
 			v = sampleValue(path, base, engHigh, ts, amp, shape)
 			values.append(int(round(v)) if isInt else v)
 			quals.append(192)

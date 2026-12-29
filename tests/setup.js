@@ -124,6 +124,8 @@ const seeded = async (back = 40) => (EDGE ? ask({ historyRows: `${t.TAGS}KPI/Air
   return n;
 })());
 test('KPI route: backfill leaves seeded history alone, and with force writes it again', async () => {
+  const had = await seeded();
+  ok(had >= 150, `Setup seeded ${had} samples of the air pressure older than an hour`);
   same((await act('KPI', 'backfill')).rows, 0, 'rows written over an existing seed');
   if (!EDGE) for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p} WHERE t_stamp < ?`, args: [Date.now() - 3600e3], db: 'KPI' });
   const r = await act('KPI', 'backfill', '&force=1');
@@ -173,11 +175,11 @@ test('OEE Settings: Check names what is missing, and Set up this gateway puts it
   await page.getByText(/everything is in place/).waitFor();
 }, { serial: true });
 
-test('a config scan disturbs nothing: no tag restarts and no script fails', async () => {
+test('OEE: a config scan disturbs nothing: no tag restarts and no script fails', async () => {
   await ask({ scan: 'config' });
   const from = new Date().toISOString();
-  const a = await tag(`${L1}/Plc/ProductionCounter`);
-  await becomes('the line counting on', () => tag(`${L1}/Plc/ProductionCounter`), (v) => v > a + 2, 40000);
+  const a = await t.counted();
+  await becomes('the lines counting on', t.counted, (v) => v > a + 14, 40000);
   const log = execFileSync('sh', ['-c', `docker logs --since ${from} ${t.CONTAINER} 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });
   same(log.split('\n').filter((l) => /Error processing tag value|Shutting down tag/.test(l)).slice(0, 3), [], 'log lines');
 }, { serial: true });
@@ -199,7 +201,7 @@ for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/ud
   }, { serial: true });
 }
 
-test('after that restart the gateway is ready and counts each unit once', async () => {
+test('OEE: after that restart the gateway is ready and counts each unit once', async () => {
   docker('restart', t.CONTAINER);
   await t.until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
   await becomes('everything in place', async () => { const r = await route('OEE', 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);

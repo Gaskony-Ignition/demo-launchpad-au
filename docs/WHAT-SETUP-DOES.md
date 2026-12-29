@@ -43,10 +43,17 @@ Not through `system.config`. It writes the resource files —
 IgnitionGateway.get().getConfigurationManager().requestScan()
 ```
 
-That request is asynchronous, so the code waits for the scan reading to move
-before it acts on anything the scan was meant to register. It is a
-configuration rescan, not a gateway restart, and nothing here restarts the
-gateway.
+The code waits for the scan to finish before it acts on anything the scan was
+meant to register. It is a configuration rescan, not a gateway restart, and
+nothing here restarts the gateway.
+
+A resource written as a file has no signature, and the gateway applies an
+unsigned resource again on every later scan: the database connection and the
+tag provider restart, and tags left half-started by that log an error on every
+change. So Setup then has the gateway sign what it wrote (`_signResources`),
+through the configuration manager, on its own resources only. On a gateway set
+up by a release that did not do this, it signs them and asks for one gateway
+restart, which is what ends the errors already running.
 
 ## What it creates
 
@@ -132,6 +139,12 @@ gone stale, because seeded history is a snapshot and a demo gateway that sat
 idle for a few days draws empty charts for "today". It verifies afterwards that
 rows exist inside the recent window rather than assuming the seed worked.
 
+KPI's seeding waits until every tag that records history reads good and is
+known to the historian (`_awaitRegistration`), which takes about a minute on a
+new gateway: it draws its band round each tag's present value. On a gateway
+whose history is current, it still fills in any tag that has none behind its
+first recorded sample.
+
 ## What it will not do
 
 - **It will not overwrite a database connection it does not recognise.** If a
@@ -145,7 +158,7 @@ rows exist inside the recent window rather than assuming the seed worked.
 - **It will not claim the gateway scripting project from another project.**
 - **It will not scan when nothing was written.** A config scan reloads tag
   definitions, which restamps shift start times and zeroes run counters — so
-  scanning on every press threw away a shift in progress. The scan now runs
+  scanning on every press would throw away a shift in progress. The scan runs
   only when a step actually created something.
 - **It will not reach the network.** There is no `system.net.*` call, no HTTP
   client and no outbound request in `launchpad.setup` or its payload.

@@ -4,10 +4,10 @@ There are **four release zips** and they are not interchangeable.
 
 | Gateway | OEE | KPI |
 | ------- | --- | --- |
-| Ignition (standard), Maker | `OEE-<version>.zip` | `KPI-<version>.zip` |
-| Ignition Edge | `OEE_Edge-<version>.zip` | `KPI_Edge-<version>.zip` |
+| Ignition (standard), Maker | `OEE-v<version>.zip` | `KPI-v<version>.zip` |
+| Ignition Edge | `OEE_Edge-v<version>.zip` | `KPI_Edge-v<version>.zip` |
 
-Everything below was measured on real gateways of both editions, 8.3.8.
+Everything below was measured on real gateways of both editions, 8.3.10.
 
 ## What Edge is, from these projects' point of view
 
@@ -111,16 +111,23 @@ the backfill seeds sits well inside that.
 
 ## Installing on Edge
 
-**There is no project import UI on Edge.** Unzip the Edge build over Edge's own
-project folder, chown it to the gateway user, and run a project scan:
+**Edge refuses a project import**: its Projects page has the button, and answers
+"Project import not allowed on Edge". One Edge gateway also holds one project, so
+OEE and KPI each need a gateway of their own. Empty Edge's own project folder, put
+the zip's files in it, and give them to the gateway user:
 
 ```
-unzip -q OEE_Edge-<version>.zip -d ./edge-project
+unzip -q OEE_Edge-v<version>.zip -d ./edge-project
+docker exec -u root <container> sh -c 'rm -rf /usr/local/bin/ignition/data/projects/Edge/*'
 tar -C ./edge-project -cf - . | docker exec -i -u root <container> \
   tar -C /usr/local/bin/ignition/data/projects/Edge -xf -
 docker exec -u root <container> \
   chown -R ignition:ignition /usr/local/bin/ignition/data/projects/Edge
 ```
+
+That replaces whatever the Edge project held, so back it up first if it is not
+this demo. Then press **Scan File System** on Platform > Projects, twice: the
+first scan registers the project, the second its WebDev endpoint.
 
 Then run the setup **through the endpoint**, not from the Settings screen:
 
@@ -176,24 +183,10 @@ the only way to ask, because the screens are the thing being checked.
 
 ## The test rigs
 
-Both editions use the same image; the **edition is chosen at commissioning** and
-there is no environment variable for it, so `tools/commission.js` presses the
-button:
-
-```
-node tools/commission.js http://localhost:8888 admin password 'Edge Edition'
-node tools/commission.js http://localhost:8988 admin password 'Ignition'
-node tools/dismiss-quickstart.js http://localhost:8988
-```
-
-Two traps, both of which look like something else:
-
-* A fresh **standard** gateway raises an "Enable Quick Start" modal whose scrim
-  covers the whole page. Every headless click times out on an element that is
-  plainly visible in the screenshot.
-* A **new project directory needs TWO scans**: the first registers the project,
-  the second registers its resources with the modules. Between them the project
-  is running and its WebDev endpoints 404.
+Both editions use the same image; `IGNITION_EDITION=edge` or `standard` chooses
+the edition when a fresh volume is commissioned. `testbed/` is the gateway the
+tests start and remove, and `dockers/` holds a longer-lived one of each.
+[TESTING.md](TESTING.md) says how the four zips are proved.
 
 ## Tools
 
@@ -201,16 +194,11 @@ Two traps, both of which look like something else:
 | ------ | --------------- |
 | `tools/build_tag_exports.py` | Rebuilds a Designer-importable tag export from the gateway's config-resource tags |
 | `tools/check_columns.py` | Fails the build if a store function's params list drifts out of order with its column list |
+| `tools/check_connections.py` | Fails the build if a named query, script or binding does not name its database connection |
 | `tools/check_page_scroll.js` | Fails if a project page scrolls as a page at the smallest supported window |
-| `tools/check_recovery.js` | Asserts a session opened before setup recovers once setup runs |
 | `tools/check_resources.py` | Fails the build if a project resource folder contains files its `resource.json` does not declare |
-| `tools/commission.js` | Commissions a fresh gateway headlessly, choosing standard or Edge Edition |
-| `tools/dismiss-quickstart.js` | Dismisses the "Enable Quick Start" modal that blocks headless clicks on a fresh gateway |
 | `tools/gen_setup_payload.py` | Bakes the Setup button's tag/table/history payload into each project |
 | `tools/install_ui.js` | Installs the packaged projects through the gateway's own Import Project dialog and presses Setup |
 | `tools/kpi_seed.py` | Generates the KPI file-store seed from the dashboard's CREATE TABLE script, or checks it matches |
-| `tools/preflight.js` | Gets a fresh gateway past its first-login modal so scan tooling can drive it |
 | `tools/reset_trial.js` | Resets an Ignition trial licence headlessly |
-| `tools/shoot-page.js` | Screenshots one Perspective page, waiting out the connection banner first |
 | `tools/theme_border_check.js` | Checks `var(--containerBorder)` actually renders a border under every theme a gateway offers |
-| `tools/verify.js` | Acceptance check against a running install — reads the rendered DOM for AU units, dates and formats |

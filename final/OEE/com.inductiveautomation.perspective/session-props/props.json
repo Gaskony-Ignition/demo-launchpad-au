@@ -62,12 +62,6 @@
     }
   },
   "propConfig": {
-    "custom.launchpad.oee.display.rangeDays": {
-      "onChange": {
-        "enabled": null,
-        "script": "\n\tif currentValue.value[\"period\"].value != \"\":\n\t\t# if value in dropdown changes (but not empties, set start/end time to the bound start and end time)\n\t\tself.custom.launchpad.oee.display.customTime.start = system.date.addDays(system.date.midnight(system.date.now()),currentValue.value[\"start\"].value)\n\t\tself.custom.launchpad.oee.display.customTime.stop = system.date.addSeconds(system.date.addDays(system.date.midnight(system.date.now()),currentValue.value[\"stop\"].value),-1)"
-      }
-    },
     "custom.launchpad.oee.display.startTime": {
       "binding": {
         "config": {
@@ -140,12 +134,6 @@
       "onChange": {
         "enabled": null,
         "script": "\t# Only on the empty -> populated transition. That is the recovery case:\n\t# the session started before the tags existed, so nothing could be\n\t# selected, and without this the page stays null after the tags arrive.\n\t# Restricting it to the transition is what keeps <All Lines> working on\n\t# the Production Summary -- that deliberately selects \"\", and this must\n\t# not undo it.\n\tdef names(qv):\n\t\treturn [str(getattr(v, \"value\", v)) for v in (qv.value or [])] if qv else []\n\tnow = names(currentValue)\n\tif now and not names(previousValue):\n\t\tif self.custom.launchpad.oee.selectedLine not in now:\n\t\t\tself.custom.launchpad.oee.selectedLine = now[0]\n\t"
-      }
-    },
-    "custom.launchpad.oee.report.rangeDays": {
-      "onChange": {
-        "enabled": null,
-        "script": "\t\n\tif currentValue.value[\"period\"].value != \"\":\n\t\t# if value in dropdown changes (but not empties, set start/end time to the bound start and end time)\n\t\tself.custom.launchpad.oee.report.customTime.start = system.date.addDays(system.date.midnight(system.date.now()),currentValue.value[\"start\"].value)\n\t\tself.custom.launchpad.oee.report.customTime.stop = system.date.addSeconds(system.date.addDays(system.date.midnight(system.date.now()),currentValue.value[\"stop\"].value),-1)"
       }
     },
     "custom.launchpad.oee.report.startTime": {

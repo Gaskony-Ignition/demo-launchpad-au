@@ -1,15 +1,26 @@
 #!/bin/bash
 # Prove a pair of zips on a gateway that has never seen them, the way a user installs them, then run every suite.
 #
-#   tests/run.sh standard|edge <folder of the zips> [<folder of the older zips to upgrade from>] [suite ...]
+#   tests/run.sh standard|edge <folder of the zips> [<release to upgrade from, as v3.4.1, or a folder of its zips>] [suite ...]
 #
-# The zips are <project>-v*.zip or a dev build's <project>.zip. With older zips, those are installed and set up first.
+# The zips are <project>-v*.zip or a dev build's <project>.zip. An older release is installed, set up and used first.
+# On Edge, LP_ONLY=OEE or KPI runs one of the two.
 # KEEP=1 leaves the gateway up. Results go to $LP_OUT (default: a new folder under /tmp), one log a suite.
 set -u
 cd "$(dirname "$0")/.."
 export LP_EDITION=$1 LP_URL=${LP_URL:-http://localhost:8091} LP_CONTAINER=launchpad-install-test
 ZIPS=$2; shift 2
-OLD=""; [ -d "${1:-}" ] && { OLD=$1; shift; }
+OLD=""
+if [ -d "${1:-}" ]; then OLD=$1; shift
+elif [[ "${1:-}" =~ ^v[0-9.]+$ ]]; then
+  OLD=$(mktemp -d /tmp/launchpad-old.XXXX)
+  for f in OEE KPI OEE_Edge KPI_Edge; do
+    curl -fsSL -o "$OLD/$f.zip" "https://github.com/Gaskony-Ignition/demo-launchpad-au/releases/download/$1/$f-${1#v}.zip" \
+      || curl -fsSL -o "$OLD/$f.zip" "https://github.com/Gaskony-Ignition/demo-launchpad-au/releases/download/$1/$f-$1.zip" \
+      || { echo "cannot download $f of $1; pass a folder that holds its zips" >&2; exit 2; }
+  done
+  shift
+fi
 SUITES=${*:-install setup oee kpi dashboard screens}
 export LP_OUT=${LP_OUT:-$(mktemp -d /tmp/launchpad-tests.XXXX)}; mkdir -p "$LP_OUT"
 export LP_SHOTS=$LP_OUT/shots
@@ -56,7 +67,7 @@ run() {
 }
 if [ "$LP_EDITION" = edge ]; then
   # An Edge gateway holds one project, so each of the two gets a gateway of its own.
-  for LP_ONE in OEE KPI; do export LP_ONE; echo "== $LP_ONE on Edge"; run; done
+  for LP_ONE in ${LP_ONLY:-OEE KPI}; do export LP_ONE; echo "== $LP_ONE on Edge"; run; done
 else
   run
 fi

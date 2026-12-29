@@ -2,6 +2,7 @@
   "custom": {
     "aggMode": "Maximum",
     "history": [],
+    "tagName": "",
     "tags": []
   },
   "params": {
@@ -55,12 +56,26 @@
       },
       "persistent": true
     },
+    "custom.tagName": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "1": "{view.params.path1}"
+          },
+          "tagPath": "{1}.Name"
+        },
+        "type": "tag"
+      },
+      "persistent": true
+    },
     "custom.tags": {
       "binding": {
         "config": {
           "struct": {
             "aggMode": "{view.custom.aggMode}",
-            "ready": "isGood(tag({view.params.path1}))",
+            "ready": "isGood({view.custom.tagName})",
             "tagPath1": "{view.params.path1}",
             "tagPath2": "{view.params.path2}"
           },

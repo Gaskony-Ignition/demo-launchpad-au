@@ -11,7 +11,7 @@ const { test, ok, same, becomes, tag, setTag, sql, ask, button, EDGE, until } = 
 
 const DATA = '/usr/local/bin/ignition/data';
 const ONE = process.env.LP_ONE;
-const COUNTER = ONE === 'KPI' ? 'KPI/AirPressure' : 'OEE/Demo/Line 1/Plc/ProductionCounter';
+const pulse = () => (ONE === 'KPI' ? tag('KPI/AirPressure') : t.counted());
 const PROJECTS = ONE ? [ONE] : ['OEE', 'KPI'];
 const zip = (proj, old) => process.env[`LP_${old ? 'OLD_' : ''}${proj}_ZIP`];
 const UPGRADE = !!zip(PROJECTS[0], true);
@@ -44,7 +44,7 @@ async function install(ctx, old) {
     execFileSync('sh', ['-c', `tar -C "$1" -cf - . | docker exec -i -u root ${t.CONTAINER} tar -C ${DATA}/projects/Edge -xf -`, 'sh', dir]);
     inside('chown', '-R', 'ignition:ignition', `${DATA}/projects/Edge`);
     // The first scan registers the project, the next its WebDev routes.
-    await until('the project to answer', async () => { await t.scanProjects(page); return (await t.http('/system/webdev/Edge/probe', { method: 'POST', body: '{"read":[]}', headers: { 'Content-Type': 'application/json' } })).status === 200; }, 90000, 3000);
+    await until('the project to answer', async () => { await t.scanProjects(page, t.URL); return (await t.http('/system/webdev/Edge/probe', { method: 'POST', body: '{"read":[]}', headers: { 'Content-Type': 'application/json' } })).status === 200; }, 90000, 3000);
   }
   await page.close();
 }
@@ -79,7 +79,7 @@ if (UPGRADE) {
       await ask({ update: "INSERT INTO ex_launchpad_oee_rate (rate_name, uom, target_rate, interval) VALUES ('Mine', 'cases', 12, 'minute')", db: 'OEE' });
       await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine' WHERE id = 2", db: 'KPI' });
     }
-  }, { serial: true });
+  }, { serial: true, before: true });
 }
 
 test('the zips install, and every file they hold is on the gateway', async ({ ctx }) => {
@@ -96,7 +96,7 @@ test('the zips install, and every file they hold is on the gateway', async ({ ct
     same(want.filter((f) => !got.has(f)), [], `${p}: files missing`);
     same([...got.keys()].filter((f) => !want.includes(f) && !f.includes('/probe/')), [], `${p}: files the zip does not have`);
   }
-}, { serial: true });
+}, { serial: true, before: true });
 
 if (!EDGE && !UPGRADE) {
   test('Setup stops at a connection of the same name that is not SQLite, and creates nothing', async ({ ctx }) => {
@@ -110,7 +110,7 @@ if (!EDGE && !UPGRADE) {
       same(inside('sh', '-c', `ls ${DATA}/config/resources/core/ignition/tag-provider; ls ${DATA}/*.db 2>/dev/null || true`).split('\n').filter((l) => /launchpad|OEE|KPI/.test(l)), [], `${p}: things created`);
       inside('rm', '-rf', dir);
     }
-  }, { serial: true });
+  }, { serial: true, before: true });
 }
 
 test('Setup completes, and a page opened before it comes right on its own', async ({ ctx }) => {
@@ -146,17 +146,17 @@ test('Setup completes, and a page opened before it comes right on its own', asyn
     await until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
     for (const p of PROJECTS) await becomes(`${p} in place after the restart`, async () => { const r = await t.route(p, 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);
   }
-}, { serial: true });
+}, { serial: true, before: true });
 
 test('Setup left no error in the log and no resource unsigned', async () => {
   // Another scan is when an unsigned resource would be applied again.
   await ask({ scan: 'config' });
-  const n = await tag(`${COUNTER}`);
-  await becomes('the demo running on', () => tag(`${COUNTER}`), (v) => v !== n, 60000);
+  const n = await pulse();
+  await becomes('the demo running on', pulse, (v) => v !== n, 60000);
   const lines = log().split('\n').filter((l) => /Error processing tag value|Unexpected error during|setup step .* failed/.test(l) && !/setup step database failed/.test(l));
   same(lines.slice(0, 3), [], `${lines.length} log lines`);
   same(inside('sh', '-c', `cd ${DATA}/config/resources/core; grep -rl launchpad-setup --include=resource.json --include=unary-resource.json . | xargs -r -d '\\n' grep -L lastModificationSignature || true`).trim(), '', 'unsigned resources');
-}, { serial: true });
+}, { serial: true, before: true });
 
 if (UPGRADE) {
   test('the upgrade kept the notes, rates and dashboards, and brought the stock project properties', async () => {
@@ -171,7 +171,7 @@ if (UPGRADE) {
       await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Dashboard 2' WHERE id = 2", db: 'KPI' });
     }
     for (const p of PROJECTS) await setTag(`${p}/Notepad`, '');
-  }, { serial: true });
+  }, { serial: true, before: true });
 }
 
 t.run();

@@ -943,15 +943,14 @@ def _seed(step, report, reporter, history):
 
 
 def _awaitRegistration(reporter):
-	"""Wait, up to three minutes, for the historian to register every KPI tag that records history."""
+	"""Wait, up to three minutes, until every KPI tag that records history reads good and is known to the historian."""
+	# The seeding draws its band round each tag's present value and skips a tag that has none.
 	# A tag registers with its first sample, and one sampled on a period takes a minute to give it.
-	# Seeding sooner marks the window seeded, so a later tag never gets history.
-	wanted = len(launchpad.init.historisedTags())
-	def registered():
-		count = launchpad.init.registeredTagCount()
-		return wanted and count >= wanted
-	_waitFor(registered, 180, 3, report=reporter, what="waiting for the historian to register all %d of "
-	         "this project's tags" % wanted)
+	paths = [t[0] for t in launchpad.init.historisedTags()]
+	def recording():
+		return (paths and all([v.quality.isGood() for v in system.tag.readBlocking(paths)])
+		        and launchpad.init.registeredTagCount() >= len(paths))
+	_waitFor(recording, 180, 2, report=reporter, what="waiting for this project's %d tags to start recording" % len(paths))
 
 
 def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, force=False):

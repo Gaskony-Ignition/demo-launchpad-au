@@ -1,5 +1,5 @@
 def doPost(request, session):
-	"""Answer one test question: read or write tags, run a SQL statement, count history, or scan."""
+	"""Answer one test question: read or write tags, run a SQL statement, count history, close sessions, or scan."""
 	ask = request["postData"]
 	try:
 		if "read" in ask:
@@ -18,6 +18,10 @@ def doPost(request, session):
 				endDate=now, returnSize=-1).getRowCount()
 		elif "alarms" in ask:
 			out = [[str(a.getSource()), str(a.getState())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
+		elif "closeSessions" in ask:
+			for s in system.perspective.getSessionInfo():
+				system.perspective.closeSession("", s["id"])
+			out = len(system.perspective.getSessionInfo())
 		elif "scan" in ask:
 			from com.inductiveautomation.ignition.gateway import IgnitionGateway
 			if ask["scan"] == "config":

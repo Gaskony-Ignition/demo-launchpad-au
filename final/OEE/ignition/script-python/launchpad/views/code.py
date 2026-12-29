@@ -155,12 +155,22 @@ def rangeDays(period):
 	}.get(period, (0, 0))
 
 
+def _setRange(options, period):
+	"""Write a period to `options` as day offsets and as the two dates the page shows."""
+	# Both dates from here, not from a change script on rangeDays: that one runs once for each offset written,
+	# and the run that saw the old end could finish last.
+	start, stop = rangeDays(period)
+	today = system.date.midnight(system.date.now())
+	options.rangeDays.start = start
+	options.rangeDays.stop = stop
+	options.customTime.start = system.date.addDays(today, start)
+	options.customTime.stop = system.date.addSeconds(system.date.addDays(today, stop), -1)
+
+
 def lineDisplayOptionsRangeChanged(self, previousValue, currentValue, origin, missedEvents):
-	"""Set the session's display rangeDays from the period chosen in the dropdown."""
+	"""Set the session's display range and dates from the period chosen in the dropdown."""
 	if currentValue.value != "":
-		start, stop = rangeDays(currentValue.value)
-		self.session.custom.launchpad.oee.display.rangeDays.start = start
-		self.session.custom.launchpad.oee.display.rangeDays.stop = stop
+		_setRange(self.session.custom.launchpad.oee.display, currentValue.value)
 
 
 def lineSelectionOptions(self, value):
@@ -219,11 +229,9 @@ def lineRatesSetRate(self, event):
 
 
 def reportDisplayOptionsRangeChanged(self, previousValue, currentValue, origin, missedEvents):
-	"""Set the session's report rangeDays from the period chosen in the dropdown."""
+	"""Set the session's report range and dates from the period chosen in the dropdown."""
 	if currentValue.value != "":
-		start, stop = rangeDays(currentValue.value)
-		self.session.custom.launchpad.oee.report.rangeDays.start = start
-		self.session.custom.launchpad.oee.report.rangeDays.stop = stop
+		_setRange(self.session.custom.launchpad.oee.report, currentValue.value)
 
 
 def lineViewOeeSeries(self, value):

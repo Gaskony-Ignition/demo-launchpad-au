@@ -57,7 +57,8 @@ test('midnight closes the last hour with its production, opens the first, and st
   same(lines(last), LINES, 'lines with one row for 23:00');
   same(last.filter((r) => !(r.hour_seconds_elapsed > 300 && r.hour_seconds_elapsed <= 3600 && r.hour_production_count > 0 && r.hour_oee > 0 && r.hour_oee <= 1)), [], 'rows of 23:00 without their figures');
   for (const l of LINES) ok(Math.abs(await tag(`OEE/Demo/${l}/DayOee/StartTime`) - MIDNIGHT) < 60000, `${l}: the day starts at midnight`);
-  await becomes('the new day counting from nothing', () => tag('OEE/Demo/Line 1/DayOee/ProductionCount'), (v) => v > 0 && v < 100, 60000);
+  const made = async () => (await ask({ read: LINES.map((l) => `${t.TAGS}OEE/Demo/${l}/DayOee/ProductionCount`) })).map((r) => r.value);
+  await becomes('the new day counting from nothing', made, (v) => v.some((n) => n > 0) && v.every((n) => n < 100), 60000);
 }, plant);
 
 if (!EDGE) {

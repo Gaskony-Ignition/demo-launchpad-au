@@ -29,7 +29,8 @@
         "label": "Line 7",
         "path": "[Launchpad]KPI/Lines/Line7/ActivePower"
       }
-    ]
+    ],
+    "tagName": ""
   },
   "params": {
     "folderPath": "[Launchpad]KPI/Lines"
@@ -40,7 +41,7 @@
         "config": {
           "struct": {
             "folder": "{view.params.folderPath}",
-            "ready": "isGood(tag({view.params.folderPath} + \"/Line1/ActivePower\"))"
+            "ready": "isGood({view.custom.tagName})"
           },
           "waitOnAll": true
         },
@@ -51,6 +52,20 @@
           }
         ],
         "type": "expr-struct"
+      },
+      "persistent": true
+    },
+    "custom.tagName": {
+      "binding": {
+        "config": {
+          "fallbackDelay": 2.5,
+          "mode": "indirect",
+          "references": {
+            "1": "{view.params.folderPath}"
+          },
+          "tagPath": "{1}/Line1/ActivePower.Name"
+        },
+        "type": "tag"
       },
       "persistent": true
     },

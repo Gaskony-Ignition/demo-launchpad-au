@@ -16,7 +16,8 @@ const TAGS = EDGE ? '[edge]' : '[Launchpad]';
 const project = (name) => (EDGE ? 'Edge' : name);
 const tests = [];
 
-// test(name, fn, {serial: true}): serial tests run one at a time, after the others.
+// test(name, fn, {serial: true}): serial tests run one at a time, after the others. {before: true}: runs before the
+// probe is on the gateway.
 const test = (name, fn, opts = {}) => tests.push({ name, fn, ...opts });
 
 async function http(route, opts = {}) {
@@ -33,6 +34,8 @@ async function ask(question) {
   return r.json.out;
 }
 const tag = async (p) => (await ask({ read: [TAGS + p] }))[0].value;
+// Units counted by all seven lines. The simulator stops any one line for minutes at a time, on purpose.
+const counted = async () => (await ask({ read: [1, 2, 3, 4, 5, 6, 7].map((n) => `${TAGS}OEE/Demo/Line ${n}/Plc/ProductionCounter`) })).reduce((n, r) => n + r.value, 0);
 const setTag = (p, value) => ask({ write: { [TAGS + p]: value } });
 const sql = (db, text, args = []) => ask({ sql: text, args, db });
 const route = (proj, action, extra = '') => http(`/system/webdev/${project(proj)}/${proj === 'OEE' ? 'lp_init' : 'kpi_init'}?action=${action}${extra}`);
@@ -85,6 +88,8 @@ async function run() {
     const started = Date.now();
     const go = (proj, r, ms) => gw.openPage(page, URL, project(proj), r, ms);
     try {
+      // Edge allows a session or two and keeps a closed browser's for a minute, so the last test's is ended here.
+      if (EDGE && !t.before) await gw.until('no session open', async () => (await ask({ closeSessions: true })) === 0);
       await t.fn({ page, ctx, go });
       console.log(`ok    ${t.name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
     } catch (e) {
@@ -107,4 +112,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, sql, route, stored, same, ok, becomes, choose, pickDay, type, button };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, same, ok, becomes, choose, pickDay, type, button };

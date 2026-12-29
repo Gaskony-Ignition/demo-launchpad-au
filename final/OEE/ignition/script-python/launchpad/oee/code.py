@@ -529,18 +529,6 @@ def recordShiftStart(shift, lineName, lineValue ):
 	launchpad.store.insert(launchpad.store.SHIFT,
 	                       SHIFT_START_COLUMNS, params)
 	
-def tableExists(database,tableName):
-	"""Return True if the table exists on the database connection."""
-	from com.inductiveautomation.ignition.gateway import IgnitionGateway
-	from com.inductiveautomation.ignition.common.db.schema import TableType
-	context = IgnitionGateway.get()
-	tables = context.getDatasourceManager().getMetaProvider().getTables(database, TableType.Table)
-	if tableName in tables:
-		return True
-	else:
-		return False
-
-
 def makeHistory(lineName, tx=None):
 	"""Insert 31 days of generated shift rows for the line, then its hourly history."""
 	from random import randrange

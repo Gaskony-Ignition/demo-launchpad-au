@@ -218,8 +218,37 @@ def _dayFiles(table):
 	return sorted([unicode(n)[:-5] for n in names if unicode(n).endswith(".json")])
 
 
+# Day files read lately: path -> (modified, length, rows). A page asks for the same month many times over, and Edge
+# has a 1 GB heap by default; reading every file for every ask, several asks at once, filled it.
+_DAYS = {}
+_DAYS_KEPT = 62
+
+
+def _dayRows(path):
+	"""Return a day file's rows, from memory while the file is unchanged. They are shared: do not change them."""
+	from java.io import File
+	f = File(path)
+	stamp = (f.lastModified(), f.length())
+	held = _DAYS.get(path)
+	if held is None or held[0] != stamp:
+		if len(_DAYS) >= _DAYS_KEPT:
+			_DAYS.clear()
+		held = (stamp, [dict([(intern(str(k)), v) for k, v in r.items()]) for r in _read(path)])
+		_DAYS[path] = held
+	return held[1]
+
+
 def _rowsBetween(table, startMillis, endMillis):
 	"""Return rows whose timestamp is in the window, inclusive at both ends."""
+	# Locked, so that a file is not read half-written.
+	_LOCK.lock()
+	try:
+		return _readBetween(table, startMillis, endMillis)
+	finally:
+		_LOCK.unlock()
+
+
+def _readBetween(table, startMillis, endMillis):
 	_name, tsColumn = TABLES[table]
 	first = _dayKey(startMillis)
 	last = _dayKey(endMillis)
@@ -227,7 +256,7 @@ def _rowsBetween(table, startMillis, endMillis):
 	for day in _dayFiles(table):
 		if day < first or day > last:
 			continue
-		for r in _read(_path(table, day)):
+		for r in _dayRows(_path(table, day)):
 			ts = r.get(tsColumn)
 			if ts is None:
 				continue

@@ -82,11 +82,7 @@ def doGet(request, session):
 		elif action == "initTables":
 			# initTables issues bare CREATE UNIQUE INDEX and a seed INSERT, so a second
 			# run throws half-way through and leaves the schema partly built.
-			# tableExists goes through the gateway's own metadata provider, so it
-			# works on any connection. A sqlite_master query does not: on Postgres
-			# it throws, and the install fails at the first seeding step.
-			done = launchpad.oee.tableExists(
-				launchpad.oee.db(), "ex_launchpad_oee_shift")
+			done = launchpad.setup.tablesPresent()
 			if done:
 				out["skipped"] = "OEE tables already present"
 			else:
