@@ -254,7 +254,7 @@
     },
     "props": {
       "style": {
-        "classes": "launchpad/kpi/card",
+        "classes": "launchpad/kpi/card launchpad/kpi/fit-bar",
         "cursor": "pointer",
         "margin": 2,
         "padding": 6

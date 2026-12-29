@@ -161,7 +161,7 @@ def barChartSeries(self, value):
 	colors = ["#FFB35E", "#62C3DA"]
 	index = 0
 	
-	tooltipText = "{name}: [bold]{valueY}[/]\nDate: [bold]{dateX.formatDate('h a')}[/]" if value.get('interval') == 60 else "{name}: [bold]{valueY}[/]\nDate: [bold]{dateX.formatDate('M/d')}[/]"
+	tooltipText = "{name}: [bold]{valueY}[/]\nDate: [bold]{dateX.formatDate('HH:mm')}[/]" if value.get('interval') == 60 else "{name}: [bold]{valueY}[/]\nDate: [bold]{dateX.formatDate('dd/MM')}[/]"
 	
 	for tag in value.get('tags'):
 		try:

@@ -65,7 +65,7 @@
               "name": "Notepad"
             },
             "position": {
-              "basis": "132px",
+              "basis": "152px",
               "grow": 0,
               "shrink": 0
             },
@@ -463,7 +463,7 @@
     "props": {
       "style": {
         "backgroundClip": "border-box",
-        "classes": "launchpad/kpi/root",
+        "classes": "launchpad/kpi/root launchpad/kpi/fit-overview",
         "margin": 0,
         "padding": 18
       },

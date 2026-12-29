@@ -1006,7 +1006,10 @@
                   "grow": 1
                 },
                 "props": {
-                  "wrap": "wrap"
+                  "wrap": "wrap",
+                  "style": {
+                    "classes": "launchpad/oee/fit-data"
+                  }
                 },
                 "type": "ia.container.flex"
               }

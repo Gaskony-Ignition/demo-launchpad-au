@@ -458,7 +458,8 @@
       "direction": "column",
       "justify": "space-between",
       "style": {
-        "margin": 12
+        "margin": 12,
+        "classes": "launchpad/kpi/fit-line"
       }
     },
     "type": "ia.container.flex"

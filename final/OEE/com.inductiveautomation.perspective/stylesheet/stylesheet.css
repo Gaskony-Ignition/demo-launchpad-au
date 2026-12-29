@@ -212,6 +212,43 @@ html {
 	background-clip: content-box;
 }
 
+/* ---------- laptop windows ----------------------------------------------
+   The layouts were drawn for a tall monitor. Up to 999 px of window height the
+   same components take tighter margins, so nothing is cut off or scrolls at
+   1366x640. `!important` because Perspective writes each `style` and `position`
+   prop inline. */
+@media (max-height: 999px) {
+	.psc-launchpad\/oee\/fit-left .psc-launchpad\/oee\/text\/header,
+	.psc-launchpad\/oee\/fit-data .psc-launchpad\/oee\/text\/header { font-size: 20px !important; }
+
+	/* Overview: location, notepad, then the two lists of seven lines */
+	.psc-launchpad\/oee\/fit-left > :nth-child(1) { flex-basis: 30px !important; margin: 0 12px !important; }
+	.psc-launchpad\/oee\/fit-left > .view-parent { flex: 0 0 202px !important; margin-top: 0 !important; }
+	.psc-launchpad\/oee\/fit-left > :nth-child(2) { flex: 1 1 110px !important; }
+	.psc-launchpad\/oee\/fit-left > .view-parent > .psc-launchpad\/oee\/card { margin: 5px 12px !important; padding: 8px 14px !important; }
+	.psc-launchpad\/oee\/fit-left .view-parent .view-parent { flex-basis: 140px !important; }
+	.psc-launchpad\/oee\/fit-left .view-parent .view-parent > * { min-height: 20px !important; max-height: 20px !important; }
+
+	/* Line View: the line's figures and its seven best hours beside the two charts */
+	.psc-launchpad\/oee\/fit-data { flex-wrap: nowrap !important; min-height: 0; }
+	.psc-launchpad\/oee\/fit-data .psc-launchpad\/oee\/card { margin: 6px 12px !important; padding: 8px 14px !important; }
+	.psc-launchpad\/oee\/fit-data > :nth-child(1) > :nth-child(1) { flex: 0 0 176px !important; }
+	.psc-launchpad\/oee\/fit-data > :nth-child(1) > :nth-child(2) { flex: 1 1 280px !important; }
+	.psc-launchpad\/oee\/fit-data .view-parent .view > * { margin-bottom: 0 !important; overflow: hidden !important; }
+	.psc-launchpad\/oee\/fit-data > :nth-child(1) > :nth-child(2) .view-parent > * { min-height: 0 !important; max-height: 48px !important; flex: 1 1 34px !important; overflow: hidden !important; }
+}
+/* Overview: the seven lines as two rows of four */
+@media (max-height: 999px) and (min-width: 1300px) {
+	.psc-launchpad\/oee\/fit-lines { margin-top: 0 !important; }
+	.psc-launchpad\/oee\/fit-lines > .psc-launchpad\/oee\/card {
+		min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: 280px !important;
+		flex: 0 0 calc(25% - 10px) !important; height: calc(50% - 10px); margin: 5px !important; padding: 6px 12px !important;
+	}
+	.psc-launchpad\/oee\/fit-lines > .psc-launchpad\/oee\/card > :nth-child(1) { margin-bottom: 2px !important; }
+	.psc-launchpad\/oee\/fit-lines > .psc-launchpad\/oee\/card > :nth-child(3) { margin-top: 0 !important; }
+	.psc-launchpad\/oee\/fit-lines > .psc-launchpad\/oee\/card > :nth-child(3) > * { margin-bottom: 3px !important; }
+}
+
 /* The dropdown and select overrides that used to live here forced white text on
    a fixed dark surface, to make Ignition's then light-by-default controls read
    on this project's dark pages. The theme paints those controls correctly on

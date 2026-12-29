@@ -1016,7 +1016,7 @@
           "props.xAxes[0].date.format": {
             "binding": {
               "config": {
-                "expression": "if({view.custom.interval}=60,'ha', 'M/d')"
+                "expression": "if({view.custom.interval}=60,'HH:mm', 'dd/MM')"
               },
               "type": "expr"
             }
@@ -1222,7 +1222,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": "launchpad/kpi/card",
+        "classes": "launchpad/kpi/card launchpad/kpi/fit-bar-chart",
         "cursor": "pointer",
         "gap": "10px"
       }

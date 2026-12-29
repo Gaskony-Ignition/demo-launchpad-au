@@ -915,22 +915,18 @@ def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, force=False):
 	# A zero-row result counts as not ready, not as success.
 	from java.lang import Thread
 
-	# Seeding before the tag count settles marks the window seeded, so later-registering tags never get history.
+	# A tag registers with its first sample, and one sampled on a period takes a minute to give it.
+	# Seeding sooner marks the window seeded, so a later tag never gets history.
 	if not force:
-		seen = -1
-		for settle in range(20):
-			count = 0
-			try:
-				count = launchpad.init.registeredTagCount()
-			except:
-				pass
-			if count and count == seen:
+		wanted = len(launchpad.init.historisedTags())
+		for settle in range(60):
+			count = launchpad.init.registeredTagCount()
+			if wanted and count >= wanted:
 				break
 			if reporter is not None:
 				reporter.waiting("waiting for the historian to register this project's "
-				                 "tags (%d so far)" % count, settle * 10)
-			seen = count
-			Thread.sleep(10000)
+				                 "tags (%d of %d so far)" % (count, wanted), settle * 3)
+			Thread.sleep(3000)
 
 	result = None
 	for attempt in range(attempts):

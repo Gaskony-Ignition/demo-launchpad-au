@@ -320,7 +320,8 @@
                   "direction": "column",
                   "style": {
                     "minHeight": 0,
-                    "overflowY": "auto"
+                    "overflowY": "auto",
+                    "classes": "launchpad/oee/fit-left"
                   }
                 },
                 "type": "ia.container.flex"
@@ -385,7 +386,8 @@
                       "style": {
                         "marginTop": -10,
                         "minHeight": 0,
-                        "overflowY": "auto"
+                        "overflowY": "auto",
+                        "classes": "launchpad/oee/fit-lines"
                       },
                       "wrap": "wrap"
                     },

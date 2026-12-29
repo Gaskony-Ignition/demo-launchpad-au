@@ -262,7 +262,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": "launchpad/kpi/card",
+        "classes": "launchpad/kpi/card launchpad/kpi/fit-gauge",
         "cursor": "pointer",
         "overflow": "hidden"
       }

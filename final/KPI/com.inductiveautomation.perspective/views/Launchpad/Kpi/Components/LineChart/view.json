@@ -383,7 +383,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": "launchpad/kpi/card",
+        "classes": "launchpad/kpi/card launchpad/kpi/fit-line-chart",
         "cursor": "pointer",
         "gap": "5px"
       }

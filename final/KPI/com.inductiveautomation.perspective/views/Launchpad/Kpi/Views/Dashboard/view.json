@@ -92,7 +92,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": ""
+        "classes": "launchpad/kpi/fit-dashboard"
       }
     },
     "type": "ia.container.flex"

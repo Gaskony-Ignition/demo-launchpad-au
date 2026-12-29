@@ -127,7 +127,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": "launchpad/kpi/card"
+        "classes": "launchpad/kpi/card launchpad/kpi/fit-notepad"
       }
     },
     "type": "ia.container.flex"

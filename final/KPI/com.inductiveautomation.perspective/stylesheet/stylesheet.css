@@ -269,19 +269,98 @@ html {
 }
 
 /* ---------- short windows ------------------------------------------------
-   A 1366x640 laptop leaves the page less room than the layouts were drawn
-   for. Rather than let the Overview's sensor-tile grid grow a scrollbar of
-   its own, take the difference out of chrome that was never content: the
-   grid's own floor (set generously for a wide monitor) and the page's own
-   outer padding. Every rule here overrides an INLINE style Perspective
-   writes from a `style` prop, so `!important` is required -- without it the
-   rule is in the sheet, matches, and does nothing. Unchanged above this
-   breakpoint, so a large monitor keeps the room the layout was drawn for. */
+   `!important` because Perspective writes each `style` prop inline. */
 @media (max-height: 700px) {
-	.psc-launchpad\/kpi\/tile-grid { min-height: 140px !important; }
 	.psc-launchpad\/kpi\/root      { padding: 10px !important; margin: 10px !important; }
 	.psc-launchpad\/kpi\/card      { margin: 8px !important; }
 }
+
+/* ---------- laptop windows ----------------------------------------------
+   The widgets were drawn for a tall monitor. Up to 999 px of window height they
+   take tighter margins and put short things side by side, so the Overview and the
+   two example dashboards are complete at 1366x640 with nothing cut off or
+   scrolling. Each component's root carries a fit-<name> class for this.
+   `!important` because Perspective writes each `style` and `position` prop inline. */
+@media (max-height: 999px) {
+	.psc-launchpad\/kpi\/fit-overview { padding: 8px !important; margin: 0 !important; }
+	.psc-launchpad\/kpi\/fit-overview > * > .view-parent { min-height: 0 !important; }
+	.psc-launchpad\/kpi\/fit-overview > * > .view-parent > .psc-launchpad\/kpi\/card { margin: 5px 8px !important; }
+	.psc-launchpad\/kpi\/fit-overview .psc-launchpad\/kpi\/text\/header,
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/text\/header { font-size: 20px !important; line-height: 1.15 !important; margin: 0 0 2px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/card,
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/card-small { margin: 0 !important; padding: 6px 10px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .dashboard-widget-body { padding: 4px 6px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .dashboard-widget-body:has(.psc-launchpad\/kpi\/fit-bar) { padding: 0 6px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .dashboard-widget-body:has(.psc-launchpad\/kpi\/fit-bars) { padding: 4px 6px !important; }
+
+	.psc-launchpad\/kpi\/fit-overview > * > .view-parent > .psc-launchpad\/kpi\/card { padding: 8px 14px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(1) > :nth-child(1) { flex: 0 0 30px !important; margin: 0 8px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(1) > :nth-child(2) { flex: 0 0 116px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(1) > :nth-child(3) { flex: 0 0 122px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(1) > :nth-child(4) { flex: 1 1 280px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(2) > :nth-child(1) { flex: 1 1 300px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(3) > :nth-child(1) { flex: 1 1 200px !important; }
+	.psc-launchpad\/kpi\/fit-overview > :nth-child(3) > :nth-child(2) { flex: 0 0 308px !important; }
+
+	.psc-launchpad\/kpi\/fit-notepad > textarea { min-height: 40px !important; margin-top: 4px !important; padding: 2px 8px; }
+
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-notepad { padding: 4px 10px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-notepad > textarea { margin-top: 0 !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily { display: grid !important; grid-template: auto auto / auto auto; overflow: hidden !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily > :nth-child(2) { display: contents !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily > :nth-child(2) > :nth-child(1) { margin: 0 !important; text-align: right !important; font-size: 22px; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily > :nth-child(2) > :nth-child(2) { grid-row: 2; align-self: center; height: 10px; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily > :nth-child(2) > :nth-child(3) { grid-row: 2; font-size: 14px; margin: 0 0 0 10px !important; }
+
+	/* the line's six values: number and unit on one row, the name under them */
+	.psc-launchpad\/kpi\/fit-line { margin: 5px 8px !important; }
+	.psc-launchpad\/kpi\/fit-line > :nth-child(2) { margin: 2px 6px 6px !important; }
+	.psc-launchpad\/kpi\/fit-line > :nth-child(3) { min-height: 0 !important; }
+	.psc-launchpad\/kpi\/fit-line > :nth-child(3) > * { min-height: 0 !important; flex-basis: 0 !important; }
+	.psc-launchpad\/kpi\/fit-value { flex-flow: wrap !important; align-content: center !important; justify-content: center !important; gap: 0 5px; padding: 3px !important; }
+	.psc-launchpad\/kpi\/fit-value > * { flex: 0 0 auto !important; margin-top: 0 !important; }
+	.psc-launchpad\/kpi\/fit-value > :nth-child(1) { font-size: 20px; }
+	.psc-launchpad\/kpi\/fit-value > :nth-child(2) { font-size: 14px; }
+	.psc-launchpad\/kpi\/fit-value > :nth-child(3) { flex-basis: 100% !important; font-size: 13px; }
+
+	/* the filters on as few rows as they need */
+	.psc-launchpad\/kpi\/components\/bar-chart\/entry { height: 30px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+	.psc-launchpad\/kpi\/fit-bar-chart { gap: 4px !important; }
+	.psc-launchpad\/kpi\/fit-bar-chart > :nth-child(1),
+	.psc-launchpad\/kpi\/fit-bar-chart > :nth-child(1) > :nth-child(2) { gap: 6px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-bar-chart > :nth-child(1) { flex-flow: wrap !important; gap: 4px 16px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-bar-chart > :nth-child(1) > :nth-child(2) { display: contents !important; }
+	.psc-launchpad\/kpi\/fit-line-chart > :nth-child(1) { gap: 2px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-line-chart { gap: 0 !important; padding: 2px 10px !important; }
+	.psc-launchpad\/kpi\/fit-line-chart > :nth-child(2) { min-height: 0; overflow: hidden; }
+
+	.psc-launchpad\/kpi\/fit-bars > .view-parent > .psc-launchpad\/kpi\/card { padding: 2px 4px !important; margin: 0 !important; overflow: hidden !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-bar { padding: 0 6px !important; overflow: hidden !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-bar > :nth-child(2) { font-size: 14px !important; white-space: nowrap; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-bar > :nth-child(2),
+	.psc-launchpad\/kpi\/fit-bars > .view-parent > .psc-launchpad\/kpi\/card > :nth-child(2) { padding: 0 8px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-indicator { overflow: hidden !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-indicator > :nth-child(1) { flex: 0 0 20px !important; }
+
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-gauge { flex-flow: wrap !important; justify-content: center !important; gap: 0 5px; padding: 4px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-gauge > :nth-child(1) { flex: 0 0 100% !important; height: calc(100% - 44px); margin: 0 !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-gauge > :nth-child(n+2) { flex: 0 0 auto !important; margin: 0 !important; line-height: 1.2; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-gauge > :nth-child(2) { font-size: 20px; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-gauge > :nth-child(3) { font-size: 14px; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-gauge > :nth-child(4) { flex-basis: 100% !important; font-size: 13px; }
+
+	.psc-launchpad\/kpi\/fit-tile > :nth-child(1) { font-size: 13px; }
+	.psc-launchpad\/kpi\/fit-tile > :nth-child(3) { min-height: 0; margin-top: 2px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-tile > :nth-child(2) > :nth-child(1) { font-size: 22px; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-tile > :nth-child(2) > :nth-child(2) { font-size: 14px; }
+}
+@media (max-height: 999px) and (min-width: 1300px) {
+	/* Overview: the eight tiles as two rows of four */
+	.psc-launchpad\/kpi\/fit-overview .psc-launchpad\/kpi\/tile-grid { flex: 0 0 200px !important; min-height: 0 !important; margin: 2px 4px !important; }
+	.psc-launchpad\/kpi\/fit-overview .psc-launchpad\/kpi\/tile-grid > * { flex: 0 0 calc(25% - 8px) !important; height: 92px !important; margin: 4px !important; padding: 6px 8px !important; }
+}
+/* The Trending chart carries the page's own class; twice the margin pushed it past the right edge. */
+.psc-launchpad\/kpi\/root .psc-launchpad\/kpi\/root { margin: 0 !important; }
 
 /* The dropdown and select overrides that used to live here forced white text on
    a fixed dark surface, to make Ignition's then light-by-default controls read

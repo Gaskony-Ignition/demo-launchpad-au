@@ -381,7 +381,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": "launchpad/kpi/card-small",
+        "classes": "launchpad/kpi/card-small launchpad/kpi/fit-tile",
         "cursor": "pointer",
         "gap": "0px",
         "overflow": "hidden"

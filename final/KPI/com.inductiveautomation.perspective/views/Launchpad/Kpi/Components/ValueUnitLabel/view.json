@@ -200,7 +200,7 @@
     "props": {
       "direction": "column",
       "style": {
-        "classes": "launchpad/kpi/card-small",
+        "classes": "launchpad/kpi/card-small launchpad/kpi/fit-value",
         "cursor": "pointer",
         "overflow": "hidden",
         "overflowX": "hidden",

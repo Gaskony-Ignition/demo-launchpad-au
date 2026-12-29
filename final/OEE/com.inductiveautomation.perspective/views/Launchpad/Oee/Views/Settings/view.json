@@ -391,7 +391,7 @@
           "name": "Line"
         },
         "position": {
-          "basis": "60px",
+          "basis": "64px",
           "shrink": 0
         },
         "props": {
