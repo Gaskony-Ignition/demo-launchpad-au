@@ -187,7 +187,7 @@ test('Trending: both pens have data, and a tag from the browser becomes a pen', 
   await go('KPI', '/trending');
   const pens = () => page.locator('[class*="penDataDisplay"]').first().innerText();
   await becomes('both pens', pens, (s) => /Daily Production\s+[\d,]+/.test(s) && /Daily Production Expected\s+1,900/.test(s) && !/Bad_/.test(s));
-  await page.getByText('ambienthumidity', { exact: true }).click();
+  await page.getByText(t.EDGE ? 'AmbientHumidity' : 'ambienthumidity', { exact: true }).click();
   await button(page, 'Add Selected Tags').click();
   await becomes('the new pen', pens, (s) => /ambient ?humidity\s+4\d/i.test(s));
 });

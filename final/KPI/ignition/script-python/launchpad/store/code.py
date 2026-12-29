@@ -136,8 +136,9 @@ def dashboards():
 		rows.append([d.get("id"), d.get("name"), d.get("url"),
 		             d.get("icon") or "", d.get("username"), d.get("grid"),
 		             d.get("cell_size"), d.get("grid_rows"),
-		             d.get("row_gutter_size"), d.get("grid_cols"),
-		             d.get("col_gutter_size")])
+		             # under its parameter's name if an older release saved it
+		             d.get("row_gutter_size", d.get("grid_row_gutter_size")), d.get("grid_cols"),
+		             d.get("col_gutter_size", d.get("grid_col_gutter_size"))])
 	return system.dataset.toDataSet(DASHBOARD_COLUMNS, rows)
 
 
@@ -265,6 +266,12 @@ def dbCheck():
 	return 1 if ready() else None
 
 
+def _dashboardColumns(fields):
+	"""Return the named query's parameters as the table's columns; the two gutters have other names there."""
+	renamed = {"grid_row_gutter_size": "row_gutter_size", "grid_col_gutter_size": "col_gutter_size"}
+	return dict([(renamed.get(k, k), v) for k, v in fields.items()])
+
+
 def addDashboard(fields):
 	"""Create a dashboard and return its new id. Named query: Launchpad/Dashboard/Add."""
 	if not _noDatabase():
@@ -272,7 +279,7 @@ def addDashboard(fields):
 	_LOCK.lock()
 	try:
 		rows = _read(DASHBOARDS)
-		row = dict(fields)
+		row = _dashboardColumns(fields)
 		row["id"] = _nextId(rows)
 		row["last_modified"] = _stamp()
 		rows.append(row)
@@ -291,7 +298,7 @@ def editDashboard(fields):
 		rows = _read(DASHBOARDS)
 		for r in rows:
 			if r.get("id") == fields.get("id"):
-				r.update(fields)
+				r.update(_dashboardColumns(fields))
 				r["last_modified"] = _stamp()
 				_write(DASHBOARDS, rows)
 				return 1

@@ -125,8 +125,8 @@ test('add: every detail, a widget with its parameters, save, and Refresh shows a
   await fill(form.getByText('Title', { exact: true }).locator('xpath=../..').locator('input').first(), 'Air on six');
   await choose(page, form.locator('.ia_dropdown'), 'MinMax');
   await form.locator('svg:has(#search)').first().click();
-  await pick(page, t.EDGE ? /Historian/ : 'launchpad', t.EDGE ? /:edge/ : /:launchpad/, 'kpi', 'airpressure');
-  await becomes('the tag chosen', () => form.locator('input').evaluateAll((e) => e.map((x) => x.value).join()), (v) => /airpressure/.test(v));
+  await pick(page, ...(t.EDGE ? [/Historian/, /Ignition-/, 'edge', 'KPI', 'AirPressure'] : ['launchpad', /:launchpad/, 'kpi', 'airpressure']));
+  await becomes('the tag chosen', () => form.locator('input').evaluateAll((e) => e.map((x) => x.value).join()), (v) => /airpressure/i.test(v));
   await button(form, 'Save').click();
   await form.waitFor({ state: 'hidden' });
   const b = await save(page, 'line-six');
@@ -134,7 +134,7 @@ test('add: every detail, a widget with its parameters, save, and Refresh shows a
   const [w] = await becomes('the widget stored', () => widgets(b.id), (x) => x.length === 1);
   same([w.widget_id, w.name], [4, 'Six'], 'the stored widget');
   const v = (await becomes('its parameters stored', () => values(w.id), (x) => x.length === 4)).map((x) => x.parameter_value);
-  ok(v.includes('MinMax') && v.includes('Air on six') && v.some((x) => /tag:kpi\/airpressure$/.test(x)), `stored parameters: ${v}`);
+  ok(v.includes('MinMax') && v.includes('Air on six') && v.some((x) => /tag:kpi\/airpressure$/i.test(x)), `stored parameters: ${v}`);
   await becomes('its own page', () => page.url(), (u) => u.endsWith('/dashboard/line-six'));
   await page.getByText('Air on six').waitFor();
 

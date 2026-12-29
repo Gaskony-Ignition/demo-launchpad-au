@@ -246,6 +246,7 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await becomes('the new rate stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 1200, 'hour']);
 
   await row('Fast').click();
+  await becomes('the rate in the form', () => input(1).inputValue(), (v) => num(v) === 1200);
   await type(page, input(1), 20);
   await choose(page, box(page).locator('.ia_dropdown'), '/minute');
   await button(box(page), 'Save Changes').click();
@@ -274,9 +275,11 @@ test('Settings: the outfeed and reject multipliers write their tags', async ({ p
   await go('OEE', '/settings');
   await choose(page, drops(page).nth(1), 'Line 5');
   await button(page, 'Line Rates...').click();
-  await box(page).locator('input.ia_inputField:visible').nth(1).waitFor();
   for (const [n, leaf] of [[0, 'OutfeedFactor'], [1, 'RejectFactor']]) {
-    await type(page, box(page).locator('input.ia_inputField:visible').nth(n), 2);
+    const field = box(page).locator('input.ia_inputField:visible').nth(n);
+    // A field typed in before its tag's value arrives takes that value instead.
+    await becomes(`${leaf} shown`, () => field.inputValue(), '1');
+    await type(page, field, 2);
     await becomes(leaf, () => tag(`OEE/Demo/Line 5/Config/${leaf}`), 2);
     await setTag(`OEE/Demo/Line 5/Config/${leaf}`, 1);
   }

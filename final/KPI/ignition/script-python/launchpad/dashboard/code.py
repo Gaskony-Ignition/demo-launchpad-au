@@ -41,7 +41,7 @@ def getDashboards(ds):
 				widgets[w["id"]]["params"][param] = paramValue
 				widgets[w["id"]]["action"]["params"].append({"id":w["parameter_id"], "parameter":param, "parameter_type_id":w["parameter_type_id"], "label":w["parameter_name"], "value": paramValue, "path":w["parameter_type_path"], "configuration":launchpad.dashboard.encodeConfiguration(w["parameter_configuration"])})
 
-		d["widgets"] = [w[1] for w in widgets.items()]	
+		d["widgets"] = sorted(widgets.values(), key=lambda w: w["idx"])
 		d["sizes"] = [0] if len(sizes) == 0 else sizes	
 		dashboards.append(d)
 		

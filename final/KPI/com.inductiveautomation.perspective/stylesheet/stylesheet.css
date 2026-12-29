@@ -271,8 +271,8 @@ html {
 /* ---------- short windows ------------------------------------------------
    `!important` because Perspective writes each `style` prop inline. */
 @media (max-height: 700px) {
-	.psc-launchpad\/kpi\/root      { padding: 10px !important; margin: 10px !important; }
-	.psc-launchpad\/kpi\/card      { margin: 8px !important; }
+	.psc-launchpad\/kpi\/root      { padding: 8px !important; margin: 6px !important; }
+	.psc-launchpad\/kpi\/card      { margin: 5px 8px !important; }
 }
 
 /* ---------- laptop windows ----------------------------------------------
