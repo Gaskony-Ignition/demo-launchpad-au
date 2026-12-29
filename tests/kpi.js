@@ -226,7 +226,8 @@ test('Alarming: an alarm can be filtered, acknowledged and shelved', async ({ pa
   await table.getByText('Unshelve').first().click();
   await becomes('none shelved', () => tab('SHELVED'), 0);
   await table.locator('.tab').filter({ hasText: 'ACTIVE' }).click();
-  const row = table.locator('.alarmTableBodyRow').filter({ hasText: name });
+  // The coil may raise its next alarm meanwhile, and then has two rows.
+  const row = table.locator('.alarmTableBodyRow').filter({ hasText: name }).first();
   await row.locator('.ia_checkbox').click();
   await table.locator('.ackAlarmsButton').click();
   await becomes('acknowledged on the gateway', state, (s) => s.length > 0 && s.some((x) => /, Acknowledged/.test(x)));
