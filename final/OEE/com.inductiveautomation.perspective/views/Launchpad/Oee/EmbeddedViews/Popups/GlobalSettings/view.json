@@ -277,7 +277,7 @@
                       },
                       "transforms": [
                         {
-                          "code": "\treturn str(value*100).split(\".\")[0] + \"%\"",
+                          "code": "\treturn \"%d%%\" % round(value * 100)",
                           "type": "script"
                         }
                       ],
