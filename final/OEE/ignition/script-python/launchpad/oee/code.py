@@ -398,14 +398,36 @@ def recordHourEnd(lineName,  lineValue, hourStartTime):
 		HOUR_END_COLUMNS, params)
 	
 
+def _countAtRate(linePath, intervals, rate, rateName):
+	"""Add the rate to each interval's rate history, and add it again if the timer script lands on top of it."""
+	paths = ["%s/%s/TargetRateHistory" % (linePath, interval) for interval in intervals]
+
+	def lost():
+		out = []
+		for path, held in zip(paths, system.tag.readBlocking(paths)):
+			if held.value.getValueAt(held.value.rowCount - 1, "RateValue") != rate:
+				out.append((path, system.dataset.addRow(held.value, [rateName, rate, 0, 0, 0, 0])))
+		if out:
+			system.tag.writeBlocking([path for path, _history in out], [history for _path, history in out])
+		return bool(out)
+
+	def watch():
+		# The timer script reads, adds a second and writes back, once a second; three looks in a row clear of it will do.
+		from java.lang import Thread
+		clear = 0
+		while clear < 3:
+			Thread.sleep(1000)
+			if system.tag.readBlocking([linePath + "/Config/TargetRate"])[0].value != rate:
+				return  # set again since, or put back
+			clear = 0 if lost() else clear + 1
+
+	lost()
+	system.util.invokeAsynchronous(watch)
+
+
 def recordShiftRateChange(shift,  lineName,  lineBasePath, newTargetRate, newTargetRateName):
 	"""Append a target rate change to the shift's rate history tag and to the open shift row."""
-	tagReadPaths= ["%s/%s/ShiftOee/TargetRateHistory" %(lineBasePath,lineName)]
-	tagValues = system.tag.readBlocking(tagReadPaths)
-	targetRateHistory = tagValues[0].value
-	targetRateHistory = system.dataset.addRow(targetRateHistory, [newTargetRateName,newTargetRate, 0,0,0,0 ])
-	tagWritePaths= ["%s/%s/ShiftOee/TargetRateHistory" %(lineBasePath,lineName)]
-	system.tag.writeAsync(tagWritePaths, [targetRateHistory])
+	_countAtRate("%s/%s" % (lineBasePath, lineName), ["ShiftOee"], newTargetRate, newTargetRateName)
 
 	launchpad.store.appendText(
 		launchpad.store.SHIFT,
@@ -419,19 +441,7 @@ def recordShiftRateChange(shift,  lineName,  lineBasePath, newTargetRate, newTar
 
 def recordHourRateChange(hourTimestamp,  lineName, lineBasePath, newTargetRate, newTargetRateName):
 	"""Append a target rate change to the day and hour rate history tags and to the hour row."""
-	tagReadPaths= ["%s/%s/DayOee/TargetRateHistory" %(lineBasePath,lineName)]
-	tagValues = system.tag.readBlocking(tagReadPaths)
-	targetRateHistory = tagValues[0].value
-	targetRateHistory = system.dataset.addRow(targetRateHistory, [newTargetRateName,newTargetRate, 0,0,0,0 ])
-	tagWritePaths= ["%s/%s/DayOee/TargetRateHistory" %(lineBasePath,lineName)]
-	system.tag.writeAsync(tagWritePaths, [targetRateHistory])
-	
-	tagReadPaths= ["%s/%s/HourOee/TargetRateHistory" %(lineBasePath,lineName)]
-	tagValues = system.tag.readBlocking(tagReadPaths)
-	targetRateHistory = tagValues[0].value
-	targetRateHistory = system.dataset.addRow(targetRateHistory, [newTargetRateName,newTargetRate, 0,0,0,0 ])
-	tagWritePaths= ["%s/%s/HourOee/TargetRateHistory" %(lineBasePath,lineName)]
-	system.tag.writeAsync(tagWritePaths, [targetRateHistory])
+	_countAtRate("%s/%s" % (lineBasePath, lineName), ["DayOee", "HourOee"], newTargetRate, newTargetRateName)
 
 	launchpad.store.appendText(
 		launchpad.store.HOUR,
@@ -502,7 +512,8 @@ def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	params.append(shift)
 	params.append(lineName)
 	params.append(tagFolder)
-	params.append(startTime or system.date.addSeconds(system.date.addMillis(now, 0-system.date.getMillis(now)), 0-system.date.getSecond(now)))
+	startTime = startTime or system.date.addSeconds(system.date.addMillis(now, 0-system.date.getMillis(now)), 0-system.date.getSecond(now))
+	params.append(startTime)
 	params.append(None)
 	params.append(0)
 	params.append(0)
@@ -525,7 +536,11 @@ def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	params.append(round(lineValue["Config"]["TargetRate"],2))
 	params.append(system.date.format(now,"yyyy-MM-dd HH:mm:ss" ))
 
-	launchpad.store.insert(launchpad.store.SHIFT,
+	# upsert: a roster switched off and on starts the same shift twice.
+	launchpad.store.upsert(launchpad.store.SHIFT,
+	                       [("line_name", launchpad.store.EQ, lineName),
+	                        ("shift", launchpad.store.EQ, shift),
+	                        ("shift_start", launchpad.store.EQ, startTime)],
 	                       SHIFT_START_COLUMNS, params)
 	
 def openCurrentRows():

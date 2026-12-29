@@ -228,6 +228,16 @@ def _configResource(module, kind, name, config, description, extra=None):
 	return d
 
 
+def _folders(base):
+	"""Every folder from `base` down, with the names of its files. os.walk imports as it goes, and that can fail while a project loads."""
+	inside = [os.path.join(base, name) for name in os.listdir(base)]
+	found = [(base, [os.path.basename(p) for p in inside if not os.path.isdir(p)])]
+	for path in inside:
+		if os.path.isdir(path):
+			found.extend(_folders(path))
+	return found
+
+
 def _configScan():
 	"""Sign the config resources Setup wrote, then register them by asking the configuration manager to scan."""
 	# Not system.project.requestScan(): the gateway has two "Scan File System" buttons and the wrong one does nothing.
@@ -255,7 +265,7 @@ def _signResources():
 	# In the file, before the scan: signing one the gateway already runs is a change, and restarts it as well.
 	signed = 0
 	base = os.path.join(_abs(RESOURCES), "core")
-	for folder, _folders, names in os.walk(base):
+	for folder, names in _folders(base):
 		path = os.path.relpath(folder, base).replace(os.sep, "/")
 		for name in ("resource.json", "unary-resource.json"):
 			if name in names and _isOurs(path) and _signManifest(folder, path, name):
@@ -964,6 +974,9 @@ def _seed(step, report, reporter, history):
 		return
 
 	step("shifts", launchpad.oee.setupShifts, "writing the shift roster")
+	# The rows and counters of the shift in progress need its start, which follows the roster by a second or so.
+	_waitFor(_shiftStartPublished, 90, report=reporter,
+	         what="waiting for the shift schedule to publish")
 	if history:
 		step("history", lambda: _freshHistory(reporter), "generating demo history")
 	else:
@@ -975,10 +988,6 @@ def _seed(step, report, reporter, history):
 	else:
 		step("resetDemoTags", launchpad.oee.resetDemoTags,
 		     "zeroing the counters")
-		# initDemoTags needs the shift start, which the schedule publishes only once it has ticked.
-		reporter.waiting("waiting for the shift schedule to publish", 0)
-		_waitFor(_shiftStartPublished, 90, report=reporter,
-		         what="waiting for the shift schedule to publish")
 		step("demoTags", launchpad.oee.initDemoTags,
 		     "seeding the demo counters")
 
@@ -1080,12 +1089,18 @@ def _demoInitialised():
 
 
 def _shiftStartPublished():
+	"""True once every line is in a shift and gives the start its roster has for it; until then the start reads midnight."""
 	lines = launchpad.oee.getLineNames("[%s]OEE/Demo" % PROVIDER)
 	if not lines:
 		return False
-	v = system.tag.readBlocking(
-	    ["[%s]OEE/Demo/%s/Schedule/CurrentShiftStartTime" % (PROVIDER, lines[0])])[0]
-	return v.value is not None
+	for ln in lines:
+		base = "[%s]OEE/Demo/%s/Schedule" % (PROVIDER, ln)
+		held = [v.value for v in system.tag.readBlocking([base + leaf for leaf in (
+			"/CurrentShift", "/CurrentShiftStartTime", "/1/StartTime", "/2/StartTime", "/3/StartTime")])]
+		shift, start = held[:2]
+		if not shift or not start or system.date.getHour24(start) * 100 + system.date.getMinute(start) != held[1 + shift]:
+			return False
+	return True
 
 
 def check():

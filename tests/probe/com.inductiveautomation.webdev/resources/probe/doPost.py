@@ -1,5 +1,5 @@
 def doPost(request, session):
-	"""Answer one test question: read or write tags, run a SQL statement, count history, close sessions, or scan."""
+	"""Answer one test question: read, write or copy tags, run a SQL statement, count history, close sessions, or scan."""
 	ask = request["postData"]
 	try:
 		if "read" in ask:
@@ -7,6 +7,8 @@ def doPost(request, session):
 			out = [{"value": _plain(v.value), "good": v.quality.isGood()} for v in vals]
 		elif "write" in ask:
 			out = [str(q) for q in system.tag.writeBlocking(list(ask["write"].keys()), list(ask["write"].values()))]
+		elif "copy" in ask:
+			out = str(system.tag.writeBlocking(ask["copy"][1:], [system.tag.readBlocking(ask["copy"][:1])[0].value])[0])
 		elif "sql" in ask:
 			ds = system.db.runPrepQuery(ask["sql"], ask.get("args", []), database=ask["db"])
 			out = [[_plain(c) for c in row] for row in ds]

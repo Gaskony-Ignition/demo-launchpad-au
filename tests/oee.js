@@ -277,12 +277,12 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await page.locator('#popup-oee-manage-rates-popup [class*="close" i]').first().click();
   await button(box(page), 'Set').click();
   await becomes('the line running at the changed rate', () => tag('OEE/Demo/Line 6/Config/TargetRate'), 24);
-
-  // The timer script writes the same history once a second and can land on top of Set: it has to take the line's rate up.
-  await setTag('OEE/Demo/Line 6/Config/TargetRate', 22);
-  for (const span of ['HourOee', 'DayOee', 'ShiftOee']) {
-    await becomes(`${span}: the timer script takes up the line's rate`, async () => (await tag(`OEE/Demo/Line 6/${span}/TargetRateHistory`)).pop().slice(0, 2), ['Fast', 22]);
-  }
+  // The timer script writes the same histories once a second and can land on top of Set: do what it does.
+  const spans = ['HourOee', 'DayOee', 'ShiftOee'];
+  const running = () => Promise.all(spans.map(async (s) => (await tag(`OEE/Demo/Line 6/${s}/TargetRateHistory`)).pop()[1]));
+  await becomes('every interval at the changed rate', running, [24, 24, 24]);
+  await Promise.all(spans.map((s) => t.ask({ copy: [5, 6].map((l) => `${t.TAGS}OEE/Demo/Line ${l}/${s}/TargetRateHistory`) })));
+  await becomes('every interval at it again after a write on top', running, [24, 24, 24]);
 
   await button(page, 'Manage Rates').click();
   await row('Fast').click();
