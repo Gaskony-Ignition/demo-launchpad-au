@@ -11,6 +11,7 @@ const OFFSET = (sign === '-' ? -1 : 1) * (Number(hh) * 60 + Number(mm)) * 60000;
 const DAY = 86400000;
 const MIDNIGHT = Math.ceil((Date.now() + OFFSET) / DAY) * DAY - OFFSET;  // the next one on the gateway
 const at = (h, m) => MIDNIGHT - DAY + (h * 60 + m) * 60000;
+const STORE = '/usr/local/bin/ignition/data/launchpad-oee';
 const LINES = [1, 2, 3, 4, 5, 6, 7].map((n) => `Line ${n}`);
 const day = (ms) => new Date(ms + OFFSET).toISOString().slice(0, 10);
 const until = (ms) => ms - Date.now();  // time left to a moment on the gateway's clock
@@ -34,8 +35,10 @@ test('before: every line has a row for the hour in progress, and a wrong anchor 
   for (const l of LINES) { await setTag(`OEE/Demo/${l}/Schedule/1/StopTime`, 2358); await setTag(`OEE/Demo/${l}/Schedule/2/StartTime`, 2358); }
   await setTag('OEE/Demo/Line 3/DayOee/StartCounter', 9999999);
   await becomes('the wrong anchor', () => tag('OEE/Demo/Line 3/DayOee/StartCounter'), 9999999);
-  if (!EDGE) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
-    for (const back of [334, 336]) await ask({ update: `INSERT INTO ex_launchpad_oee_${table} (line_name, tag_folder, ${key}) VALUES (?, 'old', ?)`, args: [`${back} days`, MIDNIGHT - back * DAY], db: 'OEE' });
+  for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) for (const back of [334, 336]) {
+    const at = MIDNIGHT - back * DAY;
+    if (EDGE) execFileSync('docker', ['exec', '-i', '-u', 'ignition', t.CONTAINER, 'sh', '-c', `cat > ${STORE}/${table}/${day(at)}.json`], { input: JSON.stringify([{ line_name: `${back} days`, tag_folder: 'old', [key]: at }]) });
+    else await ask({ update: `INSERT INTO ex_launchpad_oee_${table} (line_name, tag_folder, ${key}) VALUES (?, 'old', ?)`, args: [`${back} days`, at], db: 'OEE' });
   }
 }, plant);
 
@@ -61,13 +64,14 @@ test('midnight closes the last hour with its production, opens the first, and st
   await becomes('the new day counting from nothing', made, (v) => v.some((n) => n > 0) && v.every((n) => n < 100), 60000);
 }, plant);
 
-if (!EDGE) {
-  test('midnight purges rows older than 335 days and keeps the rest', async () => {
-    for (const table of ['hour', 'shift']) {
-      await becomes(`old rows left in ${table}`, async () => (await sql('OEE', `SELECT line_name FROM ex_launchpad_oee_${table} WHERE tag_folder = 'old'`)).map((r) => r[0]), ['334 days'], until(MIDNIGHT) + 30000);
-    }
-  }, plant);
-}
+test('midnight purges rows older than 335 days and keeps the rest', async () => {
+  const left = async (table) => (EDGE
+    ? execFileSync('docker', ['exec', t.CONTAINER, 'ls', `${STORE}/${table}`], { encoding: 'utf8' }).split('\n').filter((f) => f && f < day(MIDNIGHT - 300 * DAY)).flatMap((f) => t.stored(`launchpad-oee/${table}/${f}`))
+    : sql('OEE', `SELECT line_name FROM ex_launchpad_oee_${table} WHERE tag_folder = 'old'`).then((r) => r.map((x) => ({ line_name: x[0] }))));
+  for (const table of ['hour', 'shift']) {
+    await becomes(`old rows left in ${table}`, async () => (await left(table)).map((r) => r.line_name), ['334 days'], until(MIDNIGHT) + 30000);
+  }
+}, plant);
 
 test('no script failed on the way', async () => {
   const log = execFileSync('sh', ['-c', `docker logs ${t.CONTAINER} 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });

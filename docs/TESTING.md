@@ -98,7 +98,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Edit Details: Done, Cancel, and what is refused | KPI dashboard editor | `tests/dashboard.js` details: Cancel puts the settings back, and a missing name, a missing or a taken address is refused | standard, edge |
 | Delete a dashboard: No and Yes | KPI dashboard editor | `tests/dashboard.js` delete: No keeps the dashboard, Yes removes it with its widgets | standard, edge |
 | Icon picker: search, choose, and page through | KPI dashboard editor | `tests/dashboard.js` the icon picker pages forward, back, to the end and to the start; add: every detail | standard, edge |
-| Refresh the dashboards | KPI Dashboard | `tests/dashboard.js` add: Refresh shows a change made elsewhere | standard |
+| Refresh the dashboards | KPI Dashboard | `tests/dashboard.js` add: every detail, a widget with its parameters, save, and Refresh shows a change made elsewhere | standard, edge |
 | Initiate Dashboard, where there is none to show | KPI Dashboard | `tests/dashboard.js` with no dashboard to show, Initiate Dashboard loads the list again | standard, edge |
 | Export PDS | KPI TagSetup view, opened in the Designer | `tests/kpi.js` TagSetup: Export PDS downloads the simulator programme, and Point OPC to PDS repairs an item path | standard, edge |
 | Point OPC to PDS | KPI TagSetup view, opened in the Designer | `tests/kpi.js` TagSetup: Export PDS downloads the simulator programme, and Point OPC to PDS repairs an item path | standard, edge |
@@ -116,8 +116,8 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | A chart after its history is seeded or re-seeded | KPI, every chart | `tests/setup.js` a chart draws what the history holds now, not what it held a minute ago | standard |
 | `repairBackfill` | WebDev `kpi_init` | `tests/setup.js` repairBackfill moves misfiled samples to their column | standard, edge |
 | A config scan of the gateway | Gateway | `tests/setup.js` a config scan disturbs nothing: no tag restarts and no script fails | standard, edge |
-| Demo Self Heal, every five minutes | Gateway scheduled script | `tests/rollover.js` every five minutes: the self-heal puts a wrong anchor right | rollover |
-| Scheduled Script, the purge at midnight | Gateway scheduled script | `tests/rollover.js` midnight purges rows older than 335 days and keeps the rest | rollover |
+| Demo Self Heal, every five minutes | Gateway scheduled script | `tests/rollover.js` every five minutes: the self-heal puts a wrong anchor right | rollover, edge-rollover |
+| Scheduled Script, the purge at midnight | Gateway scheduled script | `tests/rollover.js` midnight purges rows older than 335 days and keeps the rest | rollover, edge-rollover |
 | A shift changes | Tag event script | `tests/rollover.js` a shift change closes the row of the old shift and opens one for the new, on every line | rollover, edge-rollover |
 | An hour and a day end | Tag event script | `tests/rollover.js` midnight closes the last hour with its production, opens the first, and starts the day again | rollover, edge-rollover |
 

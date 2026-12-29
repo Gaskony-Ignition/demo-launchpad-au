@@ -138,11 +138,10 @@ test('add: every detail, a widget with its parameters, save, and Refresh shows a
   await becomes('its own page', () => page.url(), (u) => u.endsWith('/dashboard/line-six'));
   await page.getByText('Air on six').waitFor();
 
-  if (!t.EDGE) {
-    await t.ask({ update: 'UPDATE ex_lp_dashboards SET name = ? WHERE id = ?', args: ['Line 6', b.id], db: 'KPI' });
-    await head(page, 'refresh').click();
-    await becomes('the new name after Refresh', () => page.locator('.ia_dropdown:visible').first().innerText(), 'Line 6');
-  }
+  if (t.EDGE) execFileSync('docker', ['exec', t.CONTAINER, 'sed', '-i', 's/"Line Six"/"Line 6"/', '/usr/local/bin/ignition/data/launchpad-kpi/ex_lp_dashboards.json']);
+  else await t.ask({ update: 'UPDATE ex_lp_dashboards SET name = ? WHERE id = ?', args: ['Line 6', b.id], db: 'KPI' });
+  await head(page, 'refresh').click();
+  await becomes('the new name after Refresh', () => page.locator('.ia_dropdown:visible').first().innerText(), 'Line 6');
   await remove('line-six');
 }, { serial: true });
 
