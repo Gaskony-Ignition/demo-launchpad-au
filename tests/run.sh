@@ -12,7 +12,7 @@ export LP_EDITION=$1 LP_URL=${LP_URL:-http://localhost:8091} LP_CONTAINER=launch
 ZIPS=$2; shift 2
 OLD=""
 if [ -d "${1:-}" ]; then OLD=$1; shift
-elif [ -d "${LP_RELEASES:-/nowhere}/${1:-}" ]; then OLD=$LP_RELEASES/$1; shift   # already downloaded
+elif [ -n "${1:-}" ] && [ -d "${LP_RELEASES:-/nowhere}/$1" ]; then OLD=$LP_RELEASES/$1; shift   # already downloaded
 elif [[ "${1:-}" =~ ^v[0-9.]+$ ]]; then
   OLD=$(mktemp -d /tmp/launchpad-old.XXXX)
   for f in OEE KPI OEE_Edge KPI_Edge; do
