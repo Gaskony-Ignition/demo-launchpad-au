@@ -2,7 +2,7 @@ RESULT: IN PROGRESS
 
 # Release candidate 3.5.0: progress report
 
-Written 29/12/2026, 16:43 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
+Written 29/12/2026, 18:03 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
 
 ## The matrix at that commit
 
@@ -33,7 +33,12 @@ Those runs used the development build. The release build then passed every gate 
 
 The fixes make a new commit, so the whole matrix runs again on it.
 
-Both fixes are in d29ac8a, and the install, dashboard and OEE suites pass there on a fresh gateway. The six suites are running at that commit now; no result yet.
+Both fixes are in d29ac8a. The matrix there: standard, upgrade, edge-upgrade and edge-rollover passed; **edge (108 of 109) and rollover (10 of 11) failed**. Both were races in the OEE project, reproduced and fixed in 53c97c9:
+
+- A rate just set could be overwritten by the script that counts the seconds.
+- The shift in progress could be recorded as starting when Setup ran, not when it began.
+
+The rates and rollover tests now check for both, and were shown to fail without the fixes. All six suites are running again at 53c97c9; no result yet.
 
 ## Failed since the last report, and fixed
 
