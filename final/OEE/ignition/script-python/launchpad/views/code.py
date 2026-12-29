@@ -133,122 +133,32 @@ def oeeHistoricalStats(self, value):
 	return stats
 
 
+def rangeDays(period):
+	"""Return (first, end) of a period as day offsets from today, end exclusive; the numbers are the dropdown's values."""
+	today = system.date.midnight(system.date.now())
+	month = system.date.addDays(today, 1 - system.date.getDayOfMonth(today))
+	quarter = system.date.addMonths(month, 0 - system.date.getMonth(today) % 3)
+	week = 1 - system.date.getDayOfWeek(today)
+	def offset(date):
+		return int(round(system.date.hoursBetween(today, date) / 24.0))  # a day is 23 or 25 h when the clocks change
+	return {
+		0: (-1, 0),                                                          # Yesterday
+		1: (week, 1),                                                        # This Week
+		2: (week - 7, week),                                                 # Last Week
+		3: (offset(month), 1),                                               # This Month
+		4: (offset(system.date.addMonths(month, -1)), offset(month)),        # Last Month
+		5: (-30, 1),                                                         # Last 30 Days
+		6: (offset(quarter), offset(system.date.addMonths(quarter, 3))),     # This Quarter
+		7: (offset(system.date.addMonths(quarter, -3)), offset(quarter)),    # Last Quarter
+		8: (offset(system.date.addMonths(month, 0 - system.date.getMonth(today))), 1),  # Year To Date
+		9: (-365, 1),                                                        # Last 365 Days
+	}.get(period, (0, 0))
+
+
 def lineDisplayOptionsRangeChanged(self, previousValue, currentValue, origin, missedEvents):
-	"""Convert the chosen date range into start and stop day offsets in the session's display rangeDays."""
-	start = 0
-	stop = 0
-	
-	'''
-	Yesterday 0
-	This Week 1
-	Last Week 2
-	This Month 3
-	Last Month 4
-	Last 30 Days 5
-	This Quarter 6
-	Last Quarter 7
-	Year To Date 8
-	Last 365 Days 9
-	'''
-	if currentValue.value == 0:
-		start = -1
-		stop = 0
-	
-	elif currentValue.value == 1:
-		day = system.date.getDayOfWeek(system.date.now())
-		
-		start = 1 - day
-		stop = 1
-	
-	elif currentValue.value == 2:
-		day = system.date.getDayOfWeek(system.date.now())
-		
-		stop = 1 - day
-		start = stop - 7
-	
-	elif currentValue.value == 3:
-		day = system.date.getDayOfMonth(system.date.now())
-		
-		start = 1 - day
-		stop = 1
-	
-	elif currentValue.value == 4:
-		month = system.date.getMonth(system.date.now())
-		year = system.date.getYear(system.date.now())
-		
-		stop = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(year, month, 1)),system.date.midnight(system.date.now()))
-		if month == 0:
-			year = year - 1
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(year, month-1, 1)),system.date.midnight(system.date.now()))		
-
-	
-	elif currentValue.value == 5:
-		start = -30	
-		stop = 1
-		
-	elif currentValue.value == 6:
-		month = system.date.getMonth(system.date.now())
-		year = system.date.getYear(system.date.now())
-		
-		
-		startYear = year
-		stopYear = year
-		
-		if month <= 2:
-			startMonth = 0
-			stopMonth = 3
-		elif month >= 3 and month <= 5:
-			startMonth = 3
-			stopMonth = 6
-		elif month >= 6 and month <= 8:
-			startMonth = 6
-			stopMonth = 9
-		else:
-			startMonth = 9
-			stopMonth = 0
-			stopYear = year + 1
-
-		
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(startYear, startMonth, 1)),system.date.midnight(system.date.now()))		
-		stop = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(stopYear, stopMonth, 1)),system.date.midnight(system.date.now()))
-	
-	elif currentValue.value == 7:
-		month = system.date.getMonth(system.date.now())
-		year = system.date.getYear(system.date.now())
-		
-		
-		startYear = year
-		stopYear = year
-		
-		if month <= 2:
-			startMonth = 9
-			startYear = year - 1
-			stopMonth = 0
-		elif month >= 3 and month <= 5:
-			startMonth = 0
-			stopMonth = 3
-		elif month >= 6 and month <= 8:
-			startMonth = 3
-			stopMonth = 6
-		else:
-			startMonth = 6
-			stopMonth = 9
-		
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(startYear, startMonth, 1)),system.date.midnight(system.date.now()))		
-		stop = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(stopYear, stopMonth, 1)),system.date.midnight(system.date.now()))
-	
-	elif currentValue.value == 8:
-		year = system.date.getYear(system.date.now())
-
-		stop = 1
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(year, 0, 1)),system.date.midnight(system.date.now()))	
-		
-		
-	elif currentValue.value == 9:
-		start = -365
-		stop = 1
-		
+	"""Set the session's display rangeDays from the period chosen in the dropdown."""
 	if currentValue.value != "":
+		start, stop = rangeDays(currentValue.value)
 		self.session.custom.launchpad.oee.display.rangeDays.start = start
 		self.session.custom.launchpad.oee.display.rangeDays.stop = stop
 
@@ -309,121 +219,9 @@ def lineRatesSetRate(self, event):
 
 
 def reportDisplayOptionsRangeChanged(self, previousValue, currentValue, origin, missedEvents):
-	"""Convert the chosen date range into start and stop day offsets in the session's report rangeDays."""
-	start = 0
-	stop = 0
-	
-	'''
-	Yesterday 0
-	This Week 1
-	Last Week 2
-	This Month 3
-	Last Month 4
-	Last 30 Days 5
-	This Quarter 6
-	Last Quarter 7
-	Year To Date 8
-	Last 365 Days 9
-	'''
-	if currentValue.value == 0:
-		start = -1
-		stop = 0
-	
-	elif currentValue.value == 1:
-		day = system.date.getDayOfWeek(system.date.now())
-		
-		start = 1 - day
-		stop = 1
-	
-	elif currentValue.value == 2:
-		day = system.date.getDayOfWeek(system.date.now())
-		
-		stop = 1 - day
-		start = stop - 7
-	
-	elif currentValue.value == 3:
-		day = system.date.getDayOfMonth(system.date.now())
-		
-		start = 1 - day
-		stop = 1
-	
-	elif currentValue.value == 4:
-		month = system.date.getMonth(system.date.now())
-		year = system.date.getYear(system.date.now())
-		
-		stop = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(year, month, 1)),system.date.midnight(system.date.now()))
-		if month == 0:
-			year = year - 1
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(year, month-1, 1)),system.date.midnight(system.date.now()))		
-
-	
-	elif currentValue.value == 5:
-		start = -30	
-		stop = 1
-		
-	elif currentValue.value == 6:
-		month = system.date.getMonth(system.date.now())
-		year = system.date.getYear(system.date.now())
-		
-		
-		startYear = year
-		stopYear = year
-		
-		if month <= 2:
-			startMonth = 0
-			stopMonth = 3
-		elif month >= 3 and month <= 5:
-			startMonth = 3
-			stopMonth = 6
-		elif month >= 6 and month <= 8:
-			startMonth = 6
-			stopMonth = 9
-		else:
-			startMonth = 9
-			stopMonth = 0
-			stopYear = year + 1
-
-		
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(startYear, startMonth, 1)),system.date.midnight(system.date.now()))		
-		stop = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(stopYear, stopMonth, 1)),system.date.midnight(system.date.now()))
-	
-	elif currentValue.value == 7:
-		month = system.date.getMonth(system.date.now())
-		year = system.date.getYear(system.date.now())
-		
-		
-		startYear = year
-		stopYear = year
-		
-		if month <= 2:
-			startMonth = 9
-			startYear = year - 1
-			stopMonth = 0
-		elif month >= 3 and month <= 5:
-			startMonth = 0
-			stopMonth = 3
-		elif month >= 6 and month <= 8:
-			startMonth = 3
-			stopMonth = 6
-		else:
-			startMonth = 6
-			stopMonth = 9
-		
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(startYear, startMonth, 1)),system.date.midnight(system.date.now()))		
-		stop = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(stopYear, stopMonth, 1)),system.date.midnight(system.date.now()))
-	
-	elif currentValue.value == 8:
-		year = system.date.getYear(system.date.now())
-
-		stop = 1
-		start = 0 - system.date.daysBetween(system.date.midnight(system.date.getDate(year, 0, 1)),system.date.midnight(system.date.now()))	
-		
-		
-	elif currentValue.value == 9:
-		start = -365
-		stop = 1
-		
+	"""Set the session's report rangeDays from the period chosen in the dropdown."""
 	if currentValue.value != "":
+		start, stop = rangeDays(currentValue.value)
 		self.session.custom.launchpad.oee.report.rangeDays.start = start
 		self.session.custom.launchpad.oee.report.rangeDays.stop = stop
 

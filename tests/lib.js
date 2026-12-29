@@ -1,0 +1,94 @@
+// The test runner and the helpers every suite uses. A test drives the real page and then reads the outcome where it
+// lands: a tag, a database row (a file on Edge) or the page's own state.
+//
+//   node tests/<suite>.js [--only <text>]      LP_URL (default http://localhost:8091), LP_EDITION standard|edge
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const gw = require('../tools/lib/gateway');
+
+const URL = (process.env.LP_URL || 'http://localhost:8091').replace(/\/+$/, '');
+const EDGE = process.env.LP_EDITION === 'edge';
+const CONTAINER = process.env.LP_CONTAINER || 'launchpad-install-test';
+const AUTH = 'Basic ' + Buffer.from('admin:password').toString('base64');
+const TAGS = EDGE ? '[edge]' : '[Launchpad]';
+const project = (name) => (EDGE ? 'Edge' : name);
+const tests = [];
+
+// test(name, fn, {serial: true}): serial tests run one at a time, after the others.
+const test = (name, fn, opts = {}) => tests.push({ name, fn, ...opts });
+
+async function http(route, opts = {}) {
+  const r = await fetch(URL + route, { ...opts, headers: { Authorization: AUTH, ...(opts.headers || {}) } });
+  const text = await r.text();
+  let json; try { json = JSON.parse(text); } catch (e) { /* not JSON */ }
+  return { status: r.status, text, json };
+}
+
+async function ask(question) {
+  const r = await http(`/system/webdev/${project('LpProbe')}/probe`,
+    { method: 'POST', body: JSON.stringify(question), headers: { 'Content-Type': 'application/json' } });
+  if (!r.json || !r.json.ok) throw new Error(`probe ${JSON.stringify(question).slice(0, 120)}: ${r.json ? r.json.error : r.text.slice(0, 200)}`);
+  return r.json.out;
+}
+const tag = async (p) => (await ask({ read: [TAGS + p] }))[0].value;
+const setTag = (p, value) => ask({ write: { [TAGS + p]: value } });
+const sql = (db, text, args = []) => ask({ sql: text, args, db });
+const route = (proj, action, extra = '') => http(`/system/webdev/${project(proj)}/${proj === 'OEE' ? 'lp_init' : 'kpi_init'}?action=${action}${extra}`);
+// A file of the Edge store, as rows.
+const stored = (file) => JSON.parse(execFileSync('docker', ['exec', CONTAINER, 'cat', `/usr/local/bin/ignition/data/${file}`], { encoding: 'utf8' }));
+
+const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const ok = (cond, what) => { if (!cond) throw new Error(what); };
+// Wait for a reading to reach a value; the failure says what it was instead.
+async function becomes(what, read, want, ms = 20000) {
+  const good = typeof want === 'function' ? want : (v) => JSON.stringify(v) === JSON.stringify(want);
+  let last;
+  try { return await gw.until(what, async () => { last = await read(); return good(last) ? { last } : null; }, ms).then((r) => r.last); }
+  catch (e) { throw new Error(`${what}: still ${JSON.stringify(last)}${typeof want === 'function' ? '' : ', want ' + JSON.stringify(want)}`); }
+}
+
+// Choose an option of a Perspective dropdown the way a user does.
+async function choose(page, dropdown, option) {
+  await dropdown.click();
+  const item = page.locator('.ia_dropdown__option').filter({ hasText: new RegExp('^' + option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first();
+  await item.click();
+  await item.waitFor({ state: 'hidden' });
+}
+const button = (scope, name) => scope.getByRole('button', { name, exact: true });
+const popup = (page, title) => page.locator('.ia_popup, .popup').filter({ hasText: title }).last();
+
+async function run() {
+  const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
+  const shots = process.env.LP_SHOTS || path.join(require('os').tmpdir(), 'lp-shots');
+  fs.mkdirSync(shots, { recursive: true });
+  const browser = await gw.chromium.launch();
+  let bad = 0;
+  const one = async (t) => {
+    const ctx = await browser.newContext({ viewport: t.size || { width: 1366, height: 640 }, userAgent: gw.UA, locale: 'en-AU', acceptDownloads: true });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(20000);
+    const started = Date.now();
+    const go = (proj, r, ms) => gw.openPage(page, URL, project(proj), r, ms);
+    try {
+      await t.fn({ page, ctx, go });
+      console.log(`ok    ${t.name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    } catch (e) {
+      bad++;
+      const file = path.join(shots, t.name.replace(/[^a-z0-9]+/gi, '-').slice(0, 80) + '.png');
+      await page.screenshot({ path: file }).catch(() => {});
+      console.log(`FAIL  ${t.name}\n      ${e.message.split('\n').slice(0, 4).join('\n      ')}\n      ${file}`);
+    }
+    await ctx.close();
+  };
+  const mine = tests.filter((t) => t.name.includes(only));
+  const queue = mine.filter((t) => !t.serial && !EDGE);
+  // Edge allows one Perspective session at a time, so every test there is serial.
+  await Promise.all([1, 2, 3].map(async () => { for (let t; (t = queue.shift());) await one(t); }));
+  for (const t of mine.filter((x) => x.serial || EDGE)) await one(t);
+  await browser.close();
+  console.log(`${path.basename(process.argv[1])}: ${mine.length - bad} of ${mine.length} passed`);
+  process.exit(bad || !mine.length ? 1 : 0);
+}
+
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, sql, route, stored, same, ok, becomes, choose, button, popup };

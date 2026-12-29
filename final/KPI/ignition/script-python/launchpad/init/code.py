@@ -212,15 +212,17 @@ INSERT INTO ex_lp_dashboards VALUES(2,'Dashboard 2','dashboard','dash2','Anonymo
 	system.db.runUpdateQuery(query, database=db())
 
 
+def historyPath(tagPath):
+	"""Return the history path of a tag on this gateway, whichever way its provider is written."""
+	# Provider, driver and tag provider all differ on Edge; a wrong one draws nothing, silently.
+	sysName = system.tag.readBlocking(["[System]Gateway/SystemName"])[0].value.lower()
+	return "histprov:%s:/drv:%s:%s:/tag:%s" % (
+		launchpad.edition.historian(), sysName, launchpad.setup.PROVIDER, tagPath.split("]")[-1])
+
+
 def historyPrefix():
 	"""Return the history path prefix for the dashboards' tag-history parameters."""
-	# Provider, driver and tag provider all differ on Edge; a wrong one draws nothing, silently.
-	sysName = system.tag.readBlocking(
-		["[System]Gateway/SystemName"])[0].value.lower()
-	if launchpad.edition.isEdge():
-		return "histprov:%s:/drv:%s:%s:/tag:kpi/" % (
-			launchpad.edition.historian(), sysName, launchpad.setup.PROVIDER)
-	return "histprov:launchpad:/drv:%s:launchpad:/tag:kpi/" % sysName
+	return historyPath("kpi/")
 
 def _driverIds():
 	"""Return (system name, sqlth_drv ids for this gateway)."""

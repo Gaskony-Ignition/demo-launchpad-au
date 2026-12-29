@@ -1,0 +1,308 @@
+// OEE: every control on its four pages and their popups.
+const t = require('./lib');
+const { test, ok, same, becomes, tag, setTag, sql, choose, button } = t;
+
+const drops = (page) => page.locator('.ia_dropdown:visible');
+const box = (page) => page.locator('.ia_popup').last();
+
+const shown = (page) => page.evaluate(() => document.body.innerText);
+const card = (page, line) => page.locator('.psc-launchpad\\/oee\\/fit-lines > *').filter({ hasText: line }).first();
+const num = (s) => Number(String(s).replace(/[^0-9.-]/g, ''));
+// Rows as the screens should add them up: SQL on a gateway with a database, the day files on Edge.
+const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const day = (back) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d; };
+async function hours(line, from, to) {
+  if (t.EDGE) {
+    const out = [];
+    for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) out.push(...t.stored(`launchpad-oee/hour/${fmt(d)}.json`));
+    return out.filter((r) => r.line_name === line && r.hour_timestamp >= +from && r.hour_timestamp <= +to)
+      .map((r) => ({ at: r.hour_timestamp, made: r.hour_production_count || 0 }));
+  }
+  const rows = await sql('OEE', 'SELECT hour_timestamp, hour_production_count FROM ex_launchpad_oee_hour WHERE line_name = ? AND hour_timestamp >= ? AND hour_timestamp <= ?', [line, +from, +to]);
+  return rows.map((r) => ({ at: r[0], made: r[1] || 0 }));
+}
+const total = (rows) => Math.round(rows.reduce((n, r) => n + r.made, 0));
+
+for (const [name, route, proof] of [['Overview', '/', 'Downtime'], ['Line View', '/line-view', 'Top Production'],
+  ['Production Summary', '/production-summary', 'Reject Count'], ['Settings', '/settings', 'Gateway setup']]) {
+  test(`header: ${name} button`, async ({ page, go }) => {
+    await go('OEE', name === 'Overview' ? '/settings' : '/');
+    await button(page, name).click();
+    await page.locator(`:text("${proof}"):visible`).first().waitFor();
+    ok(new URL(page.url()).pathname.replace(/\/$/, '').endsWith(`/${t.project('OEE')}${route}`.replace(/\/$/, '')), `the address is ${page.url()}`);
+    await becomes(`${name} is drawn as the current page`, () => button(page, name).getAttribute('class'), (c) => /header\/button-selected/.test(c));
+  });
+}
+
+test('header: the four icons of a narrow window, by click and by key', async ({ page, go }) => {
+  await go('OEE', '/');
+  const icons = page.locator('svg[class*="oee/header/icon-"]');
+  await becomes('four icons', () => icons.count(), 4);
+  for (const [i, route] of [[1, '/line-view'], [2, '/production-summary'], [3, '/settings']]) {
+    await icons.nth(i).click();
+    await becomes('the page the icon opens', () => new URL(page.url()).pathname, (p) => p.endsWith(route));
+  }
+  await icons.nth(0).focus();
+  await page.keyboard.press('Enter');
+  await becomes('the page Enter opens', () => new URL(page.url()).pathname, (p) => p.replace(/\/$/, '').endsWith('/' + t.project('OEE')));
+}, { size: { width: 470, height: 800 } });
+
+test('Overview: a line card opens that line, by click and by key', async ({ page, go }) => {
+  await go('OEE', '/');
+  await card(page, 'Line 3').click();
+  await page.getByText('Top Production').waitFor();
+  await becomes('the selected line', () => drops(page).first().innerText(), 'Line 3');
+  await button(page, 'Overview').click();
+  await card(page, 'Line 5').focus();
+  await page.keyboard.press('Enter');
+  await page.getByText('Top Production').waitFor();
+  await becomes('the selected line', () => drops(page).first().innerText(), 'Line 5');
+});
+
+test('Overview: a note lands in its tag, and the pencil locks and unlocks it', async ({ page, go }) => {
+  const before = await tag('OEE/Notepad');
+  await go('OEE', '/');
+  const note = page.locator('textarea:visible').first();
+  const pencil = page.locator('.psc-launchpad\\/oee\\/fit-left > .view-parent svg').first();
+  const text = `Belt changed ${Date.now()}`;
+  await note.fill(text); await note.blur();
+  await becomes('the tag', () => tag('OEE/Notepad'), text);
+  await pencil.click();
+  await becomes('the note locked', () => note.isDisabled(), true);
+  await pencil.focus(); await page.keyboard.press('Enter');
+  await becomes('the note unlocked by key', () => note.isEnabled(), true);
+  await setTag('OEE/Notepad', before);
+});
+
+test('Overview: the realtime interval changes what the cards count', async ({ page, go }) => {
+  await go('OEE', '/');
+  const made = async () => num((await card(page, 'Line 1').innerText()).match(/Units Produced\s+([\d,]+)/)[1]);
+  for (const [option, folder] of [['Shift', 'ShiftOee'], ['Day', 'DayOee'], ['Hour', 'HourOee']]) {
+    await choose(page, drops(page).first(), option);
+    await becomes(`units produced this ${option.toLowerCase()}`, async () => Math.abs(await made() - await tag(`OEE/Demo/Line 1/${folder}/ProductionCount`)) <= 3, true);
+  }
+});
+
+const au = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+function periods() {
+  const n = new Date(); const at = (y, m, d) => new Date(y, m, d); const [Y, M, D] = [n.getFullYear(), n.getMonth(), n.getDate()];
+  const sunday = D - n.getDay(); const q = M - (M % 3);
+  return [['Yesterday', day(1), day(1)], ['This Week', at(Y, M, sunday), day(0)], ['Last Week', at(Y, M, sunday - 7), at(Y, M, sunday - 1)],
+    ['This Month', at(Y, M, 1), day(0)], ['Last Month', at(Y, M - 1, 1), at(Y, M, 0)], ['Last 30 Days', day(30), day(0)],
+    ['This Quarter', at(Y, q, 1), at(Y, q + 3, 0)], ['Last Quarter', at(Y, q - 3, 1), at(Y, q, 0)], ['Year To Date', at(Y, 0, 1), day(0)],
+    ['Last 365 Days', day(365), day(0)]];
+}
+test('Overview: Historical adds up the stored hours of the period or the dates picked', async ({ page, go }) => {
+  await go('OEE', '/');
+  await button(page, 'Historical').click();
+  const made = async () => num(((await card(page, 'Line 2').innerText()).match(/Units Produced\s+([\d,]+)/) || [])[1]);
+  const want = async (from, to) => total(await hours('Line 2', day(from), new Date(+day(to - 1) - 1000)));
+  const near = (n) => (v) => Math.abs(v - n) <= 1;
+  await becomes('yesterday', made, near(await want(1, 1)));
+  const dates = () => page.locator('.ia_dateTimeInputComponent:visible input').evaluateAll((e) => e.map((x) => x.value));
+  for (const [period, from, to] of periods()) {
+    await choose(page, drops(page).first(), period);
+    await becomes(`${period}: the dates`, dates, [au(from), au(to)]);
+  }
+  await choose(page, drops(page).first(), 'Last 30 Days');
+  const month = await want(30, 0);
+  await becomes('thirty days and today so far', made, (n) => Math.abs(n - month) <= 60);
+  await button(page, 'Realtime').click();
+  await page.locator(':text("Interval"):visible').first().waitFor();
+});
+
+test('Line View: the line dropdown shows that line, and Refresh reloads the list', async ({ page, go }) => {
+  await go('OEE', '/line-view');
+  const line = drops(page).first();
+  await line.click();
+  same(await page.locator('.ia_dropdown__option').allInnerTexts(), [1, 2, 3, 4, 5, 6, 7].map((n) => `Line ${n}`), 'the lines offered');
+  await page.keyboard.press('Escape');
+  const best = async (name) => {
+    const end = new Date(); const rows = (await hours(name, new Date(+end - 24 * 3600e3), end)).sort((a, b) => b.made - a.made);
+    return Math.round(rows[0].made).toLocaleString('en-AU');
+  };
+  for (const name of ['Line 4', 'Line 6']) {
+    await choose(page, line, name);
+    const want = await best(name);
+    await becomes(`the best hour of ${name}`, async () => (await page.locator('.psc-launchpad\\/oee\\/fit-data').innerText()).includes(want), true);
+  }
+  await button(page, 'Refresh').click();
+  await becomes('the first line again', () => line.innerText(), 'Line 1');
+});
+
+test('Line View: realtime intervals and history redraw the charts', async ({ page, go }) => {
+  await go('OEE', '/line-view');
+  const range = () => page.locator('.time-range-display').first().innerText();
+  const span = async () => { const m = [...(await range()).matchAll(/(\d\d)\/(\d\d)\/(\d{4})/g)].map((x) => new Date(x[3], x[2] - 1, x[1])); return Math.round((m[1] - m[0]) / 86400e3); };
+  await becomes('hours across a day', span, 1);
+  await choose(page, drops(page).nth(1), 'Shift');
+  await becomes('shifts across a week', span, (d) => d >= 5 && d <= 7);
+  await choose(page, drops(page).nth(1), 'Day');
+  await becomes('days across a month', span, (d) => d >= 26 && d <= 30);
+  await button(page, 'Historical').click();
+  const two = String(day(1).getDate()).padStart(2, '0');
+  await becomes('yesterday', range, (s) => s.startsWith(two));
+});
+
+const table = (page) => page.locator('.ia_table:visible').first();
+const thousands = (n) => n.toLocaleString('en-AU');
+async function shifts(line, from, to) {
+  const rows = t.EDGE ? t.stored(`launchpad-oee/shift/${fmt(from)}.json`).map((r) => [r.line_name, r.shift_start, r.shift_production_count])
+    : await sql('OEE', 'SELECT line_name, shift_start, shift_production_count FROM ex_launchpad_oee_shift WHERE shift_start >= ? AND shift_start <= ? ORDER BY shift_start', [+from, +to]);
+  return rows.filter((r) => r[0] === line && r[1] >= +from && r[1] <= +to).map((r) => Math.round(r[2]));
+}
+
+test('Production Summary: each period sets the dates', async ({ page, go }) => {
+  await go('OEE', '/production-summary');
+  const dates = () => page.locator('.ia_dateTimeInputComponent:visible input').evaluateAll((e) => e.map((x) => x.value));
+  for (const [period, from, to] of periods()) {
+    await choose(page, drops(page).first(), period);
+    await becomes(`${period}: the dates`, dates, [au(from), au(to)]);
+  }
+});
+
+test('Production Summary: Line Summary adds up the period for every line', async ({ page, go }) => {
+  await go('OEE', '/production-summary');
+  for (const line of ['Line 1', 'Line 7']) {
+    const want = thousands(total(await hours(line, day(1), new Date(+day(0) - 1000))));
+    await becomes(`${line} production`, async () => (await table(page).innerText()).includes(want), true);
+  }
+});
+
+test('Production Summary: Line shows the chosen line by hour, shift and day', async ({ page, go }) => {
+  await go('OEE', '/production-summary');
+  await button(page, 'Line').click();
+  await becomes('period, interval and line dropdowns', () => drops(page).count(), 3);
+  await choose(page, drops(page).nth(2), 'Line 3');
+  const end = new Date(+day(0) - 1000);
+  const rows = await hours('Line 3', day(1), end);
+  const has = (what, n) => becomes(what, async () => (await table(page).innerText()).includes(thousands(n)), true);
+  await has('the day', total(rows));
+  await choose(page, drops(page).nth(1), 'Shift');
+  for (const n of await shifts('Line 3', day(1), end)) await has('each shift', n);
+  await choose(page, drops(page).nth(1), 'Hour');
+  await has('the first hour', Math.round(rows.sort((a, b) => a.at - b.at)[0].made));
+  const d = day(1); const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  ok((await table(page).innerText()).includes(date), `no ${date} in the table: ${(await table(page).innerText()).slice(0, 200)}`);
+  await button(page, 'Line Summary').click();
+  await becomes('the summary of all lines', async () => /Line 7/.test(await table(page).innerText()), true);
+});
+
+async function type(page, field, value) {
+  await field.click({ clickCount: 2 });
+  await page.keyboard.press('Control+A'); await page.keyboard.type(String(value)); await page.keyboard.press('Enter');
+}
+
+test('Settings: the shift schedule popup writes the roster tags of the chosen line', async ({ page, go }) => {
+  await go('OEE', '/settings');
+  await choose(page, drops(page).nth(1), 'Line 7');
+  await button(page, 'Shift Schedule...').click();
+  await page.getByText('Line 7 Shifts').waitFor();
+  const base = 'OEE/Demo/Line 7/Schedule/3';
+  const enabled = box(page).locator('.ia_checkbox').nth(2);
+  const field = (n) => box(page).locator('input.ia_inputField').nth(8 + n);
+  await becomes('the roster shown', async () => [await field(0).inputValue(), await field(2).inputValue()], ['14', '22']);
+  await enabled.click();
+  await becomes('shift 3 off', () => tag(`${base}/ShiftEnabled`), false);
+  await enabled.click();
+  await becomes('shift 3 on', () => tag(`${base}/ShiftEnabled`), true);
+  for (const [n, value, leaf, want] of [[0, 15, 'StartTime', 1500], [1, 30, 'StartTime', 1530], [2, 21, 'StopTime', 2100], [3, 45, 'StopTime', 2145]]) {
+    await type(page, field(n), value);
+    await becomes(`shift 3 ${leaf}`, () => tag(`${base}/${leaf}`), want);
+  }
+  await t.ask({ write: { [`${t.TAGS}${base}/StartTime`]: 1400, [`${t.TAGS}${base}/StopTime`]: 2200 } });
+  await page.locator('.ia_popup .close-icon, .ia_popup [class*="close" i]').first().click();
+  await becomes('the popup closed', () => page.locator('.ia_popup').count(), 0);
+});
+
+const rates = async () => (t.EDGE ? t.stored('launchpad-oee/rate.json').map((r) => [r.rate_name, r.uom, r.target_rate, r.interval])
+  : sql('OEE', 'SELECT rate_name, uom, target_rate, interval FROM ex_launchpad_oee_rate ORDER BY rate_name'));
+
+test('Settings: rates can be added, changed, set on a line and deleted', async ({ page, go }) => {
+  await go('OEE', '/settings');
+  await choose(page, drops(page).nth(1), 'Line 6');
+  await button(page, 'Line Rates...').click();
+  await button(page, 'Manage Rates').click();
+  const row = (name) => page.locator('#popup-oee-manage-rates-popup .ia_table').getByText(name, { exact: true });
+  await row('default').waitFor();
+  await button(page, 'Add New Rate').click();
+  await button(box(page), 'Save New Rate').waitFor();
+  ok(!(await button(box(page), 'Delete').isVisible()), 'a rate that is not saved yet offers Delete');
+  const input = (n) => box(page).locator('input.ia_inputField:visible').nth(n);
+  await button(box(page), 'Cancel').click();
+  await becomes('Cancel closes the form', () => button(box(page), 'Save New Rate').isVisible(), false);
+  await button(page, 'Add New Rate').click();
+  await input(0).fill('Fast'); await input(0).blur();
+  await type(page, input(1), 1200);
+  await input(2).fill('cartons'); await input(2).blur();
+  await button(box(page), 'Save New Rate').click();
+  await becomes('the new rate stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 1200, 'hour']);
+
+  await row('Fast').click();
+  await type(page, input(1), 20);
+  await choose(page, box(page).locator('.ia_dropdown'), '/minute');
+  await button(box(page), 'Save Changes').click();
+  await becomes('the change stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 20, 'minute']);
+  await page.locator('#popup-oee-manage-rates-popup [class*="close" i]').first().click();
+
+  await choose(page, box(page).locator('.ia_dropdown'), 'Fast: 20 cartons /minute');
+  await button(box(page), 'Set').click();
+  await becomes('the line running at the rate', async () => [await tag('OEE/Demo/Line 6/Config/TargetRate'), await tag('OEE/Demo/Line 6/Config/RateName')], [20, 'Fast']);
+  for (const span of ['HourOee', 'DayOee', 'ShiftOee']) {
+    await becomes(`${span}: production is counted at the new rate from here`, async () => (await tag(`OEE/Demo/Line 6/${span}/TargetRateHistory`)).pop().slice(0, 2), ['Fast', 20]);
+  }
+
+  await button(page, 'Manage Rates').click();
+  await row('Fast').click();
+  await button(box(page), 'Delete').click();
+  await button(box(page), "No.  Don't Delete Anything.").click();
+  ok((await rates()).some((r) => r[0] === 'Fast'), 'No deleted the rate');
+  await button(box(page), 'Delete').click();
+  await button(box(page), 'Yes.  Delete.').click();
+  await becomes('the rate gone and the others kept', async () => (await rates()).map((r) => r[0]), ['default']);
+  await t.ask({ write: { [`${t.TAGS}OEE/Demo/Line 6/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 6/Config/RateName`]: 'Default' } });
+});
+
+test('Settings: the outfeed and reject multipliers write their tags', async ({ page, go }) => {
+  await go('OEE', '/settings');
+  await choose(page, drops(page).nth(1), 'Line 5');
+  await button(page, 'Line Rates...').click();
+  await box(page).locator('input.ia_inputField:visible').nth(1).waitFor();
+  for (const [n, leaf] of [[0, 'OutfeedFactor'], [1, 'RejectFactor']]) {
+    await type(page, box(page).locator('input.ia_inputField:visible').nth(n), 2);
+    await becomes(leaf, () => tag(`OEE/Demo/Line 5/Config/${leaf}`), 2);
+    await setTag(`OEE/Demo/Line 5/Config/${leaf}`, 1);
+  }
+});
+
+test('Settings: the target slider decides which lines read as good', async ({ page, go }) => {
+  await go('OEE', '/settings');
+  await button(page, 'Project Settings...').click();
+  await page.getByText('OEE Target').waitFor();
+  const text = await box(page).locator('input').evaluateAll((e) => e.map((x) => x.value));
+  ok(text[0] === 'OEE' && /OEE\/Demo$/.test(text[1]), `database and tag folder shown: ${text}`);
+  const handle = page.locator('.ia_slider__handle');
+  const read = async () => Number(await handle.getAttribute('aria-valuenow'));
+  const slide = async (key, end) => { while (Math.abs(await read() - end) > 0.004) { const was = await read(); await handle.focus(); await page.keyboard.press(key); await becomes('the slider moved', read, (v) => v !== was); } };
+  const good = () => page.locator('.psc-launchpad\\/oee\\/fit-lines [style*="--oee-good"]').count();
+  const all = () => page.locator('.psc-launchpad\\/oee\\/fit-lines [style*="--oee-good"], .psc-launchpad\\/oee\\/fit-lines [style*="--oee-bad"]').count();
+  await slide('ArrowLeft', 0);
+  await page.locator('.ia_popup [class*="close" i]').first().click();
+  await button(page, 'Overview').click();
+  await card(page, 'Line 7').waitFor();
+  await becomes('every line good against a target of 0', async () => (await good()) === (await all()) && (await all()) >= 7, true);
+});
+
+test('Settings: each theme repaints the session', async ({ page, go }) => {
+  await go('OEE', '/settings');
+  const paint = () => page.evaluate(() => getComputedStyle(document.querySelector('.psc-launchpad\\/oee\\/card')).backgroundColor + [...document.querySelectorAll('link[href*="themes"]')].map((l) => l.href.split('/').pop()));
+  const seen = new Set();
+  for (const theme of ['Light', 'Light warm', 'Light cool', 'Dark', 'Dark warm', 'Dark cool']) {
+    await choose(page, drops(page).first(), theme);
+    await becomes(`the ${theme} stylesheet`, paint, (p) => new RegExp(theme.toLowerCase().replace(' ', '-') + '\\.css').test(p));
+    seen.add((await paint()).split(')')[0]);
+  }
+  ok(seen.size >= 4, `only ${seen.size} different card colours over six themes`);
+});
+
+t.run();

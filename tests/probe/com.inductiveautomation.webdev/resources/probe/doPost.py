@@ -16,6 +16,8 @@ def doPost(request, session):
 			now = system.date.now()
 			out = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=system.date.addHours(now, -ask["hours"]),
 				endDate=now, returnSize=-1).getRowCount()
+		elif "alarms" in ask:
+			out = [[str(a.getSource()), str(a.getState())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
 		elif "scan" in ask:
 			from com.inductiveautomation.ignition.gateway import IgnitionGateway
 			if ask["scan"] == "config":

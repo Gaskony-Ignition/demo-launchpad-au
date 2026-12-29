@@ -47,6 +47,7 @@
     "custom.shiftStop": {
       "binding": {
         "config": {
+          "bidirectional": true,
           "fallbackDelay": 2.5,
           "mode": "indirect",
           "references": {

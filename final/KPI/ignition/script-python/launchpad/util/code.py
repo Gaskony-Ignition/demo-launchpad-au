@@ -17,11 +17,14 @@ def popup(self, viewPath, viewParams = None, popupTitle = ''):
 			, viewportBound=True
 		)
 	else:
+		# Never taller than the window: the title bar and its close button would be off the screen.
+		height = min(840, self.page.props.dimensions.viewport.height - 16)
 		system.perspective.openPopup(
 			'fullsize-popup-%s' % str(self.view.params)
 			, viewPath
 			, params=viewParams
 			, title=popupTitle
+			, position={"width": 920, "height": height}
 			, showCloseIcon=True
 			, resizable=True
 			, draggable=True

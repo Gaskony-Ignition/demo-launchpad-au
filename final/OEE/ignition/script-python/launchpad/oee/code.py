@@ -296,6 +296,12 @@ def initDemoTags():
 		
 
 
+def _hourOf(moment):
+	"""Return the start of the hour a time is in; hour rows are kept under it, whatever second the interval began."""
+	return system.date.fromMillis(system.date.toMillis(
+		system.date.setTime(moment, system.date.getHour24(moment), 0, 0)) // 1000 * 1000)
+
+
 def recordHourStart(hour, startTime, lineName, lineValue ):
 	"""Insert the opening row for an hour; does nothing if lineValue is None."""
 	if lineValue is None:
@@ -310,7 +316,7 @@ def recordHourStart(hour, startTime, lineName, lineValue ):
 	params.append(lineName)
 	params.append(tagFolder)
 	params.append(day)
-	params.append(startTime)
+	params.append(_hourOf(startTime))
 	params.append(hour)
 	params.append(0)
 	params.append(0)
@@ -333,7 +339,10 @@ def recordHourStart(hour, startTime, lineName, lineValue ):
 	params.append(round(lineValue["Config"]["TargetRate"],2))
 	params.append(system.date.format(now,"yyyy-MM-dd HH:mm:ss" ))
 
-	launchpad.store.insert(launchpad.store.HOUR,
+	# upsert: the interval can start twice in one hour, after a restart or a repaired anchor.
+	launchpad.store.upsert(launchpad.store.HOUR,
+	                       [("line_name", launchpad.store.EQ, lineName),
+	                        ("hour_timestamp", launchpad.store.EQ, _hourOf(startTime))],
 	                       HOUR_START_COLUMNS, params)
 	
 
@@ -344,7 +353,7 @@ def recordHourEnd(lineName,  lineValue, hourStartTime):
 		return
 	params = []
 	now = system.date.now()
-	secondsElapsed = min(system.date.secondsBetween(hourStartTime, now ),3600)
+	secondsElapsed = max(min(system.date.secondsBetween(hourStartTime, now), 3600), 1)
 	idleSeconds = (secondsElapsed -lineValue["HourOee"]["DownSeconds"] -lineValue["HourOee"]["RunSeconds"]) 
 
 	
@@ -368,10 +377,7 @@ def recordHourEnd(lineName,  lineValue, hourStartTime):
 	else:
 		ooe_p = 1
 	ooe_q =  lineValue["HourOee"]["Q"]
-	if secondsElapsed>0:
-		oee_u = (1.0*secondsElapsed-idleSeconds)/secondsElapsed
-	else:
-		secondsElapsed= 1
+	oee_u = (1.0*secondsElapsed-idleSeconds)/secondsElapsed
 	
 	params.append(ooe_p * ooe_q* ooe_a)
 	params.append(ooe_a)
@@ -389,7 +395,7 @@ def recordHourEnd(lineName,  lineValue, hourStartTime):
 	launchpad.store.update(
 		launchpad.store.HOUR,
 		[("line_name", launchpad.store.EQ, lineName),
-		 ("hour_timestamp", launchpad.store.EQ, hourStartTime)],
+		 ("hour_timestamp", launchpad.store.EQ, _hourOf(hourStartTime))],
 		HOUR_END_COLUMNS, params)
 	
 
@@ -431,7 +437,7 @@ def recordHourRateChange(hourTimestamp,  lineName, lineBasePath, newTargetRate, 
 	launchpad.store.appendText(
 		launchpad.store.HOUR,
 		[("line_name", launchpad.store.EQ, lineName),
-		 ("hour_timestamp", launchpad.store.EQ, hourTimestamp)],
+		 ("hour_timestamp", launchpad.store.EQ, _hourOf(hourTimestamp))],
 		{"hour_rates": round(newTargetRate, 2),
 		 "rate_name": newTargetRateName,
 		 "hour_timestamps": system.date.format(system.date.now(),
@@ -873,6 +879,9 @@ def healAnchors(logger=None):
 			ceiling = targetRate * (max(elapsed, 60) / 60.0) * 3 + 200
 			boundary = boundaries.get(iv)
 
+			if boundary is not None and system.date.secondsBetween(boundary, now) < 120:
+				# Just begun: the tag's own rollover script is closing the old interval and still needs its figures.
+				continue
 			if start is None:
 				why = "no anchor"
 			elif start > rawCount:

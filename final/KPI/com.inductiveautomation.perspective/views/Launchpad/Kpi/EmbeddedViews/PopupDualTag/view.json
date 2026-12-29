@@ -79,7 +79,7 @@
         },
         "transforms": [
           {
-            "code": "\treturn \"histprov:\" + value.historyProvider + \":/drv:\" + value.projectName + \":Launchpad:/tag:\" + value.path.replace(\"[Launchpad]\",\"\")",
+            "code": "\treturn launchpad.init.historyPath(value.path)",
             "type": "script"
           }
         ],
@@ -98,7 +98,7 @@
         },
         "transforms": [
           {
-            "code": "\treturn \"histprov:\" + value.historyProvider + \":/drv:\" + value.projectName + \":Launchpad:/tag:\" + value.path.replace(\"[Launchpad]\",\"\")",
+            "code": "\treturn launchpad.init.historyPath(value.path)",
             "type": "script"
           }
         ],
@@ -212,7 +212,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn \"histprov:\" + value.historyProvider + \":/drv:\" + value.projectName + \":Launchpad:/tag:\" + value.path.replace(\"[Launchpad]\",\"\")",
+                  "code": "\treturn launchpad.init.historyPath(value.path)",
                   "type": "script"
                 }
               ],
@@ -249,7 +249,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn \"histprov:\" + value.historyProvider + \":/drv:\" + value.projectName + \":Launchpad:/tag:\" + value.path.replace(\"[Launchpad]\",\"\")",
+                  "code": "\treturn launchpad.init.historyPath(value.path)",
                   "type": "script"
                 }
               ],
@@ -505,7 +505,7 @@
         "position": {
           "basis": "230px",
           "grow": 1,
-          "shrink": 0
+          "shrink": 1
         },
         "propConfig": {
           "props.columns[1].header.title": {
@@ -576,7 +576,7 @@
             {
               "align": "center",
               "boolean": "checkbox",
-              "dateFormat": "dd/MM/yy HH:mm:ss",
+              "dateFormat": "DD/MM/YYYY HH:mm:ss",
               "editable": false,
               "field": "t_stamp",
               "filter": {
@@ -668,7 +668,7 @@
             {
               "align": "center",
               "boolean": "checkbox",
-              "dateFormat": "dd/MM/yyyy HH:mm:ss",
+              "dateFormat": "DD/MM/YYYY HH:mm:ss",
               "editable": false,
               "field": "tag1Value",
               "filter": {
@@ -760,7 +760,7 @@
             {
               "align": "center",
               "boolean": "checkbox",
-              "dateFormat": "dd/MM/yyyy HH:mm:ss",
+              "dateFormat": "DD/MM/YYYY HH:mm:ss",
               "editable": false,
               "field": "tag2Value",
               "filter": {

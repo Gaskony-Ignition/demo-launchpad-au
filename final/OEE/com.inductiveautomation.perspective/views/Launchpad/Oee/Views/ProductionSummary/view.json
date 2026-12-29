@@ -1227,7 +1227,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -1319,7 +1319,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy HH:mm:ss",
+                          "dateFormat": "DD/MM/YYYY HH:mm:ss",
                           "editable": false,
                           "field": "time_stamp",
                           "filter": {
@@ -1411,7 +1411,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -1503,7 +1503,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -1595,7 +1595,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -1687,7 +1687,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -1781,7 +1781,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -1875,7 +1875,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -1969,7 +1969,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -2063,7 +2063,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -2157,7 +2157,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -2249,7 +2249,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -2341,7 +2341,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -2530,7 +2530,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy HH:mm:ss",
+                          "dateFormat": "DD/MM/YYYY HH:mm:ss",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -2622,7 +2622,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -2714,7 +2714,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -2806,7 +2806,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -2898,7 +2898,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -2990,7 +2990,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -3082,7 +3082,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -3176,7 +3176,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -3270,7 +3270,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -3364,7 +3364,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -3456,7 +3456,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -3548,7 +3548,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -3717,7 +3717,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -3809,7 +3809,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "time_stamp",
                           "filter": {
@@ -3901,7 +3901,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -3993,7 +3993,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -4085,7 +4085,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -4177,7 +4177,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -4271,7 +4271,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -4365,7 +4365,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -4459,7 +4459,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -4553,7 +4553,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -4647,7 +4647,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -4739,7 +4739,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -4831,7 +4831,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -5000,7 +5000,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -5092,7 +5092,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "shift",
                           "filter": {
@@ -5184,7 +5184,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy HH:mm:ss",
+                          "dateFormat": "DD/MM/YYYY HH:mm:ss",
                           "editable": false,
                           "field": "time_stamp",
                           "filter": {
@@ -5276,7 +5276,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -5368,7 +5368,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -5460,7 +5460,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -5552,7 +5552,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -5646,7 +5646,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -5740,7 +5740,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -5834,7 +5834,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -5928,7 +5928,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -6022,7 +6022,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -6114,7 +6114,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -6206,7 +6206,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -6534,7 +6534,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -6626,7 +6626,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy HH:mm:ss",
+                          "dateFormat": "DD/MM/YYYY HH:mm:ss",
                           "editable": false,
                           "field": "time_stamp",
                           "filter": {
@@ -6718,7 +6718,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -6810,7 +6810,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -6902,7 +6902,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -6994,7 +6994,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -7088,7 +7088,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -7182,7 +7182,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -7276,7 +7276,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -7370,7 +7370,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -7464,7 +7464,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -7556,7 +7556,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -7648,7 +7648,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -7803,7 +7803,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy HH:mm:ss",
+                          "dateFormat": "DD/MM/YYYY HH:mm:ss",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -7895,7 +7895,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -7987,7 +7987,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -8079,7 +8079,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -8171,7 +8171,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -8263,7 +8263,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -8355,7 +8355,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -8449,7 +8449,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -8543,7 +8543,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -8637,7 +8637,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -8729,7 +8729,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -8821,7 +8821,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -8976,7 +8976,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -9068,7 +9068,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "time_stamp",
                           "filter": {
@@ -9160,7 +9160,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -9252,7 +9252,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -9344,7 +9344,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -9436,7 +9436,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -9530,7 +9530,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -9624,7 +9624,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -9718,7 +9718,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -9812,7 +9812,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -9906,7 +9906,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -9998,7 +9998,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -10090,7 +10090,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {
@@ -10245,7 +10245,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "line_name",
                           "filter": {
@@ -10337,7 +10337,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "shift",
                           "filter": {
@@ -10429,7 +10429,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy HH:mm:ss",
+                          "dateFormat": "DD/MM/YYYY HH:mm:ss",
                           "editable": false,
                           "field": "time_stamp",
                           "filter": {
@@ -10521,7 +10521,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "production_count",
                           "filter": {
@@ -10613,7 +10613,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "target_production_count",
                           "filter": {
@@ -10705,7 +10705,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "reject_count",
                           "filter": {
@@ -10797,7 +10797,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_a",
                           "filter": {
@@ -10891,7 +10891,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_p",
                           "filter": {
@@ -10985,7 +10985,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_q",
                           "filter": {
@@ -11079,7 +11079,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee_u",
                           "filter": {
@@ -11173,7 +11173,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "oee",
                           "filter": {
@@ -11267,7 +11267,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "minutes_running",
                           "filter": {
@@ -11359,7 +11359,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "down_minutes",
                           "filter": {
@@ -11451,7 +11451,7 @@
                         {
                           "align": "center",
                           "boolean": "checkbox",
-                          "dateFormat": "dd/MM/yyyy",
+                          "dateFormat": "DD/MM/YYYY",
                           "editable": false,
                           "field": "idle_minutes",
                           "filter": {

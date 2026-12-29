@@ -411,7 +411,7 @@
           "name": "OutfeedMultiplier"
         },
         "position": {
-          "basis": "50px",
+          "basis": "84px",
           "shrink": 0
         },
         "propConfig": {
@@ -449,7 +449,7 @@
           "name": "RejectMultiplier"
         },
         "position": {
-          "basis": "50px",
+          "basis": "84px",
           "shrink": 0
         },
         "propConfig": {

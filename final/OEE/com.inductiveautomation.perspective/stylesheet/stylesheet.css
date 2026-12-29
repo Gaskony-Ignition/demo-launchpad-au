@@ -218,6 +218,7 @@ html {
    1366x640. `!important` because Perspective writes each `style` and `position`
    prop inline. */
 @media (max-height: 999px) {
+	.psc-launchpad\/oee\/production-summary\/table-header { font-size: 13px !important; }
 	/* Settings: the Setup transcript in two columns, so its last line stays on the screen */
 	.psc-launchpad\/oee\/fit-log > span { columns: 2; }
 

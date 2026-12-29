@@ -242,7 +242,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn \"histprov:launchpad:/drv:%s:launchpad:/tag:kpi/dailyproduction\" % value.gw",
+                  "code": "\treturn launchpad.init.historyPath(\"kpi/dailyproduction\")",
                   "type": "script"
                 }
               ],
@@ -259,7 +259,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn \"histprov:launchpad:/drv:%s:launchpad:/tag:kpi/dailyproductionexpected\" % value.gw",
+                  "code": "\treturn launchpad.init.historyPath(\"kpi/dailyproductionexpected\")",
                   "type": "script"
                 }
               ],
@@ -276,7 +276,7 @@
               },
               "transforms": [
                 {
-                  "code": "\treturn \"histprov:launchpad:/drv:%s:launchpad:/tag:kpi\" % value.gw",
+                  "code": "\treturn launchpad.init.historyPath(\"kpi\")",
                   "type": "script"
                 }
               ],
