@@ -30,7 +30,7 @@
             "mostRecent": "24",
             "mostRecentUnits": "HOUR"
           },
-          "enableValueCache": true,
+          "enableValueCache": false,
           "ignoreBadQuality": false,
           "polling": {
             "enabled": true,

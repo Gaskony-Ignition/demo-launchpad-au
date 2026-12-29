@@ -65,6 +65,8 @@ async function setUp(ctx, proj) {
 const broken = (page) => page.evaluate(() => ({
   nulls: (document.body.innerText.match(/\bnull\b/g) || []).length,
   undrawn: /not properly defined/.test(document.body.innerText) || (/Active Power/.test(document.body.innerText) && !/Line 7/.test(document.body.innerText)),
+  // The hourly chart's scale reaches the 1,900 expected only once the seeded day is drawn.
+  flat: [...document.querySelectorAll('.psc-launchpad\\/kpi\\/fit-line-chart')].some((e) => /Hourly/.test(e.innerText) && Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)) < 1500),
   overlays: [...document.querySelectorAll('.ia_qualityOverlay--error')].filter((e) => e.getBoundingClientRect().width > 0 && e.checkVisibility()).length,
 }));
 let since = '';  // when the gateway was restarted, if it was
@@ -132,11 +134,16 @@ test('Setup completes, and a page opened before it comes right on its own', asyn
     const { json } = await t.route(p, 'check');
     ok(json.check.ok, `check: ${JSON.stringify(json.check)}`);
   }
+  if (!EDGE && !UPGRADE) {
+    const page = await ctx.newPage();
+    await t.openPage(page, t.URL, 'KPI', '/');
+    await becomes('the seeded day on a page opened straight after Setup', async () => (await broken(page)).flat, false);
+  }
   for (const [what, page] of early) {
     await page.bringToFront();
     // A page looks for what Setup makes once a minute.
     await becomes(`${what} with values, in the session opened before Setup`, async () => ({ ...await broken(page), line: /Line 1\b|Dashboard 1/.test(await page.evaluate(() => document.body.innerText)) }),
-      (s) => !s.nulls && !s.overlays && !s.undrawn && s.line, 90000);
+      (s) => !s.nulls && !s.overlays && !s.undrawn && !s.flat && s.line, 90000);
   }
   // Tags set up by an older release are left running twice; Setup asks for the restart that ends it.
   same(restart, UPGRADE, 'Setup asks for a gateway restart');

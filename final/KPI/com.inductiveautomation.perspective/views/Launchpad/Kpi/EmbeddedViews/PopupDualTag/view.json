@@ -553,7 +553,7 @@
                   "mostRecent": "90",
                   "mostRecentUnits": "MIN"
                 },
-                "enableValueCache": true,
+                "enableValueCache": false,
                 "ignoreBadQuality": false,
                 "polling": {
                   "enabled": true,

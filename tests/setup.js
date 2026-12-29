@@ -134,6 +134,22 @@ test('KPI route: backfill leaves seeded history alone, and with force writes it 
   ok(n >= 150, `${n} samples of the air pressure older than an hour`);
 }, { serial: true });
 
+if (!EDGE) {
+  test('KPI: a chart draws what the history holds now, not what it held a minute ago', async ({ page, ctx, go }) => {
+    const top = (p) => p.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)));
+    await go('KPI', '/');
+    await becomes('the day drawn', () => top(page), (v) => v >= 1500);
+    for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p}`, db: 'KPI' });
+    const empty = await ctx.newPage();
+    await t.openPage(empty, t.URL, 'KPI', '/');
+    await becomes('an empty chart', () => top(empty), (v) => v < 1500);
+    await act('KPI', 'backfill', '&force=1');
+    const full = await ctx.newPage();
+    await t.openPage(full, t.URL, 'KPI', '/');
+    await becomes('the day drawn again', () => top(full), (v) => v >= 1500);
+  }, { serial: true });
+}
+
 const misfile = async () => {  // put one integer tag's samples in the wrong column, as an old seed did
   const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/dailyproduction' AND retired IS NULL");
   const [[p]] = await sql('KPI', 'SELECT pname FROM sqlth_partitions ORDER BY start_time DESC LIMIT 1');
@@ -206,8 +222,11 @@ test('OEE: after that restart the gateway is ready and counts each unit once', a
   await t.until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
   await becomes('everything in place', async () => { const r = await route('OEE', 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);
   await act('OEE', 'initDemoTags');
-  // Two subscriptions would count production twice, and Performance above 1 is what shows it.
-  await becomes('the performance of the hour', () => tag(`${L1}/HourOee/P`), (v) => v > 0.5 && v <= 1.05, 60000);
+  // 15 a minute from each line that is running. Half a minute is what is being measured, not a wait for something.
+  const a = await t.counted(); const from = Date.now();
+  await new Promise((r) => setTimeout(r, 30000));
+  const rate = (await t.counted() - a) / 7 / ((Date.now() - from) / 60000);
+  ok(rate > 2 && rate < 18, `${rate.toFixed(1)} units a minute from each line`);
 }, { serial: true });
 
 t.run();
