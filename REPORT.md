@@ -2,7 +2,7 @@ RESULT: IN PROGRESS
 
 # Release candidate 3.5.0: progress report
 
-Written 29/12/2026, 18:03 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
+Written 29/12/2026, 19:42 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
 
 ## The matrix at that commit
 
@@ -38,7 +38,11 @@ Both fixes are in d29ac8a. The matrix there: standard, upgrade, edge-upgrade and
 - A rate just set could be overwritten by the script that counts the seconds.
 - The shift in progress could be recorded as starting when Setup ran, not when it began.
 
-The rates and rollover tests now check for both, and were shown to fail without the fixes. All six suites are running again at 53c97c9; no result yet.
+The rates and rollover tests now check for both, and were shown to fail without the fixes. The first version of those fixes was wrong: at 53c97c9 standard, upgrade, edge and edge-upgrade all failed, and only the two rollover suites passed. Setup waited 90 seconds it did not need, a shift switched off and on broke a unique index, and changing the tag definitions made upgraded gateways report themselves out of date. ca3d0e2 corrects all three, and leaves the tag definitions as they are in v3.4.1.
+
+The same run also showed Update tags failing once on KPI, on a script import while the project was loading; the import is gone.
+
+All six suites are running again at ca3d0e2; no result yet.
 
 ## Failed since the last report, and fixed
 
