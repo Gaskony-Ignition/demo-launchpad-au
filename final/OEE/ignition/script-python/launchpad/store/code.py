@@ -544,6 +544,20 @@ def ensure():
 
 # Each read function returns its named query's columns in the same order and names.
 
+def _dataset(columns, rows):
+	"""Return rows as a dataset, each column's numbers of one type."""
+	# JSON gives 15 or 15.0 as each was written, and a dataset refuses a column that holds both.
+	rows = [list(row) for row in rows]
+	for c in range(len(columns)):
+		kinds = set([type(row[c]) for row in rows if isinstance(row[c], (int, long, float)) and not isinstance(row[c], bool)])
+		if len(kinds) > 1:
+			one = float if float in kinds else long
+			for row in rows:
+				if type(row[c]) in kinds:
+					row[c] = one(row[c])
+	return system.dataset.toDataSet(columns, rows)
+
+
 def _num(v):
 	return 0.0 if v is None else float(v)
 
@@ -625,7 +639,7 @@ def dailyStats(lineName, tagFolder, startTime, stopTime):
 			total("hour_down_seconds") / 60.0,
 			total("hour_idle_seconds") / 60.0,
 		])
-	return system.dataset.toDataSet(DAILY_STATS_COLUMNS, out)
+	return _dataset(DAILY_STATS_COLUMNS, out)
 
 
 HOURLY_STATS_COLUMNS = [
@@ -665,7 +679,7 @@ def hourlyStats(lineName, tagFolder, startTime, stopTime):
 			system.date.fromMillis(long(r["day_timestamp"]))
 			if r.get("day_timestamp") is not None else None,
 		])
-	return system.dataset.toDataSet(HOURLY_STATS_COLUMNS, out)
+	return _dataset(HOURLY_STATS_COLUMNS, out)
 
 
 HOURLY_AVERAGE_COLUMNS = [
@@ -706,7 +720,7 @@ def hourlyStatsAverage(lineName, tagFolder, startTime, stopTime):
 			total("hour_down_seconds") / 60.0,
 			total("hour_idle_seconds") / 60.0,
 		])
-	return system.dataset.toDataSet(HOURLY_AVERAGE_COLUMNS, out)
+	return _dataset(HOURLY_AVERAGE_COLUMNS, out)
 
 
 SHIFT_STATS_COLUMNS = [
@@ -751,7 +765,7 @@ def shiftStats(lineName, tagFolder, startTime, stopTime):
 			total("shift_down_seconds") / 60.0,
 			total("shift_idle_seconds") / 60.0,
 		])
-	return system.dataset.toDataSet(SHIFT_STATS_COLUMNS, out)
+	return _dataset(SHIFT_STATS_COLUMNS, out)
 
 
 TOP_PRODUCTION_COLUMNS = ["hour_timestamp", "hour_production_count",
@@ -778,7 +792,7 @@ def topProduction(lineName, startTime, endTime):
 		            [system.date.fromMillis(long(r["hour_timestamp"])),
 		             r.get("hour_production_count"), target]))
 	out.sort(key=lambda pair: pair[0])
-	return system.dataset.toDataSet(TOP_PRODUCTION_COLUMNS,
+	return _dataset(TOP_PRODUCTION_COLUMNS,
 	                                [row for _s, row in out])
 
 
@@ -791,7 +805,7 @@ def selectRates():
 		return _named("Launchpad/Oee/SelectRates", {})
 	rows = sorted(_read(_path(RATE)),
 	              key=lambda r: unicode(r.get("rate_name") or ""))
-	return system.dataset.toDataSet(
+	return _dataset(
 		RATE_COLUMNS,
 		[[r.get("rate_name"), r.get("uom"), r.get("target_rate"),
 		  r.get("interval")] for r in rows])
@@ -806,7 +820,7 @@ def rateData(rateName):
 		if r.get("rate_name") == rateName:
 			out.append([r.get("rate_name"), r.get("uom"),
 			            r.get("target_rate"), r.get("interval")])
-	return system.dataset.toDataSet(RATE_COLUMNS, out)
+	return _dataset(RATE_COLUMNS, out)
 
 
 def _forceFile(on, scratchRoot=None):

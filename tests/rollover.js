@@ -64,6 +64,11 @@ test('midnight closes the last hour with its production, opens the first, and st
   await becomes('the new day counting from nothing', made, (v) => v.some((n) => n > 0) && v.every((n) => n < 100), 60000);
 }, plant);
 
+test('the pages can read the live hours beside the seeded ones', async () => {
+  const { json } = await t.route('OEE', 'stats');
+  ok(json.ok && json.stats.hourlyRows > 160 && json.stats.perLine.length === 7, JSON.stringify(json).slice(0, 400));
+}, plant);
+
 test('midnight purges rows older than 335 days and keeps the rest', async () => {
   const left = async (table) => (EDGE
     ? execFileSync('docker', ['exec', t.CONTAINER, 'ls', `${STORE}/${table}`], { encoding: 'utf8' }).split('\n').filter((f) => f && f < day(MIDNIGHT - 300 * DAY)).flatMap((f) => t.stored(`launchpad-oee/${table}/${f}`))

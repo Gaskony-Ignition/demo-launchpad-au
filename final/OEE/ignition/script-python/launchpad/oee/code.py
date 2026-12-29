@@ -542,13 +542,14 @@ def openCurrentRows():
 		                               ("hour_timestamp", launchpad.store.EQ, _hourOf(now))],
 		                              ["utc_timestamp"], [now]):
 			recordHourStart(hour, now, lineName, lineValue)
-		shift = lineValue["Schedule"]["CurrentShift"]
-		if shift and not launchpad.store.update(launchpad.store.SHIFT,
+		shift, shiftStart = lineValue["Schedule"]["CurrentShift"], lineValue["Schedule"]["CurrentShiftStartTime"]
+		# The schedule publishes the two one after the other; without the start, a later call opens the row.
+		if shift and shiftStart and not launchpad.store.update(launchpad.store.SHIFT,
 		                                        [("line_name", launchpad.store.EQ, lineName),
 		                                         ("shift", launchpad.store.EQ, shift),
 		                                         ("shift_end", launchpad.store.ISNULL, None)],
 		                                        ["utc_timestamp"], [now]):
-			recordShiftStart(shift, lineName, lineValue, lineValue["Schedule"]["CurrentShiftStartTime"])
+			recordShiftStart(shift, lineName, lineValue, shiftStart)
 
 
 def makeHistory(lineName, tx=None):

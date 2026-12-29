@@ -119,6 +119,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Demo Self Heal, every five minutes | Gateway scheduled script | `tests/rollover.js` every five minutes: the self-heal puts a wrong anchor right | rollover, edge-rollover |
 | Scheduled Script, the purge at midnight | Gateway scheduled script | `tests/rollover.js` midnight purges rows older than 335 days and keeps the rest | rollover, edge-rollover |
 | A shift changes | Tag event script | `tests/rollover.js` a shift change closes the row of the old shift and opens one for the new, on every line | rollover, edge-rollover |
+| Read live hours beside seeded ones | OEE, every page | `tests/rollover.js` the pages can read the live hours beside the seeded ones | rollover, edge-rollover |
 | An hour and a day end | Tag event script | `tests/rollover.js` midnight closes the last hour with its production, opens the first, and starts the day again | rollover, edge-rollover |
 
 ## Suites

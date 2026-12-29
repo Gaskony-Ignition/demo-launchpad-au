@@ -121,6 +121,20 @@ def _index(rows, key="id"):
 	return out
 
 
+def _dataset(columns, rows):
+	"""Return rows as a dataset, each column's numbers of one type."""
+	# JSON gives 15 or 15.0 as each was written, and a dataset refuses a column that holds both.
+	rows = [list(row) for row in rows]
+	for c in range(len(columns)):
+		kinds = set([type(row[c]) for row in rows if isinstance(row[c], (int, long, float)) and not isinstance(row[c], bool)])
+		if len(kinds) > 1:
+			one = float if float in kinds else long
+			for row in rows:
+				if type(row[c]) in kinds:
+					row[c] = one(row[c])
+	return system.dataset.toDataSet(columns, rows)
+
+
 DASHBOARD_COLUMNS = ["id", "name", "url", "icon", "username", "grid",
                      "cell_size", "grid_rows", "row_gutter_size", "grid_cols",
                      "col_gutter_size"]
@@ -139,7 +153,7 @@ def dashboards():
 		             # under its parameter's name if an older release saved it
 		             d.get("row_gutter_size", d.get("grid_row_gutter_size")), d.get("grid_cols"),
 		             d.get("col_gutter_size", d.get("grid_col_gutter_size"))])
-	return system.dataset.toDataSet(DASHBOARD_COLUMNS, rows)
+	return _dataset(DASHBOARD_COLUMNS, rows)
 
 
 WIDGET_GET_COLUMNS = [
@@ -191,7 +205,7 @@ def dashboardWidgets(dashboardId):
 			             p.get("parameter_name"), p.get("parameter"), value,
 			             t.get("id"), t.get("path"), p.get("configuration"),
 			             dw.get("position")])
-	return system.dataset.toDataSet(WIDGET_GET_COLUMNS, rows)
+	return _dataset(WIDGET_GET_COLUMNS, rows)
 
 
 INSTALLED_WIDGET_COLUMNS = [
@@ -226,7 +240,7 @@ def installedWidgets():
 			             p.get("id"), p.get("parameter_name"),
 			             p.get("parameter"), p.get("default_value"),
 			             t.get("id"), t.get("path"), p.get("configuration")])
-	return system.dataset.toDataSet(INSTALLED_WIDGET_COLUMNS, rows)
+	return _dataset(INSTALLED_WIDGET_COLUMNS, rows)
 
 
 def maxDashboardId():
