@@ -244,8 +244,9 @@ test('the icon picker pages forward, back, to the end and to the start', async (
   await start(page, go, 'Icons', 'icons');
   await page.locator('svg:has(#search):visible').first().click();
   const icons = box(page, 'icon-picker');
-  // The icons are drawn from the top of the page, so the leading ones tell one page from another at any moment.
-  const shown = () => icons.locator('svg[tabindex] g.icon').evaluateAll((e) => e.slice(0, 5).map((x) => x.id).join());
+  // The icons are drawn from the top of the page, so the leading ones tell one page from another at any
+  // moment. The pager's own arrows are icons too, and are there first.
+  const shown = () => icons.locator('svg[tabindex] g.icon').evaluateAll((e) => e.map((x) => x.id).filter((id) => !/^(first_page|last_page|chevron_\w+|navigate_\w+)$/.test(id)).slice(0, 5).join());
   const first = await becomes('icons shown', shown, (s) => s.split(',').length === 5);
   const pager = (n) => icons.locator('[class*="view"] svg').filter({ has: page.locator('#first_page, #navigate_before, #navigate_next, #last_page, #chevron_left, #chevron_right') }).nth(n);
   await pager(2).click(); const second = await becomes('the next page', shown, (s) => s !== first);
