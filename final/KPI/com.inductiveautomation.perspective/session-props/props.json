@@ -29,20 +29,6 @@
         "type": "property"
       }
     },
-    "custom.launchpad.dashboard.dbValid": {
-      "binding": {
-        "config": {
-          "queryPath": "Launchpad/Dashboard/DB Check"
-        },
-        "transforms": [
-          {
-            "code": "\treturn False if value == None else value == 1",
-            "type": "script"
-          }
-        ],
-        "type": "query"
-      }
-    },
     "custom.launchpad.dashboard.objects.current": {
       "binding": {
         "config": {
@@ -59,21 +45,6 @@
           }
         ],
         "type": "expr-struct"
-      }
-    },
-    "custom.launchpad.dashboard.objects.currentLastModified": {
-      "binding": {
-        "config": {
-          "parameters": {
-            "id": "{this.custom.launchpad.dashboard.objects.current.id}"
-          },
-          "polling": {
-            "enabled": true,
-            "rate": "30"
-          },
-          "queryPath": "Launchpad/Dashboard/Last Modified"
-        },
-        "type": "query"
       }
     },
     "custom.launchpad.dashboard.options.isDesigner": {

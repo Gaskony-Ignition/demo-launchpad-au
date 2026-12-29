@@ -2066,44 +2066,8 @@ def settingsReseedHistory(self, event):
 
 
 def tagSetupExportPds(self, event):
-	"""Download a CSV of the Launchpad OPC tags with a simulator function for each, by tag name and line."""
-	tagProvider = "[Launchpad]"
-	results = system.tag.browse(tagProvider, {"tagType":"AtomicTag", "valueSource":"opc", "recursive":True}).results
-	data = []
-	for result in results:
-		pathList = str(result['fullPath']).split('/')
-		tagName = pathList[-1]
-		if 'Line' in pathList[-2]:
-			line = int(pathList[-2].replace('Line',''))
-		else:
-			line = 0
-		period = 3100.0-line*100
-		if tagName == 'BatteryCapacity': function = 'cosine(%s, %s, %s, true)' % (18+line, 100, period)
-		elif tagName == 'CoilTemperature': function = 'cosine(%s, %s, %s, true)' % (90+line, 147-line, period)
-		elif tagName == 'OilPressure': function = 'random(%s, %s, true)' % (20+line, 21+line)	
-		elif tagName == 'ProductionRate': function = 'random(%s, %s, true)' % (20+line, 21+line)
-		elif tagName == 'Reserve2Pressure': function = 'random(%s, %s, true)' % (30+line, 31+line)
-		elif tagName == 'ReserveOilPressure': function = 'random(%s, %s, true)' % (30+line, 31+line)
-		elif tagName == 'ActivePower': function = 'random(%s, %s, true)' % (3300, 3500)
-		
-		elif tagName == 'AirPressure': function = 'random(%s, %s, true)' % (90, 95)
-		elif tagName == 'AmbientHumidity': function = 'random(%s, %s, true)' % (44.6, 45.5)
-		elif tagName == 'AmbientTemperature': function = 'random(%s, %s, true)' % (72.00, 72.06)
-		elif tagName == 'Buffer': function = 'random(%s, %s, true)' % (80, 100)
-		elif tagName == 'CycleTime': function = 'random(%s, %s, true)' % (2.1, 2.4)
-		elif tagName == 'EnergyYesterday': function = 'random(%s, %s, true)' % (3.796, 3.806)
-		elif tagName == 'SetupTime': function = 'random(%s, %s, true)' % (15.00, 15.06)
-		elif tagName == 'WorkInProcess': function = 'random(%s, %s, true)' % (105, 120)
-		
-		else: function = 'random(0, 100, true)'
-		
-		data.append([0,str(result['fullPath']).replace(tagProvider,''),function,'Double'])
-	headers = ['Time Interval', 'Browse Path', 'Value Source', 'Data Type']
-	dataset = system.dataset.toDataSet(headers, data)
-	
-	filename = 'Launchpad-OPC-%s.csv' % system.date.now()
-	data = system.dataset.toCSV(dataset)
-	system.perspective.download(filename, data)
+	"""Download the simulator programme Setup installs, as the CSV its device imports."""
+	system.perspective.download("Launchpad-OPC.csv", launchpad.payload.instructions())
 
 
 def tagSetupPointOpc(self, event):

@@ -192,7 +192,7 @@
             },
             "props": {
               "style": {
-                "classes": "launchpad/kpi/text/label",
+                "classes": "launchpad/kpi/text/label launchpad/kpi/fit-log",
                 "textAlign": "left",
                 "whiteSpace": "pre-line",
                 "marginTop": 14
@@ -203,79 +203,161 @@
         ]
       },
       {
-        "meta": {
-          "name": "Appearance"
-        },
-        "position": {
-          "grow": 0,
-          "shrink": 0
-        },
-        "props": {
-          "direction": "column",
-          "style": {
-            "classes": "launchpad/kpi/card"
-          }
-        },
-        "type": "ia.container.flex",
         "children": [
           {
             "meta": {
-              "name": "Header"
+              "name": "Appearance"
             },
             "position": {
-              "shrink": 0
+              "basis": "0px",
+              "grow": 1
             },
             "props": {
-              "text": "Appearance",
+              "direction": "column",
               "style": {
-                "classes": "launchpad/kpi/text/label",
-                "textAlign": "left"
+                "classes": "launchpad/kpi/card"
               }
-            },
-            "type": "ia.display.label"
-          },
-          {
-            "meta": {
-              "name": "Info"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "text": "Repaints this session only. Ignition's six themes are always listed; any custom theme installed on this gateway follows them. To change what everyone gets, set the project's theme in the Designer.",
-              "style": {
-                "classes": "launchpad/kpi/text/label",
-                "textAlign": "left",
-                "marginBottom": 10
-              }
-            },
-            "type": "ia.display.label"
-          },
-          {
-            "meta": {
-              "name": "Row"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "direction": "row",
-              "alignItems": "center"
             },
             "type": "ia.container.flex",
             "children": [
               {
                 "meta": {
-                  "name": "ThemeLabel"
+                  "name": "Header"
                 },
                 "position": {
-                  "basis": "60px",
                   "shrink": 0
                 },
                 "props": {
-                  "text": "Theme",
+                  "text": "Appearance",
                   "style": {
                     "classes": "launchpad/kpi/text/label",
+                    "textAlign": "left",
+                    "fontSize": 20,
+                    "marginBottom": 6
+                  }
+                },
+                "type": "ia.display.label"
+              },
+              {
+                "meta": {
+                  "name": "Info"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "text": "Repaints this session only. Ignition's six themes are always listed; any custom theme installed on this gateway follows them. To change what everyone gets, set the project's theme in the Designer.",
+                  "style": {
+                    "classes": "launchpad/kpi/text/label",
+                    "textAlign": "left",
+                    "marginBottom": 10
+                  }
+                },
+                "type": "ia.display.label"
+              },
+              {
+                "meta": {
+                  "name": "Row"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "direction": "row",
+                  "alignItems": "center"
+                },
+                "type": "ia.container.flex",
+                "children": [
+                  {
+                    "meta": {
+                      "name": "ThemeLabel"
+                    },
+                    "position": {
+                      "basis": "60px",
+                      "shrink": 0
+                    },
+                    "props": {
+                      "text": "Theme",
+                      "style": {
+                        "classes": "launchpad/kpi/text/label",
+                        "textAlign": "left"
+                      }
+                    },
+                    "type": "ia.display.label"
+                  },
+                  {
+                    "meta": {
+                      "name": "Theme"
+                    },
+                    "position": {
+                      "basis": "260px",
+                      "shrink": 0
+                    },
+                    "propConfig": {
+                      "props.options": {
+                        "binding": {
+                          "config": {
+                            "struct": {}
+                          },
+                          "transforms": [
+                            {
+                              "code": "\treturn launchpad.ui.themeOptions()",
+                              "type": "script"
+                            }
+                          ],
+                          "type": "expr-struct"
+                        }
+                      },
+                      "props.value": {
+                        "binding": {
+                          "config": {
+                            "bidirectional": true,
+                            "path": "session.props.theme"
+                          },
+                          "type": "property"
+                        }
+                      }
+                    },
+                    "props": {
+                      "style": {
+                        "classes": "launchpad/kpi/control/dropdown"
+                      }
+                    },
+                    "type": "ia.input.dropdown"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "meta": {
+              "name": "Maintenance"
+            },
+            "position": {
+              "basis": "0px",
+              "grow": 1
+            },
+            "props": {
+              "direction": "column",
+              "style": {
+                "classes": "launchpad/kpi/card"
+              }
+            },
+            "type": "ia.container.flex",
+            "children": [
+              {
+                "meta": {
+                  "name": "Header"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "text": "History maintenance",
+                  "style": {
+                    "classes": "launchpad/kpi/text/label",
+                    "fontSize": 20,
+                    "marginBottom": 6,
                     "textAlign": "left"
                   }
                 },
@@ -283,32 +365,104 @@
               },
               {
                 "meta": {
-                  "name": "Theme"
+                  "name": "Info"
                 },
                 "position": {
-                  "basis": "260px",
+                  "shrink": 0
+                },
+                "props": {
+                  "text": "Setup seeds history once and then leaves it alone. These two are for afterwards: re-seed discards the seeded samples and writes them again, which is what you want after rescaling a tag; repair moves mis-columned integer samples into the column an integer tag actually reads.",
+                  "style": {
+                    "classes": "launchpad/kpi/text/label",
+                    "marginBottom": 14,
+                    "textAlign": "left"
+                  }
+                },
+                "type": "ia.display.label"
+              },
+              {
+                "meta": {
+                  "name": "Buttons"
+                },
+                "position": {
+                  "shrink": 0
+                },
+                "props": {
+                  "direction": "row",
+                  "alignItems": "center"
+                },
+                "type": "ia.container.flex",
+                "children": [
+                  {
+                    "meta": {
+                      "name": "Reseed"
+                    },
+                    "position": {
+                      "basis": "170px",
+                      "shrink": 0
+                    },
+                    "events": {
+                      "component": {
+                        "onActionPerformed": {
+                          "config": {
+                            "script": "\tlaunchpad.views.settingsReseedHistory(self, event)"
+                          },
+                          "scope": "G",
+                          "type": "script"
+                        }
+                      }
+                    },
+                    "props": {
+                      "text": "Re-seed history",
+                      "style": {
+                        "classes": "launchpad/kpi/header/button-selected",
+                        "marginRight": 10
+                      }
+                    },
+                    "type": "ia.input.button"
+                  },
+                  {
+                    "meta": {
+                      "name": "Repair"
+                    },
+                    "position": {
+                      "basis": "160px",
+                      "shrink": 0
+                    },
+                    "events": {
+                      "component": {
+                        "onActionPerformed": {
+                          "config": {
+                            "script": "\t# moves mis-columned integer samples into intvalue, where an int tag reads them\n\tview = self.view\n\tview.custom.maintResult = \"repairing...\"\n\tdef work():\n\t\tview.custom.maintResult = \"repaired: %s\" % launchpad.init.repairBackfill()\n\tsystem.util.invokeAsynchronous(work)"
+                          },
+                          "scope": "G",
+                          "type": "script"
+                        }
+                      }
+                    },
+                    "props": {
+                      "text": "Repair columns",
+                      "style": {
+                        "classes": "launchpad/kpi/header/button-selected",
+                        "marginRight": 10
+                      }
+                    },
+                    "type": "ia.input.button"
+                  }
+                ]
+              },
+              {
+                "meta": {
+                  "name": "Result"
+                },
+                "position": {
                   "shrink": 0
                 },
                 "propConfig": {
-                  "props.options": {
+                  "props.text": {
                     "binding": {
                       "config": {
-                        "struct": {}
-                      },
-                      "transforms": [
-                        {
-                          "code": "\treturn launchpad.ui.themeOptions()",
-                          "type": "script"
-                        }
-                      ],
-                      "type": "expr-struct"
-                    }
-                  },
-                  "props.value": {
-                    "binding": {
-                      "config": {
-                        "bidirectional": true,
-                        "path": "session.props.theme"
+                        "path": "view.custom.maintResult"
                       },
                       "type": "property"
                     }
@@ -316,164 +470,25 @@
                 },
                 "props": {
                   "style": {
-                    "classes": "launchpad/kpi/control/dropdown"
+                    "classes": "launchpad/kpi/text/label launchpad/kpi/fit-log",
+                    "textAlign": "left",
+                    "whiteSpace": "pre-line",
+                    "marginTop": 14
                   }
                 },
-                "type": "ia.input.dropdown"
+                "type": "ia.display.label"
               }
             ]
           }
-        ]
-      },
-      {
+        ],
         "meta": {
-          "name": "Maintenance"
+          "name": "Cards"
         },
         "position": {
           "shrink": 0
         },
-        "props": {
-          "direction": "column",
-          "style": {
-            "classes": "launchpad/kpi/card"
-          }
-        },
-        "type": "ia.container.flex",
-        "children": [
-          {
-            "meta": {
-              "name": "Header"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "text": "History maintenance",
-              "style": {
-                "classes": "launchpad/kpi/text/label",
-                "fontSize": 20,
-                "marginBottom": 6,
-                "textAlign": "left"
-              }
-            },
-            "type": "ia.display.label"
-          },
-          {
-            "meta": {
-              "name": "Info"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "text": "Setup seeds history once and then leaves it alone. These two are for afterwards: re-seed discards the seeded samples and writes them again, which is what you want after rescaling a tag; repair moves mis-columned integer samples into the column an integer tag actually reads.",
-              "style": {
-                "classes": "launchpad/kpi/text/label",
-                "marginBottom": 14,
-                "textAlign": "left"
-              }
-            },
-            "type": "ia.display.label"
-          },
-          {
-            "meta": {
-              "name": "Buttons"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "props": {
-              "direction": "row",
-              "alignItems": "center"
-            },
-            "type": "ia.container.flex",
-            "children": [
-              {
-                "meta": {
-                  "name": "Reseed"
-                },
-                "position": {
-                  "basis": "170px",
-                  "shrink": 0
-                },
-                "events": {
-                  "component": {
-                    "onActionPerformed": {
-                      "config": {
-                        "script": "\tlaunchpad.views.settingsReseedHistory(self, event)"
-                      },
-                      "scope": "G",
-                      "type": "script"
-                    }
-                  }
-                },
-                "props": {
-                  "text": "Re-seed history",
-                  "style": {
-                    "classes": "launchpad/kpi/header/button-selected",
-                    "marginRight": 10
-                  }
-                },
-                "type": "ia.input.button"
-              },
-              {
-                "meta": {
-                  "name": "Repair"
-                },
-                "position": {
-                  "basis": "160px",
-                  "shrink": 0
-                },
-                "events": {
-                  "component": {
-                    "onActionPerformed": {
-                      "config": {
-                        "script": "\t# moves mis-columned integer samples into intvalue, where an int tag reads them\n\tview = self.view\n\tview.custom.maintResult = \"repairing...\"\n\tdef work():\n\t\tview.custom.maintResult = \"repaired: %s\" % launchpad.init.repairBackfill()\n\tsystem.util.invokeAsynchronous(work)"
-                      },
-                      "scope": "G",
-                      "type": "script"
-                    }
-                  }
-                },
-                "props": {
-                  "text": "Repair columns",
-                  "style": {
-                    "classes": "launchpad/kpi/header/button-selected",
-                    "marginRight": 10
-                  }
-                },
-                "type": "ia.input.button"
-              }
-            ]
-          },
-          {
-            "meta": {
-              "name": "Result"
-            },
-            "position": {
-              "shrink": 0
-            },
-            "propConfig": {
-              "props.text": {
-                "binding": {
-                  "config": {
-                    "path": "view.custom.maintResult"
-                  },
-                  "type": "property"
-                }
-              }
-            },
-            "props": {
-              "style": {
-                "classes": "launchpad/kpi/text/label",
-                "textAlign": "left",
-                "whiteSpace": "pre-line",
-                "marginTop": 14
-              }
-            },
-            "type": "ia.display.label"
-          }
-        ]
+        "props": {},
+        "type": "ia.container.flex"
       }
     ],
     "events": {

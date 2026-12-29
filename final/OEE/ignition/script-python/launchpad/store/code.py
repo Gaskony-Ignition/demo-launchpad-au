@@ -338,6 +338,22 @@ def upsert(table, match, columns, values):
 	return insert(table, columns, values)
 
 
+def delete(table, match):
+	"""Drop the rows `match` finds in a table that is not split by day."""
+	if _noDatabase():
+		_LOCK.lock()
+		try:
+			rows = _read(_path(table))
+			keep = [r for r in rows if not _matches(r, match)]
+			_write(_path(table), keep)
+			return len(rows) - len(keep)
+		finally:
+			_LOCK.unlock()
+	where, whereParams = _whereSql(match)
+	return system.db.runPrepUpdate("DELETE FROM %s WHERE %s" % (sqlName(table), where), whereParams,
+	                               database=launchpad.oee.db())
+
+
 def deleteOlderThan(table, column, cutoff):
 	"""Drop rows whose `column` is before `cutoff`."""
 	if _noDatabase():

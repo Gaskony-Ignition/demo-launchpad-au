@@ -159,7 +159,7 @@ def _explain(tb):
 		return ("the launchpad.payload script resource did not load. "
 		        "Re-import the project, then press Set up again "
 		        "(Config > Projects > Scan File System if it persists)")
-	for name in ("oee", "init", "setup", "sql"):
+	for name in ("oee", "init", "setup"):
 		if "no attribute '%s'" % name in last:
 			return ("the launchpad.%s script resource did not load. "
 			        "Re-import the project and press Set up again" % name)

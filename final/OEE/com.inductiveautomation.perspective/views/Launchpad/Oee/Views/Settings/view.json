@@ -239,7 +239,7 @@
             },
             "props": {
               "style": {
-                "classes": "launchpad/oee/text/label",
+                "classes": "launchpad/oee/text/label launchpad/oee/fit-log",
                 "textAlign": "left",
                 "whiteSpace": "pre-line",
                 "marginTop": 14
@@ -403,144 +403,161 @@
         "type": "ia.container.flex"
       },
       {
+        "children": [
+          {
+            "meta": {
+              "name": "Schedule"
+            },
+            "position": {
+              "basis": "0px",
+              "grow": 1
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "expression": "len({view.custom.selectedLine})>0"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "classes": "launchpad/oee/control/button-unselected",
+                "marginTop": "6px",
+                "marginBottom": "6px"
+              },
+              "text": "Shift Schedule..."
+            },
+            "events": {
+              "dom": {
+                "onClick": {
+                  "config": {
+                    "draggable": false,
+                    "id": "oee-schedule-popup",
+                    "modal": true,
+                    "overlayDismiss": true,
+                    "resizable": true,
+                    "showCloseIcon": true,
+                    "title": "Shift Schedule",
+                    "type": "open",
+                    "viewParams": {
+                      "lineName": "{view.custom.selectedLine}"
+                    },
+                    "viewPath": "Launchpad/Oee/EmbeddedViews/Schedule",
+                    "viewportBound": false
+                  },
+                  "scope": "C",
+                  "type": "popup"
+                }
+              }
+            },
+            "type": "ia.input.button"
+          },
+          {
+            "meta": {
+              "name": "LineRates"
+            },
+            "position": {
+              "basis": "0px",
+              "grow": 1
+            },
+            "propConfig": {
+              "position.display": {
+                "binding": {
+                  "config": {
+                    "expression": "len({view.custom.selectedLine})>0"
+                  },
+                  "type": "expr"
+                }
+              }
+            },
+            "props": {
+              "style": {
+                "classes": "launchpad/oee/control/button-unselected",
+                "marginTop": "6px",
+                "marginBottom": "6px"
+              },
+              "text": "Line Rates..."
+            },
+            "events": {
+              "dom": {
+                "onClick": {
+                  "config": {
+                    "draggable": false,
+                    "id": "oee-line-rates-popup",
+                    "modal": true,
+                    "overlayDismiss": true,
+                    "resizable": true,
+                    "showCloseIcon": true,
+                    "title": "Line Rates",
+                    "type": "open",
+                    "viewParams": {},
+                    "viewPath": "Launchpad/Oee/EmbeddedViews/Popups/LineRates",
+                    "viewportBound": false
+                  },
+                  "scope": "C",
+                  "type": "popup"
+                }
+              }
+            },
+            "type": "ia.input.button"
+          },
+          {
+            "meta": {
+              "name": "Global"
+            },
+            "position": {
+              "basis": "0px",
+              "grow": 1
+            },
+            "props": {
+              "style": {
+                "classes": "launchpad/oee/control/button-unselected",
+                "marginTop": "6px",
+                "marginBottom": "6px"
+              },
+              "text": "Project Settings..."
+            },
+            "events": {
+              "dom": {
+                "onClick": {
+                  "config": {
+                    "draggable": false,
+                    "id": "oee-global-settings-popup",
+                    "modal": true,
+                    "overlayDismiss": true,
+                    "resizable": true,
+                    "showCloseIcon": true,
+                    "title": "Project Settings",
+                    "type": "open",
+                    "viewParams": {},
+                    "viewPath": "Launchpad/Oee/EmbeddedViews/Popups/GlobalSettings",
+                    "viewportBound": false
+                  },
+                  "scope": "C",
+                  "type": "popup"
+                }
+              }
+            },
+            "type": "ia.input.button"
+          }
+        ],
         "meta": {
-          "name": "Schedule"
+          "name": "Popups"
         },
         "position": {
-          "basis": "44px",
-          "shrink": 0
-        },
-        "propConfig": {
-          "position.display": {
-            "binding": {
-              "config": {
-                "expression": "len({view.custom.selectedLine})>0"
-              },
-              "type": "expr"
-            }
-          }
+          "shrink": 0,
+          "basis": "44px"
         },
         "props": {
           "style": {
-            "classes": "launchpad/oee/control/button-unselected",
-            "marginTop": "6px",
-            "marginBottom": "6px"
-          },
-          "text": "Shift Schedule..."
-        },
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "draggable": false,
-                "id": "oee-schedule-popup",
-                "modal": true,
-                "overlayDismiss": true,
-                "resizable": true,
-                "showCloseIcon": true,
-                "title": "Shift Schedule",
-                "type": "open",
-                "viewParams": {
-                  "lineName": "{view.custom.selectedLine}"
-                },
-                "viewPath": "Launchpad/Oee/EmbeddedViews/Schedule",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
+            "gap": "12px",
+            "margin": "0px 12px"
           }
         },
-        "type": "ia.input.button"
-      },
-      {
-        "meta": {
-          "name": "LineRates"
-        },
-        "position": {
-          "basis": "44px",
-          "shrink": 0
-        },
-        "propConfig": {
-          "position.display": {
-            "binding": {
-              "config": {
-                "expression": "len({view.custom.selectedLine})>0"
-              },
-              "type": "expr"
-            }
-          }
-        },
-        "props": {
-          "style": {
-            "classes": "launchpad/oee/control/button-unselected",
-            "marginTop": "6px",
-            "marginBottom": "6px"
-          },
-          "text": "Line Rates..."
-        },
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "draggable": false,
-                "id": "oee-line-rates-popup",
-                "modal": true,
-                "overlayDismiss": true,
-                "resizable": true,
-                "showCloseIcon": true,
-                "title": "Line Rates",
-                "type": "open",
-                "viewParams": {},
-                "viewPath": "Launchpad/Oee/EmbeddedViews/Popups/LineRates",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
-          }
-        },
-        "type": "ia.input.button"
-      },
-      {
-        "meta": {
-          "name": "Global"
-        },
-        "position": {
-          "basis": "44px",
-          "grow": 0,
-          "shrink": 0
-        },
-        "props": {
-          "style": {
-            "classes": "launchpad/oee/control/button-unselected",
-            "marginTop": "6px",
-            "marginBottom": "6px"
-          },
-          "text": "Project Settings..."
-        },
-        "events": {
-          "dom": {
-            "onClick": {
-              "config": {
-                "draggable": false,
-                "id": "oee-global-settings-popup",
-                "modal": true,
-                "overlayDismiss": true,
-                "resizable": true,
-                "showCloseIcon": true,
-                "title": "Project Settings",
-                "type": "open",
-                "viewParams": {},
-                "viewPath": "Launchpad/Oee/EmbeddedViews/Popups/GlobalSettings",
-                "viewportBound": false
-              },
-              "scope": "C",
-              "type": "popup"
-            }
-          }
-        },
-        "type": "ia.input.button"
+        "type": "ia.container.flex"
       }
     ],
     "custom": {},

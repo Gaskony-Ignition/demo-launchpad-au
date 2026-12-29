@@ -372,13 +372,12 @@ def back(self):
 	system.perspective.navigate(page=self.page.props.path)
 	
 def refresh(self, fromSession=False):
-	"""Refresh the dbValid and dashboards session bindings; `self` is the session when fromSession."""
+	"""Refresh the dashboards session binding; `self` is the session when fromSession."""
 	if fromSession:
 		obj = self
 	else:
 		obj = self.session
 		
-	obj.refreshBinding("custom.launchpad.dashboard.dbValid")
 	obj.refreshBinding("custom.launchpad.dashboard.dashboards")
 	
 def showError(message):

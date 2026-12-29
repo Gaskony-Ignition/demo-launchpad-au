@@ -282,6 +282,9 @@ html {
    scrolling. Each component's root carries a fit-<name> class for this.
    `!important` because Perspective writes each `style` and `position` prop inline. */
 @media (max-height: 999px) {
+	/* Settings: the Setup transcript in two columns, so its last line stays on the screen */
+	.psc-launchpad\/kpi\/fit-log > span { columns: 2; }
+
 	.psc-launchpad\/kpi\/fit-overview { padding: 8px !important; margin: 0 !important; }
 	.psc-launchpad\/kpi\/fit-overview > * > .view-parent { min-height: 0 !important; }
 	.psc-launchpad\/kpi\/fit-overview > * > .view-parent > .psc-launchpad\/kpi\/card { margin: 5px 8px !important; }

@@ -789,21 +789,16 @@ def ratesSetAddEditMode(self, payload):
 
 def ratesSave(self, event):
 	"""Insert or update the rate record from the form, then refresh the rates table and rates."""
-	tableName = "ex_launchpad_oee_rate"
-	databaseName = launchpad.oee.db()
-	rate_name = self.parent.parent.getChild("NameEntry").getChild("TextEntry").props.text
-	interval = self.parent.parent.getChild("RateEntry").getChild("Interval").props.value
-	uom = self.parent.parent.getChild("RateEntry").getChild("UnitsEntry").props.text
-	target_rate = self.parent.parent.getChild("RateEntry").getChild("RateValue").props.value
-	
-	if self.parent.parent.parent.getChild("AddEdit").custom.updateMode:
-		data = {"rate_name": rate_name , "uom": uom, "target_rate": target_rate, "interval": interval}
-		key_rate_name = self.parent.parent.parent.getChild("RateTable").props.selection.data[0].rate_name
-		keys = {"rate_name": key_rate_name }
-		launchpad.sql.runDatabaseUpdate(tableName, databaseName, data, keys)
+	form = self.parent.parent
+	entry = form.getChild("RateEntry")
+	values = [form.getChild("NameEntry").getChild("TextEntry").props.text, entry.getChild("UnitsEntry").props.text,
+		entry.getChild("RateValue").props.value, entry.getChild("Interval").props.value]
+	if form.custom.updateMode:
+		name = form.parent.getChild("RateTable").props.selection.data[0].rate_name
+		launchpad.store.update(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, name)],
+			launchpad.store.RATE_COLUMNS, values)
 	else:
-		data = {"rate_name": rate_name , "uom": uom, "target_rate": target_rate, "interval": interval}
-		launchpad.sql.runDatabaseInsert(tableName, databaseName, data)
+		launchpad.store.insert(launchpad.store.RATE, launchpad.store.RATE_COLUMNS, values)
 	system.perspective.sendMessage("launchpadOeeRateMode", payload = {"mode": ""} , scope="page")
 	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
 	system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
@@ -811,13 +806,8 @@ def ratesSave(self, event):
 
 def ratesDelete(self, event):
 	"""Delete the selected rate record, refresh the rates, and reset the table and editor mode."""
-	
-	tableName = "ex_launchpad_oee_rate"
-
-	key_rate_name = self.parent.parent.parent.parent.getChild("RateTable").props.selection.data[0].rate_name
-	databaseName = launchpad.oee.db()
-	launchpad.sql.runDatabaseDelete(tableName, databaseName, idValue=key_rate_name, idField="rate_name")
-	
+	name = self.parent.parent.parent.parent.getChild("RateTable").props.selection.data[0].rate_name
+	launchpad.store.delete(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, name)])
 	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
 	system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
 	self.parent.parent.parent.getChild("Actions").custom.deleteMode = False

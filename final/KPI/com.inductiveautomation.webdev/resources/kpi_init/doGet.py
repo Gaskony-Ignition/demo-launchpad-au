@@ -15,18 +15,15 @@ def doGet(request, session):
 		if action == "initDashboard":
 			# idempotent: the seed script issues bare CREATE TABLE, so re-running it
 			# against a populated database would fail half-way and leave it torn.
-			existing = system.db.runScalarQuery(
-				"SELECT COUNT(*) FROM sqlite_master WHERE type = \'table\' AND name = \'ex_lp_dashboards\'",
-				database=launchpad.init.db())
-			if existing:
+			if launchpad.setup.tablesPresent():
 				out["skipped"] = "dashboard tables already present"
 			else:
 				launchpad.init.initDashboard()
 				out["created"] = True
-			out["dashboards"] = system.db.runScalarQuery(
-				"SELECT COUNT(*) FROM ex_lp_dashboards", database=launchpad.init.db())
-			out["widgets"] = system.db.runScalarQuery(
-				"SELECT COUNT(*) FROM ex_lp_dashboard_widgets", database=launchpad.init.db())
+			dashboards = system.dataset.toPyDataSet(launchpad.store.dashboards())
+			out["dashboards"] = len(dashboards)
+			out["widgets"] = sum([len(set([w["id"] for w in system.dataset.toPyDataSet(
+				launchpad.store.dashboardWidgets(d["id"]))])) for d in dashboards])
 			out["ok"] = True
 		elif action == "setup":
 			# the same call the Setup button makes -- one implementation, not two
@@ -48,10 +45,7 @@ def doGet(request, session):
 			out["result"] = launchpad.init.repairBackfill()
 			out["ok"] = True
 		else:
-			tables = system.db.runQuery(
-				"SELECT name FROM sqlite_master WHERE type = \'table\' AND name LIKE \'ex_lp_%\' ORDER BY name",
-				database=launchpad.init.db())
-			out["tables"] = [r["name"] for r in tables]
+			out["tables"] = sorted(launchpad.store.TABLES) if launchpad.setup.tablesPresent() else []
 			out["ok"] = True
 	except:
 		import traceback
