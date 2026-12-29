@@ -2,7 +2,7 @@ RESULT: IN PROGRESS
 
 # Release candidate 3.5.0: progress report
 
-Written 29/12/2026, 16:18 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
+Written 29/12/2026, 16:43 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
 
 ## The matrix at that commit
 
@@ -32,6 +32,8 @@ Those runs used the development build. The release build then passed every gate 
 - Line View: its options are saved in Historical mode, so the wrong controls show for a moment before the session's Realtime arrives, and the test pressed one as it went. The saved mode is being corrected.
 
 The fixes make a new commit, so the whole matrix runs again on it.
+
+Both fixes are in d29ac8a, and the install, dashboard and OEE suites pass there on a fresh gateway. The six suites are running at that commit now; no result yet.
 
 ## Failed since the last report, and fixed
 
