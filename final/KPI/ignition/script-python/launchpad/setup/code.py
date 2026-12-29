@@ -756,6 +756,29 @@ def payloadFiles():
 	return out
 
 
+# Changed by using the project, not by a new build: a memory tag's value, and what Set Rate writes beside the rate.
+USED_KEYS = ("value", "tooltip", "engUnit")
+
+
+def _tagFacts(text):
+	"""Return a tag file as {(tag path, property): value}, without its order or what using the project changes."""
+	facts = {}
+
+	def walk(node, path):
+		if isinstance(node, list):
+			for tag in node:
+				walk(tag, "%s/%s" % (path, tag["name"]))
+			return
+		for key, value in node.items():
+			if key == "tags":
+				walk(value, path)
+			elif key not in USED_KEYS and key not in ("name", "tagType"):
+				facts[(path, key)] = value
+
+	walk(json.loads(text), "")
+	return facts
+
+
 def staleTagResources():
 	"""Return installed tag files that differ from the ones this build ships."""
 	# run() does not reinstall tags, so a changed tag script cannot reach an existing gateway unless this flags it.
@@ -769,7 +792,9 @@ def staleTagResources():
 		if rel.endswith("resource.json"):
 			continue  # the gateway rewrites a manifest when it signs it
 		try:
-			if _read(dest) != text:
+			installed = _read(dest)
+			# The gateway saves a folder's file again, in its own order, when any tag in it is configured.
+			if installed != text and _tagFacts(installed) != _tagFacts(text):
 				stale.append(rel)
 		except:
 			stale.append("%s (unreadable)" % rel)

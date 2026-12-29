@@ -287,7 +287,8 @@ def editWidget(self):
 	editParams = self.view.params.editParams
 	
 	widgets = self.session.custom.launchpad.dashboard.objects.edit.widgets
-	widget = None
+	# A widget configured the moment it is dropped has not been given its id yet, and is the last one in the list.
+	widget = widgets[len(widgets) - 1]
 	for i in range(len(widgets)):
 		if widgets[i]["id"] == id:
 			widget = widgets[i]

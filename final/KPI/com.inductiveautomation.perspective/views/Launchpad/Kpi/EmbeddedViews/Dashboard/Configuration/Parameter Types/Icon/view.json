@@ -124,23 +124,10 @@
               "dom": {
                 "onClick": {
                   "config": {
-                    "draggable": false,
-                    "id": "icon-picker",
-                    "modal": true,
-                    "overlayDismiss": true,
-                    "resizable": true,
-                    "showCloseIcon": true,
-                    "title": "Choose Icon",
-                    "type": "open",
-                    "viewParams": {
-                      "icon": "{/root/Row/Field.props.text}",
-                      "id": "{view.custom.id}"
-                    },
-                    "viewPath": "Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker",
-                    "viewportBound": false
+                    "script": "\ticon = self.view.getChild('root').getChild('Row').getChild('Field').props.text\n\tsystem.perspective.openPopup('icon-picker', 'Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker',\n\t\tparams={'icon': icon, 'id': self.view.custom.id}, title='Choose Icon',\n\t\tmodal=True, draggable=False, resizable=True, showCloseIcon=True, overlayDismiss=True)"
                   },
-                  "scope": "C",
-                  "type": "popup"
+                  "scope": "G",
+                  "type": "script"
                 },
                 "onKeyDown": {
                   "type": "script",

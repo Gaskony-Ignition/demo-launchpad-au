@@ -98,23 +98,10 @@
               "dom": {
                 "onClick": {
                   "config": {
-                    "draggable": false,
-                    "id": "tag-tree",
-                    "modal": true,
-                    "overlayDismiss": true,
-                    "resizable": true,
-                    "showCloseIcon": true,
-                    "title": "Choose Tag",
-                    "type": "open",
-                    "viewParams": {
-                      "id": "{view.custom.id}",
-                      "mode": "realtime"
-                    },
-                    "viewPath": "Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Tag Tree",
-                    "viewportBound": false
+                    "script": "\tsystem.perspective.openPopup('tag-tree', 'Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Tag Tree',\n\t\tparams={'id': self.view.custom.id, 'mode': 'realtime'}, title='Choose Tag',\n\t\tmodal=True, draggable=False, resizable=True, showCloseIcon=True, overlayDismiss=True)"
                   },
-                  "scope": "C",
-                  "type": "popup"
+                  "scope": "G",
+                  "type": "script"
                 },
                 "onKeyDown": {
                   "type": "script",

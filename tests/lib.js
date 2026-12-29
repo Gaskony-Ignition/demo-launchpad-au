@@ -55,8 +55,12 @@ async function choose(page, dropdown, option) {
   await item.click();
   await item.waitFor({ state: 'hidden' });
 }
+// A numeric entry field takes typing only after a double click.
+async function type(page, field, value) {
+  await field.dblclick();
+  await page.keyboard.press('Control+A'); await page.keyboard.type(String(value)); await page.keyboard.press('Enter');
+}
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
-const popup = (page, title) => page.locator('.ia_popup, .popup').filter({ hasText: title }).last();
 
 async function run() {
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
@@ -91,4 +95,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, sql, route, stored, same, ok, becomes, choose, button, popup };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, sql, route, stored, same, ok, becomes, choose, type, button };

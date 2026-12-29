@@ -1,6 +1,6 @@
 // OEE: every control on its four pages and their popups.
 const t = require('./lib');
-const { test, ok, same, becomes, tag, setTag, sql, choose, button } = t;
+const { test, ok, same, becomes, tag, setTag, sql, choose, type, button } = t;
 
 const drops = (page) => page.locator('.ia_dropdown:visible');
 const box = (page) => page.locator('.ia_popup').last();
@@ -187,11 +187,6 @@ test('Production Summary: Line shows the chosen line by hour, shift and day', as
   await button(page, 'Line Summary').click();
   await becomes('the summary of all lines', async () => /Line 7/.test(await table(page).innerText()), true);
 });
-
-async function type(page, field, value) {
-  await field.click({ clickCount: 2 });
-  await page.keyboard.press('Control+A'); await page.keyboard.type(String(value)); await page.keyboard.press('Enter');
-}
 
 test('Settings: the shift schedule popup writes the roster tags of the chosen line', async ({ page, go }) => {
   await go('OEE', '/settings');

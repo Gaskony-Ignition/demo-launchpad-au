@@ -308,7 +308,12 @@ html {
 	.psc-launchpad\/kpi\/fit-notepad > textarea { min-height: 40px !important; margin-top: 4px !important; padding: 2px 8px; }
 
 	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-notepad { padding: 4px 10px !important; }
-	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-notepad > textarea { margin-top: 0 !important; }
+	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-notepad > textarea { margin-top: 0 !important; min-height: 36px !important; font-size: 13px; line-height: 1.25; }
+	.psc-launchpad\/kpi\/fit-dashboard:has(#launchpadEditDashboard) > :first-child { padding: 4px 10px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard:has(#launchpadEditDashboard) .psc-launchpad\/kpi\/fit-line-chart > :nth-child(1) .psc-launchpad\/kpi\/text\/header { font-size: 17px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard:has(#launchpadEditDashboard) .psc-launchpad\/kpi\/fit-line-chart > :nth-child(1) [data-component="ia.input.dropdown"] { height: 22px !important; min-height: 0 !important; padding-block: 0 !important; }
+	.psc-launchpad\/kpi\/fit-dashboard:has(#launchpadEditDashboard) .psc-launchpad\/kpi\/fit-line-chart > :nth-child(2) { margin-bottom: -8px !important; }
+	.psc-launchpad\/kpi\/fit-dashboard:has(#launchpadEditDashboard) > :last-child { flex-basis: 46px !important; padding: 4px 10px !important; }
 	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily { display: grid !important; grid-template: auto auto / auto auto; overflow: hidden !important; }
 	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily > :nth-child(2) { display: contents !important; }
 	.psc-launchpad\/kpi\/fit-dashboard .psc-launchpad\/kpi\/fit-daily > :nth-child(2) > :nth-child(1) { margin: 0 !important; text-align: right !important; font-size: 22px; }

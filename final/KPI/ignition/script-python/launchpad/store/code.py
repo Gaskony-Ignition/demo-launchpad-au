@@ -301,8 +301,11 @@ def editDashboard(fields):
 
 
 def deleteDashboard(dashboardId):
-	"""Delete a dashboard, its widgets and their parameter overrides (the cascade the database does itself)."""
+	"""Delete a dashboard, its widgets and their parameter overrides."""
 	if not _noDatabase():
+		# The schema declares the cascade, but SQLite only follows it on a connection that turns foreign keys on.
+		for widgetId in set([row["id"] for row in system.dataset.toPyDataSet(dashboardWidgets(dashboardId))]):
+			deleteWidget(widgetId)
 		return _named("Launchpad/Dashboard/Delete", {"id": dashboardId})
 	_LOCK.lock()
 	try:
@@ -357,6 +360,8 @@ def editWidget(fields):
 def deleteWidget(widgetId):
 	"""Delete a widget and its parameter overrides. Named query: Launchpad/Dashboard/Widget/Delete."""
 	if not _noDatabase():
+		system.db.runPrepUpdate("DELETE FROM %s WHERE dashboard_widget_id = ?" % DASHBOARD_WIDGET_PARAMETERS,
+			[widgetId], database=launchpad.init.db())
 		return _named("Launchpad/Dashboard/Widget/Delete", {"id": widgetId})
 	_LOCK.lock()
 	try:
