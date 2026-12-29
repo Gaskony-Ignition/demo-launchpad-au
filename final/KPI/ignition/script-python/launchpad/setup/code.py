@@ -439,18 +439,21 @@ def scriptingProject():
 		return None
 
 
+def _countTables():
+	"""Return 1 if this project's tables are in its database file, else 0; raises if the database does not answer."""
+	# Not the gateway's own list of tables: that says there are none for a moment after a connection restarts.
+	return system.db.runScalarPrepQuery(
+	    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+	    ["ex_launchpad_oee_shift" if _isOee() else "ex_lp_dashboards"], database=_db())
+
+
 def tablesPresent():
 	"""True if this project's own tables exist (the file store's readiness on Edge)."""
 	if not launchpad.edition.hasDatabase():
 		# No tables by design: the store reports its own readiness.
 		return launchpad.store.ready()
 	try:
-		from com.inductiveautomation.ignition.gateway import IgnitionGateway
-		from com.inductiveautomation.ignition.common.db.schema import TableType
-		want = "ex_launchpad_oee_shift" if _isOee() else "ex_lp_dashboards"
-		tables = IgnitionGateway.get().getDatasourceManager().getMetaProvider() \
-		    .getTables(_db(), TableType.Table)
-		return want in tables
+		return bool(_countTables())
 	except:
 		return False
 
@@ -891,9 +894,7 @@ def run(progress=None, force=False, history=True, tags=False):
 	# Scan only if something was written: a config scan re-fires each Enabled handler, which resets the shift in progress.
 	written = [name for name in ("database", "tagProvider", "historian", "device",
 	                             "scriptingProject")
-	           if isinstance(report.get(name), str)
-	           and report[name] != "FAILED"
-	           and not report[name].startswith("already")]
+	           if str(report.get(name)).startswith(("created", "updated", "set to"))]
 	if report.get("errors"):
 		# Later steps need these, and the 90s wait would only disguise the failure.
 		reporter.note("stopping: %d step(s) above failed" % len(report["errors"]))
@@ -1051,6 +1052,9 @@ def _freshHistory(reporter, maxAgeHours=3):
 
 
 def _initTables():
+	# "Cannot tell" is not "missing": making tables that are there fails.
+	if launchpad.edition.hasDatabase() and not _waitFor(lambda: _countTables() is not None, 30, 1):
+		raise Exception("the %s database did not answer within 30s - press Set up again" % _dbName())
 	if tablesPresent():
 		return "already present"
 	if _isOee():

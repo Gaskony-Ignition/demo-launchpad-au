@@ -32,6 +32,7 @@ for (const proj of ['OEE', 'KPI']) {
     const { setup } = await act(proj, 'setup');
     same(setup.errors || [], [], 'errors from setup');
     same(setup.tags, 'already present', 'the tags');
+    same(setup.configScan, 'skipped - nothing new to register', 'the config scan');
   }, { serial: true });
 }
 
