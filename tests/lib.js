@@ -2,6 +2,7 @@
 // lands: a tag, a database row (a file on Edge) or the page's own state.
 //
 //   node tests/<suite>.js [--only <text>]      LP_URL (default http://localhost:8091), LP_EDITION standard|edge
+// tests/run.sh starts the gateway, installs the zips and runs the suites in order.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -85,7 +86,9 @@ async function run() {
     }
     await ctx.close();
   };
-  const mine = tests.filter((t) => t.name.includes(only));
+  // An Edge gateway holds one project: LP_ONE names it, and a test that names the other has nothing to run on.
+  const other = { OEE: 'KPI', KPI: 'OEE' }[process.env.LP_ONE];
+  const mine = tests.filter((t) => t.name.includes(only) && !(other && t.name.includes(other)));
   const queue = mine.filter((t) => !t.serial && !EDGE);
   // Edge allows one Perspective session at a time, so every test there is serial.
   await Promise.all([1, 2, 3].map(async () => { for (let t; (t = queue.shift());) await one(t); }));

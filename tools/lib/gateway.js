@@ -70,6 +70,13 @@ async function importProject(page, { name, file, overwrite }) {
   return path.basename(file);
 }
 
+// Platform > Projects > Scan File System, for a project put in the projects folder by hand (Edge refuses an import).
+async function scanProjects(page) {
+  await press(page, page.locator('text=Platform').first(), 'Platform');
+  await press(page, page.locator('text=Projects').first(), 'Projects');
+  await press(page, page.locator('button:has-text("Scan File System")').first(), 'Scan File System');
+}
+
 const clientUrl = (url, project, route) => `${url}/data/perspective/client/${project}${route}`;
 
 // Open a project page and return once its view is drawn, its websocket is up and no binding is still pending.
@@ -99,4 +106,4 @@ const transcript = (page, closing) => page.evaluate((re) => {
   return hits.length ? hits[0].innerText.trim() : '';
 }, closing);
 
-module.exports = { chromium, UA, STEP, until, press, login, importProject, openPage, settled, transcript, clientUrl, dismissQuickStart };
+module.exports = { chromium, UA, STEP, until, press, login, importProject, scanProjects, openPage, settled, transcript, clientUrl, dismissQuickStart };

@@ -17,10 +17,9 @@
 #     docker compose --profile foreign-db up -d
 services:
   launchpad-install-test:
-    # 8.3.8 by default: that is what real targets are running, and the install has
-    # to be proven against it rather than against the oldest supported version.
-    # Override with IGNITION_VERSION to test the 8.3.6 floor.
-    image: inductiveautomation/ignition:${IGNITION_VERSION:-8.3.8}
+    # LP_EDITION=edge makes the same image an Edge gateway. LP_TIMEZONE moves its clock's
+    # midnight, which is how tests/rollover.js meets a day's end without waiting for one.
+    image: inductiveautomation/ignition:${IGNITION_VERSION:-8.3.10}
     container_name: launchpad-install-test
     ports:
       - "8091:8088"
@@ -30,9 +29,10 @@ services:
       - ACCEPT_IGNITION_EULA=Y
       - GATEWAY_ADMIN_USERNAME=admin
       - GATEWAY_ADMIN_PASSWORD=password
-      - IGNITION_EDITION=standard
+      - IGNITION_EDITION=${LP_EDITION:-standard}
       - GATEWAY_MAX_MEMORY=2048m
       - GATEWAY_INIT_MEMORY=1024m
+    command: ["--", "-Duser.timezone=${LP_TIMEZONE:-UTC}"]
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8088/StatusPing"]
       interval: 10s

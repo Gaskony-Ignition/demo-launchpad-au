@@ -1046,8 +1046,9 @@ def check():
 	probe("database", lambda: {"name": _dbName(),
 	                           "ok": databaseReady(_dbName())})
 	probe("tagProvider", lambda: {"name": PROVIDER, "ok": providerReady()})
-	probe("historian", lambda: {"name": launchpad.edition.historian(),
-	                            "ok": historianReady()})
+	if not _isOee():  # as in run(): OEE records nothing in it, and may be here without KPI
+		probe("historian", lambda: {"name": launchpad.edition.historian(),
+		                            "ok": historianReady()})
 	probe("device", lambda: {"name": DEVICE, "state": deviceState(),
 	                         "ok": deviceReady()})
 	probe("scriptingProject", lambda: {

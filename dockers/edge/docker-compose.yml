@@ -5,9 +5,8 @@
 # all, exactly one realtime tag provider, one platform-owned alarm journal, and
 # a hard cap on concurrent Perspective sessions.
 #
-# The image is the SAME one the standard rig uses - the edition is chosen at
-# commissioning, not by a tag or an environment variable. `tools/commission.js`
-# presses that button headlessly; see docs/EDGE.md.
+# The image is the SAME one the standard rig uses; IGNITION_EDITION chooses the
+# edition when a fresh volume is commissioned.
 #
 # Explicit project name - without it Compose uses the DIRECTORY name (`edge`),
 # which is generic enough to collide with another stack's container.
@@ -28,6 +27,7 @@ services:
       - edge-data:/usr/local/bin/ignition/data
     environment:
       - ACCEPT_IGNITION_EULA=Y
+      - IGNITION_EDITION=edge
       - GATEWAY_ADMIN_USERNAME=admin
       - GATEWAY_ADMIN_PASSWORD=password
       # glibc hands a process up to 8 x cores malloc arenas and Ignition

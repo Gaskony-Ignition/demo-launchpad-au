@@ -18,15 +18,15 @@
     "custom.launchpad.dashboard.dashboards": {
       "binding": {
         "config": {
-          "path": "this.custom.launchpad.dashboard.options.username"
+          "expression": "runScript(\"launchpad.setup.tablesPresent\", 60000)"
         },
         "transforms": [
           {
-            "code": "\t# Through launchpad.store, which runs the same named query on a gateway\n\t# that has a database and answers from the file store on one that does\n\t# not - Ignition Edge cannot run a named query at all. Without this the\n\t# dashboard list is empty there and every page offers to make the first\n\t# one, on a gateway that already has two.\n\tvalue = system.dataset.toPyDataSet(launchpad.store.dashboards())\n\treturn launchpad.dashboard.getDashboards(value)",
+            "code": "\t# Bound to the tables being there, so a session opened before Setup lists them after it.\n\t# Through launchpad.store, which runs the same named query on a gateway\n\t# that has a database and answers from the file store on one that does\n\t# not - Ignition Edge cannot run a named query at all. Without this the\n\t# dashboard list is empty there and every page offers to make the first\n\t# one, on a gateway that already has two.\n\tvalue = system.dataset.toPyDataSet(launchpad.store.dashboards())\n\treturn launchpad.dashboard.getDashboards(value)",
             "type": "script"
           }
         ],
-        "type": "property"
+        "type": "expr"
       }
     },
     "custom.launchpad.dashboard.objects.current": {

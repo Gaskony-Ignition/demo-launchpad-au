@@ -34,8 +34,8 @@
 // Negative-tested 28/08/2026: with the repair removed, the six stock themes pass and
 // all ten custom ones fail with `0px none`. A check that has never failed is not a
 // check.
-const { chromium } = require('./lib/toolkit').playwright('theme_border_check');
-const UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+const gw = require('./lib/gateway');
+const { chromium, UA } = gw;
 const URL = process.argv[2];
 const THEMES = process.argv.slice(3);
 const MEASURE = () => {
@@ -68,15 +68,17 @@ const MEASURE = () => {
   let bad = 0;
   const ctx = await b.newContext({ viewport: { width: 1600, height: 950 }, userAgent: UA });
   const p = await ctx.newPage();
-  await p.goto(`${URL}/data/perspective/client/OEE/settings`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await p.waitForTimeout(18000);
+  await gw.openPage(p, URL, 'OEE', '/settings');
   for (const theme of THEMES) {
     const label = theme.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
     const dd = p.locator('.ia_dropdown').first();
-    await dd.click(); await p.waitForTimeout(1200);
+    await dd.click(); await p.locator('.ia_dropdown__option').first().waitFor();
     const opt = p.locator('.ia_dropdown__option').filter({ hasText: new RegExp('^' + label + '$') }).first();
     if (!(await opt.count())) { console.log(`  MISSING ${label}`); bad++; continue; }
-    await opt.click(); await p.waitForTimeout(6000);
+    await opt.click();
+    // The session swaps the theme's stylesheet link; its rules apply once the sheet has loaded.
+    await gw.until(`the ${theme} stylesheet`, () => p.evaluate((t) => [...document.querySelectorAll('link[href*="themes"]')]
+      .some((l) => l.href.split('?')[0].endsWith(`/${t}.css`) && l.sheet), theme));
     const r = await p.evaluate(MEASURE);
     const shorthandOk = r.borderVarUsable;
     const isDrawn = (v) => /^(?!0px)\d+(\.\d+)?px (solid|dashed|dotted) /.test(v)

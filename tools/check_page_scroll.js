@@ -35,11 +35,12 @@
 //   diff <(unzip -p dist/KPI_Edge.zip <view> | sed 's/\[edge\]/[Launchpad]/g') \
 //        <(unzip -p dist/KPI.zip <view>)
 //
-// - and check Edge's own behaviour, the parts that really do differ, one page
-// at a time with tools/shoot-page.js.
+// - and check Edge's own behaviour, the parts that really do differ, with
+// LP_EDITION=edge on the suites in tests/.
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('./lib/toolkit').playwright('check_page_scroll');
+const gw = require('./lib/gateway');
+const { chromium } = gw;
 
 function arg(n, d) { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv[i + 1] : d; }
 const SIZE = arg('size', '1366x640');
@@ -88,45 +89,13 @@ const PAGES = _routes.length ? _routes : ['/'];
   for (const path of PAGES) {
     // ONE page per context: Edge caps concurrent Perspective sessions and a
     // run that opens several at once fails on all of them.
-    const ctx = await browser.newContext({ viewport: { width: W, height: H } });
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, userAgent: gw.UA });
     const page = await ctx.newPage();
-    // domcontentloaded, not networkidle: a Perspective session holds a websocket
-    // open, so "network idle" is not guaranteed to arrive and the run dies on a
-    // timeout that has nothing to do with the page. Wait for the shell to mount
-    // instead - a fixed sleep alone reports a slow page as an empty one.
-    await page.goto(`${BASE}/data/perspective/client/${PROJECT}${path}`,
-                    { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForFunction(() => document.querySelectorAll('*').length > 300,
-                               { timeout: 60000 }).catch(() => {});
-    // The page paints before its websocket is up and wears a "No Connection to
-    // Gateway" banner until it is, so measure only once that has gone. Match
-    // the VISIBLE banner: the element stays in the DOM afterwards, so innerText
-    // still carries the words on a page that is rendering perfectly.
-    const banner = page.locator('text=No Connection to Gateway').first();
-    for (let i = 0; i < 30; i++) {
-      if (!(await banner.isVisible().catch(() => false))) break;
-      await page.waitForTimeout(1000);
-    }
-    await page.waitForTimeout(9000);
-
-    // A page that never rendered does not scroll, so without this the check
-    // reports a clean pass on a gateway error page. Ignition Edge caps
-    // concurrent Perspective sessions and answers the surplus with a full-page
-    // "Sessions Exceeded" - which is how this check first passed four Edge
-    // pages that a browser could not open at all. Run it against Edge on its
-    // own; one page at a time is the whole reason shoot-page.js exists.
-    // Two signals, both unambiguous. The "No Connection to Gateway" banner is
-    // NOT one of them: the element stays laid out after the websocket connects,
-    // so both a getBoundingClientRect test and Playwright's isVisible() report
-    // it on a page that is rendering perfectly - it is fine to WAIT on, as
-    // shoot-page.js does, and useless to assert on. Asserting on it failed all
-    // five KPI pages that the same run had just measured correctly.
-    const exceeded = await page.locator('text=Sessions Exceeded').first()
-      .isVisible().catch(() => false);
-    const nodes = await page.evaluate(() => document.querySelectorAll('*').length);
-    if (nodes < 150 || exceeded) {
-      bad.push(`${PROJECT}${path}: the page did not render (${nodes} nodes` +
-               `${exceeded ? ', Sessions Exceeded' : ''})`);
+    // A page that never drew does not scroll either, so not drawing is a failure of its own. On Edge a session
+    // over the cap gets a full page that says "Sessions Exceeded".
+    try { await gw.openPage(page, BASE, PROJECT, path); } catch (e) {
+      const said = (await page.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ').slice(0, 80);
+      bad.push(`${PROJECT}${path}: did not render (${said || e.message.split('\n')[0]})`);
       console.log(`  FAIL ${PROJECT}${path}  did not render`);
       await ctx.close();
       continue;

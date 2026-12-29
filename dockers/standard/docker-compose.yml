@@ -6,12 +6,6 @@
 # the journal one over the same journal. A change to either implementation is
 # not tested until it has been run here.
 #
-# Commission it as the standard platform: tools/commission.js <url> admin
-# password Ignition. A fresh standard gateway also raises an "Enable Quick
-# Start" modal whose scrim swallows every headless click - tools/
-# dismiss-quickstart.js clears it once.
-#
-#
 # Both projects live here together, which is the topology they are designed for:
 # they share a tag provider and the historian is KPI's. It is also the only
 # gateway ?action=parity can run on.
@@ -28,6 +22,7 @@ services:
       - standard-data:/usr/local/bin/ignition/data
     environment:
       - ACCEPT_IGNITION_EULA=Y
+      - IGNITION_EDITION=standard
       - GATEWAY_ADMIN_USERNAME=admin
       - GATEWAY_ADMIN_PASSWORD=password
       # glibc hands a process up to 8 x cores malloc arenas and Ignition

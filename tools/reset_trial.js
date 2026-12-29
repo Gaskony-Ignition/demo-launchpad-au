@@ -12,7 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const loadPlaywright = () => require('./lib/toolkit').playwright('reset_trial');
+const gw = require('./lib/gateway');
 
 function arg(n) { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv[i + 1] : undefined; }
 
@@ -38,24 +38,14 @@ if (!url || !user || !pass) { console.error('reset_trial: could not resolve url/
 url = url.replace(/\/+$/, '');
 
 const STEP = parseInt(process.env.TIMEOUT_MS || '20000', 10);
-const { chromium } = loadPlaywright();
+const { chromium } = gw;
 
 (async () => {
   const browser = await chromium.launch({ headless: !process.env.HEADFUL });
-  const pg = await (await browser.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
+  const pg = await (await browser.newContext({ viewport: { width: 1500, height: 1100 }, userAgent: gw.UA })).newPage();
   let code = 1;
   try {
-    await pg.goto(`${url}/web/home`, { waitUntil: 'networkidle', timeout: 30000 });
-
-    // same two-page login as scan.js: username, Enter, then the password field appears
-    await pg.click('text=Log In', { timeout: STEP });
-    const u = pg.locator('input').first();
-    await u.waitFor({ state: 'visible', timeout: STEP });
-    await u.fill(user); await u.press('Enter');
-    const p = pg.locator('input[type="password"]').first();
-    await p.waitFor({ state: 'visible', timeout: STEP });
-    await p.fill(pass); await p.press('Enter');
-    await pg.waitForLoadState('networkidle', { timeout: STEP }).catch(() => {});
+    await gw.login(pg, url, user, pass);
 
     const btn = pg.locator('button:has-text("Reset Trial"), a:has-text("Reset Trial")').first();
     if (await btn.count() === 0) {
@@ -63,7 +53,7 @@ const { chromium } = loadPlaywright();
       code = 0;
     } else {
       await btn.click({ timeout: STEP });
-      await pg.waitForTimeout(3000);
+      await btn.waitFor({ state: 'hidden', timeout: STEP });  // the control goes once the clock is back
       console.log(`reset_trial: trial reset on ${NAME || url}`);
       code = 0;
     }

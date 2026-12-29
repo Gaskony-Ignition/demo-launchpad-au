@@ -60,6 +60,7 @@
         "config": {
           "struct": {
             "aggMode": "{view.custom.aggMode}",
+            "ready": "isGood(tag({view.params.path1}))",
             "tagPath1": "{view.params.path1}",
             "tagPath2": "{view.params.path2}"
           },

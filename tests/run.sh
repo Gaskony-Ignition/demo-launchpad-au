@@ -1,0 +1,57 @@
+#!/bin/bash
+# Prove a pair of zips on a gateway that has never seen them, the way a user installs them, then run every suite.
+#
+#   tests/run.sh standard|edge <folder of the zips> [<folder of the older zips to upgrade from>] [suite ...]
+#
+# The zips are <project>-v*.zip or a dev build's <project>.zip. With older zips, those are installed and set up first.
+# KEEP=1 leaves the gateway up. Results go to $LP_OUT (default: a new folder under /tmp), one log a suite.
+set -u
+cd "$(dirname "$0")/.."
+export LP_EDITION=$1 LP_URL=${LP_URL:-http://localhost:8091} LP_CONTAINER=launchpad-install-test
+ZIPS=$2; shift 2
+OLD=""; [ -d "${1:-}" ] && { OLD=$1; shift; }
+SUITES=${*:-install setup oee kpi dashboard screens}
+export LP_OUT=${LP_OUT:-$(mktemp -d /tmp/launchpad-tests.XXXX)}; mkdir -p "$LP_OUT"
+export LP_SHOTS=$LP_OUT/shots
+
+# zip_of <folder> <project>: the one zip of that project and edition, by the new name or an older one
+zip_of() {
+  local n=$2; [ "$LP_EDITION" = edge ] && n=${2}_Edge
+  local f=("$1/$n".zip "$1/$n"-*.zip) hit=()
+  for x in "${f[@]}"; do [ -f "$x" ] && hit+=("$x"); done
+  [ ${#hit[@]} = 1 ] || { echo "want one $n zip in $1, found ${#hit[@]}" >&2; exit 2; }
+  realpath "${hit[0]}"
+}
+compose() { docker compose -f testbed/docker-compose.yml "$@"; }
+gateway() {
+  compose down -v > /dev/null 2>&1
+  compose up -d > "$LP_OUT/compose.log" 2>&1 || { cat "$LP_OUT/compose.log"; exit 2; }
+  local n; for n in $(seq 240); do curl -s -m 3 "$LP_URL/StatusPing" | grep -q '"RUNNING"' && return; sleep 1; done
+  echo "the gateway did not start"; exit 2
+}
+[ "${KEEP:-}" ] || trap 'compose down -v > /dev/null 2>&1' EXIT
+
+bad=0
+suite() {  # suite <name>: run it, show its verdict lines, keep the whole log
+  local log="$LP_OUT/${LP_ONE:+$LP_ONE-}$1.log"
+  node "tests/$1.js" > "$log" 2>&1 || bad=1
+  grep -E "^(ok|FAIL|      )|passed$" "$log" | grep -vE "^      (Call log|\[|at )"
+}
+run() {
+  export LP_OEE_ZIP LP_KPI_ZIP LP_OLD_OEE_ZIP LP_OLD_KPI_ZIP
+  LP_OEE_ZIP=$(zip_of "$ZIPS" OEE) && LP_KPI_ZIP=$(zip_of "$ZIPS" KPI) || exit 2
+  if [ "$OLD" ]; then LP_OLD_OEE_ZIP=$(zip_of "$OLD" OEE) && LP_OLD_KPI_ZIP=$(zip_of "$OLD" KPI) || exit 2; fi
+  gateway
+  local s; for s in $SUITES; do
+    case "${LP_ONE:-}:$s" in OEE:kpi|OEE:dashboard|KPI:oee) continue ;; esac
+    suite "$s"
+  done
+}
+if [ "$LP_EDITION" = edge ]; then
+  # An Edge gateway holds one project, so each of the two gets a gateway of its own.
+  for LP_ONE in OEE KPI; do export LP_ONE; echo "== $LP_ONE on Edge"; run; done
+else
+  run
+fi
+echo "logs: $LP_OUT"
+[ $bad = 0 ] && echo "ALL PASSED" || { echo "FAILED"; exit 1; }
