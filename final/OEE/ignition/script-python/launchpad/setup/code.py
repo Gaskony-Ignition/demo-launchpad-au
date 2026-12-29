@@ -73,6 +73,7 @@ class _Report:
 	def __init__(self, progress):
 		self.progress = progress
 		self.lines = []
+		self.closing = []
 		self.current = None
 
 	def _flush(self, tail=None):
@@ -120,6 +121,7 @@ class _Report:
 		self.lines.append("")
 		self.lines.append("SETUP COMPLETE - %s" % summaryLine if ok
 		                  else "SETUP FINISHED WITH ERRORS - %s" % summaryLine)
+		self.lines.extend(self.closing)
 		self._flush()
 		return "\n".join(self.lines)
 
@@ -857,6 +859,11 @@ def run(progress=None, force=False, history=True, tags=False):
 	else:
 		report["configScan"] = "skipped - nothing new to register"
 		step("signatures", _signResources, "checking the installed resources are signed")
+		if isinstance(report["signatures"], int) and report["signatures"]:
+			# Signing stops the restarts; only a gateway restart drops the tag scripts an earlier one left running.
+			report["restart"] = True
+			reporter.closing.append("RESTART THE GATEWAY ONCE to finish: its tags were set up by an older release, "
+			                        "whose tag scripts keep running twice until you do.")
 	reporter.start("waiting for the database connection and tag provider")
 	if not _waitFor(lambda: databaseReady(_dbName()) and providerReady(), 90,
 	                report=reporter, what="waiting for the database connection "
@@ -935,23 +942,25 @@ def _seed(step, report, reporter, history):
 		     "seeding the demo counters")
 
 
+def _awaitRegistration(reporter):
+	"""Wait, up to three minutes, for the historian to register every KPI tag that records history."""
+	# A tag registers with its first sample, and one sampled on a period takes a minute to give it.
+	# Seeding sooner marks the window seeded, so a later tag never gets history.
+	wanted = len(launchpad.init.historisedTags())
+	def registered():
+		count = launchpad.init.registeredTagCount()
+		return wanted and count >= wanted
+	_waitFor(registered, 180, 3, report=reporter, what="waiting for the historian to register all %d of "
+	         "this project's tags" % wanted)
+
+
 def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, force=False):
 	"""Seed KPI history once the historian has a partition and has registered this project's tags."""
 	# A zero-row result counts as not ready, not as success.
 	from java.lang import Thread
 
-	# A tag registers with its first sample, and one sampled on a period takes a minute to give it.
-	# Seeding sooner marks the window seeded, so a later tag never gets history.
 	if not force:
-		wanted = len(launchpad.init.historisedTags())
-		for settle in range(60):
-			count = launchpad.init.registeredTagCount()
-			if wanted and count >= wanted:
-				break
-			if reporter is not None:
-				reporter.waiting("waiting for the historian to register this project's "
-				                 "tags (%d of %d so far)" % (count, wanted), settle * 3)
-			Thread.sleep(3000)
+		_awaitRegistration(reporter)
 
 	result = None
 	for attempt in range(attempts):
@@ -981,7 +990,13 @@ def _freshHistory(reporter, maxAgeHours=3):
 	existing = historyRows(maxAgeHours)
 	# The live engine opens a row for the current hour; counting those called an empty history current.
 	if existing and drawableHistory():
-		return "already current (%d rows in the last %d hours)" % (existing, maxAgeHours)
+		# A tag the first seeding missed is still empty behind its live samples; this fills only those.
+		late = 0
+		if not _isOee():
+			_awaitRegistration(reporter)
+			late = launchpad.init.backfill().get("rows", 0)
+		return "already current (%d rows in the last %d hours)%s" % (
+		    existing, maxAgeHours, (", %d rows added" % late) if late else "")
 	stale = historyRows(24 * 365)
 	if stale:
 		reporter.waiting("history stops short of now - regenerating it", 0)

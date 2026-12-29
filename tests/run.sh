@@ -22,6 +22,13 @@ zip_of() {
   [ ${#hit[@]} = 1 ] || { echo "want one $n zip in $1, found ${#hit[@]}" >&2; exit 2; }
   realpath "${hit[0]}"
 }
+# The rollover suite needs a gateway whose midnight comes about twelve minutes after it starts.
+timezone() {
+  case " $SUITES " in *" rollover "*) ;; *) return ;; esac
+  local ahead=$(( (1440 + 23*60 + 48 - $(date -u +%-H)*60 - $(date -u +%-M)) % 1440 )) sign=+
+  [ $ahead -gt 720 ] && { ahead=$((1440 - ahead)); sign=-; }
+  export LP_TIMEZONE=$(printf 'GMT%s%02d:%02d' $sign $((ahead / 60)) $((ahead % 60)))
+}
 compose() { docker compose -f testbed/docker-compose.yml "$@"; }
 gateway() {
   compose down -v > /dev/null 2>&1
@@ -41,7 +48,7 @@ run() {
   export LP_OEE_ZIP LP_KPI_ZIP LP_OLD_OEE_ZIP LP_OLD_KPI_ZIP
   LP_OEE_ZIP=$(zip_of "$ZIPS" OEE) && LP_KPI_ZIP=$(zip_of "$ZIPS" KPI) || exit 2
   if [ "$OLD" ]; then LP_OLD_OEE_ZIP=$(zip_of "$OLD" OEE) && LP_OLD_KPI_ZIP=$(zip_of "$OLD" KPI) || exit 2; fi
-  gateway
+  timezone; gateway
   local s; for s in $SUITES; do
     case "${LP_ONE:-}:$s" in OEE:kpi|OEE:dashboard|KPI:oee) continue ;; esac
     suite "$s"

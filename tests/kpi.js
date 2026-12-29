@@ -1,4 +1,6 @@
 // KPI: the header, Overview, Trending, Alarming and Settings. The dashboard editor is in dashboard.js.
+const { execFileSync } = require('child_process');
+const fs = require('fs');
 const t = require('./lib');
 const { test, ok, becomes, tag, setTag, choose, button } = t;
 
@@ -114,7 +116,11 @@ test('Overview: the trend changes its aggregation without opening, and opens on 
 test('Overview: the bar chart follows its period, interval, aggregation and dates', async ({ page, go }) => {
   await go('KPI', '/');
   const chart = page.locator(cls('bar-chart'));
-  const axis = () => chart.locator('.chart-wrapper').evaluate((e) => [...e.querySelectorAll('text, tspan')].map((x) => x.textContent).join(' '));
+// The chart keeps its spare labels in the page, drawn outside its own frame.
+  const axis = () => chart.locator('.chart-wrapper').evaluate((e) => {
+    const f = e.getBoundingClientRect();
+    return [...e.querySelectorAll('text')].filter((x) => { const b = x.getBoundingClientRect(); return b.width && b.left >= f.left && b.right <= f.right; }).map((x) => x.textContent).join(' ');
+  });
   await becomes('24-hour times on the axis', axis, (s) => /\b\d\d:00\b/.test(s) && !/\d\s?[AP]M/.test(s));
   await choose(page, drop(chart, 1), 'Day');
   await becomes('DD/MM dates on the axis', axis, (s) => /\b\d\d\/12\b|\b\d\d\/\d\d\b/.test(s) && !/\d\d:00/.test(s));
@@ -123,6 +129,12 @@ test('Overview: the bar chart follows its period, interval, aggregation and date
   await becomes('the axis still drawn', axis, (s) => /\d\d\/\d\d/.test(s));
   await chart.getByText('Historical', { exact: true }).click();
   await becomes('two dates to pick', () => chart.locator('.ia_dateTimeInputComponent:visible').count(), 2);
+  const day = (back) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d; };
+  const dates = chart.locator('.ia_dateTimeInputComponent:visible input');
+  await t.pickDay(page, dates.nth(0), day(1)); await t.pickDay(page, dates.nth(1), day(0));
+  await becomes('the dates as DD/MM/YYYY', () => dates.nth(1).inputValue(), (v) => new RegExp(`^\\d\\d/\\d\\d/${day(0).getFullYear()} \\d\\d:\\d\\d$`).test(v));
+  const name = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  await becomes('only the days picked on the axis', axis, (s) => s.includes(name(day(1))) && !s.includes(name(day(3))));
   await chart.locator('[tabindex]').filter({ hasText: /^Realtime$/ }).focus();
   await page.keyboard.press('Enter');
   await becomes('the period back', () => chart.locator('.ia_dateTimeInputComponent:visible').count(), 0);
@@ -130,6 +142,46 @@ test('Overview: the bar chart follows its period, interval, aggregation and date
   await box(page).getByText('Daily Production Expected').first().waitFor();
   await shut(page);
 });
+
+test('Dashboard: an indicator, a gauge, a value and a sparkline open the history of their tag, by click and by key', async ({ page, go }) => {
+  await go('KPI', '/dashboard');
+  const small = (name) => page.locator('.dashboard-widget').filter({ hasText: name }).locator('[tabindex]').first();
+  for (const [n, name] of ['Coil Temperature', 'Battery Capacity', 'Oil Pressure', 'Buffer'].entries()) {
+    const w = small(name);
+    if (n % 2) { await w.focus(); await page.keyboard.press('Enter'); } else await w.click();
+    await history(page, name);
+    await shut(page);
+  }
+});
+
+// Setup's own maintenance view has no page: it is opened in the Designer. Here it gets one for as long as the test.
+test('TagSetup: Export PDS downloads the simulator programme, and Point OPC to PDS repairs an item path', async ({ page, go }) => {
+  const at = `/usr/local/bin/ignition/data/projects/${t.project('KPI')}/com.inductiveautomation.perspective/page-config/config.json`;
+  const docker = (args, input) => execFileSync('docker', ['exec', '-i', '-u', 'ignition', t.CONTAINER, ...args], { input, encoding: 'utf8' });
+  const kept = docker(['cat', at]);
+  const config = JSON.parse(kept);
+  config.pages['/tag-setup'] = { viewPath: docker(['sh', '-c', `cd /usr/local/bin/ignition/data/projects/${t.project('KPI')}/com.inductiveautomation.perspective/views && find . -name TagSetup | cut -c3-`]).trim() };
+  try {
+    docker(['sh', '-c', `cat > ${at}`], JSON.stringify(config));
+    await t.ask({ scan: 'projects' });
+    await becomes('the page', async () => { await go('KPI', '/tag-setup'); return button(page, 'Export PDS').isVisible(); }, true, 60000);
+    const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export PDS').click()]);
+    ok(file.suggestedFilename() === 'Launchpad-OPC.csv', file.suggestedFilename());
+    const csv = fs.readFileSync(await file.path(), 'utf8');
+    ok(/^Time Interval/.test(csv) && /KPI\/AirPressure/.test(csv) && csv.split('\n').length > 50, `the file: ${csv.slice(0, 200)}`);
+    const item = 'KPI/AirPressure.OpcItemPath';
+    const right = await tag(item);
+    ok(/^ns=1;s=\[Launchpad\]KPI\/AirPressure$/.test(right), right);
+    await setTag(item, 'ns=1;s=[Launchpad]nowhere');
+    await becomes('a wrong item path', () => tag(item), (v) => /nowhere/.test(v));
+    await button(page, 'Point OPC to PDS').click();
+    await becomes('the item path back', () => tag(item), right, 60000);
+    await becomes('the tag reading', async () => (await t.ask({ read: [`${t.TAGS}KPI/AirPressure`] }))[0].good, true);
+  } finally {
+    docker(['sh', '-c', `cat > ${at}`], kept);
+    await t.ask({ scan: 'projects' });
+  }
+}, { serial: true });
 
 test('Trending: both pens have data, and a tag from the browser becomes a pen', async ({ page, go }) => {
   await go('KPI', '/trending');

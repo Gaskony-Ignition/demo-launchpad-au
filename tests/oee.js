@@ -111,11 +111,23 @@ test('Overview: Historical adds up the stored hours of the period or the dates p
   await page.locator(':text("Interval"):visible').first().waitFor();
 });
 
+test('Overview and Production Summary: dates picked in the calendars set the range', async ({ page, go }) => {
+  const input = (n) => page.locator('.ia_dateTimeInputComponent:visible input').nth(n);
+  const want = total(await hours('Line 2', day(4), new Date(+day(1) - 1000)));  // four days ago to two days ago
+  await go('OEE', '/');
+  await button(page, 'Historical').click();
+  await t.pickDay(page, input(0), day(4)); await t.pickDay(page, input(1), day(2));
+  await becomes('Overview: units of the three days', async () => num(((await card(page, 'Line 2').innerText()).match(/Units Produced\s+([\d,]+)/) || [])[1]), (v) => Math.abs(v - want) <= 1);
+  await go('OEE', '/production-summary');
+  await t.pickDay(page, input(0), day(4)); await t.pickDay(page, input(1), day(2));
+  await becomes('Production Summary: units of the three days', async () => (await table(page).innerText()).includes(thousands(want)), true);
+});
+
 test('Line View: the line dropdown shows that line, and Refresh reloads the list', async ({ page, go }) => {
   await go('OEE', '/line-view');
   const line = drops(page).first();
   await line.click();
-  same(await page.locator('.ia_dropdown__option').allInnerTexts(), [1, 2, 3, 4, 5, 6, 7].map((n) => `Line ${n}`), 'the lines offered');
+  await becomes('the lines offered', () => page.locator('.ia_dropdown__option').allInnerTexts(), [1, 2, 3, 4, 5, 6, 7].map((n) => `Line ${n}`));
   await page.keyboard.press('Escape');
   const best = async (name) => {
     const end = new Date(); const rows = (await hours(name, new Date(+end - 24 * 3600e3), end)).sort((a, b) => b.made - a.made);
@@ -286,6 +298,15 @@ test('Settings: the target slider decides which lines read as good', async ({ pa
   await button(page, 'Overview').click();
   await card(page, 'Line 7').waitFor();
   await becomes('every line good against a target of 0', async () => (await good()) === (await all()) && (await all()) >= 7, true);
+});
+
+test('Settings: the project settings show the database and the tag folder in use, to read only', async ({ page, go }) => {
+  await go('OEE', '/settings');
+  await button(page, 'Project Settings...').click();
+  const fields = box(page).locator('input.ia_inputField');
+  await becomes('the tag folder', () => fields.nth(1).inputValue(), `${t.TAGS}OEE/Demo`);
+  if (!t.EDGE) await becomes('the database', () => fields.nth(0).inputValue(), 'OEE');
+  ok(await fields.nth(0).isDisabled() && await fields.nth(1).isDisabled(), 'a field that Setup decides can be typed in');
 });
 
 test('Settings: each theme repaints the session', async ({ page, go }) => {

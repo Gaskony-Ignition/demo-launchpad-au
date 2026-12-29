@@ -37,12 +37,12 @@ const measure = (page) => page.evaluate((own) => {
     }
   }
   for (const e of document.querySelectorAll('[data-component="ia.input.dropdown"]')) if (seen(e) && e.clientWidth < 70) out.push(`squashed: ${where(e)} ${e.clientWidth} wide`);
-  const text = document.body.innerText;
+  const text = [document.body.innerText, ...[...document.querySelectorAll('input')].filter(seen).map((e) => e.value)].join('\n');
   for (const e of document.querySelectorAll('.ia_qualityOverlay--error')) if (seen(e)) out.push(`error overlay: ${where(e)}`);
   if (/\bBad_\w+|No Trend Data/.test(text)) out.push('a pen with no data');
   if (/\bnull\b/.test(text)) out.push('the word null');
   if (/\b\d{1,2}:\d\d(:\d\d)?\s?[AP]M\b|\b\d{1,2}\s?[AP]M\b/.test(text)) out.push('a 12-hour time');
-  if (/\bPSI\b|°F|\b(1[3-9]|2\d|3[01])\/\d{4}\b|\b\d\d\/(1[3-9]|2\d|3[01])\/\d{4}\b/i.test(text)) out.push('a US unit or date');
+  if (/\bPSI\b|°F|\b(1[3-9]|2\d|3[01])\/\d{4}\b|\b\d\d\/(1[3-9]|2\d|3[01])\/\d{4}\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,? \d{1,2},? \d{4}\b/i.test(text)) out.push('a US unit or date');
   return [...new Set(out)];
 }, OWN_SCROLL);
 

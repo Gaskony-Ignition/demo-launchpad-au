@@ -646,7 +646,8 @@
                       }
                     },
                     "props": {
-                      "formattedValue": "Jun 24, 2025 3:29 PM",
+                      "format": "DD/MM/YYYY HH:mm",
+                      "formattedValue": "24/06/2025 15:29",
                       "inputProps": {
                         "style": {
                           "classes": "launchpad/kpi/components/bar-chart/entry"
@@ -690,7 +691,8 @@
                       }
                     },
                     "props": {
-                      "formattedValue": "Jun 25, 2025 3:29 PM",
+                      "format": "DD/MM/YYYY HH:mm",
+                      "formattedValue": "25/06/2025 15:29",
                       "inputProps": {
                         "style": {
                           "classes": "launchpad/kpi/components/bar-chart/entry"

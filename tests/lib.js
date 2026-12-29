@@ -56,6 +56,15 @@ async function choose(page, dropdown, option) {
   await item.click();
   await item.waitFor({ state: 'hidden' });
 }
+// Pick a day in a Perspective date input's calendar.
+async function pickDay(page, input, date) {
+  await input.click();
+  const cal = page.locator('.ia_dateTimePicker:visible');
+  await cal.locator('select').nth(1).selectOption({ label: String(date.getFullYear()) });
+  await cal.locator('select').nth(0).selectOption({ index: date.getMonth() });
+  await cal.locator('.iaDayTile:not(.filler)').getByText(String(date.getDate()), { exact: true }).click();
+  await page.keyboard.press('Escape');
+}
 // A numeric entry field takes typing only after a double click.
 async function type(page, field, value) {
   await field.dblclick();
@@ -98,4 +107,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, sql, route, stored, same, ok, becomes, choose, type, button };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, sql, route, stored, same, ok, becomes, choose, pickDay, type, button };

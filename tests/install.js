@@ -11,11 +11,12 @@ const { test, ok, same, becomes, tag, setTag, sql, ask, button, EDGE, until } = 
 
 const DATA = '/usr/local/bin/ignition/data';
 const ONE = process.env.LP_ONE;
+const COUNTER = ONE === 'KPI' ? 'KPI/AirPressure' : 'OEE/Demo/Line 1/Plc/ProductionCounter';
 const PROJECTS = ONE ? [ONE] : ['OEE', 'KPI'];
 const zip = (proj, old) => process.env[`LP_${old ? 'OLD_' : ''}${proj}_ZIP`];
 const UPGRADE = !!zip(PROJECTS[0], true);
 const inside = (...args) => execFileSync('docker', ['exec', '-u', 'root', t.CONTAINER, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
-const log = () => execFileSync('sh', ['-c', `docker logs ${t.CONTAINER} 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+const log = () => execFileSync('sh', ['-c', `docker logs ${since && `--since ${since}`} ${t.CONTAINER} 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'lp-install-'));
 
 function probeZip() {
@@ -66,6 +67,7 @@ const broken = (page) => page.evaluate(() => ({
   undrawn: /not properly defined/.test(document.body.innerText) || (/Active Power/.test(document.body.innerText) && !/Line 7/.test(document.body.innerText)),
   overlays: [...document.querySelectorAll('.ia_qualityOverlay--error')].filter((e) => e.getBoundingClientRect().width > 0 && e.checkVisibility()).length,
 }));
+let since = '';  // when the gateway was restarted, if it was
 const NOTE = 'kept over the upgrade';
 
 if (UPGRADE) {
@@ -122,8 +124,10 @@ test('Setup completes, and a page opened before it comes right on its own', asyn
       early.push([p + r, page]);
     }
   }
+  let restart = false;
   for (const p of PROJECTS) {
     const said = await setUp(ctx, p);
+    restart = restart || /RESTART THE GATEWAY ONCE/.test(said);
     if (!EDGE) ok(/SETUP COMPLETE/.test(said) && !/\[(FAILED|!!)\]|FAILED/.test(said), said);
     const { json } = await t.route(p, 'check');
     ok(json.check.ok, `check: ${JSON.stringify(json.check)}`);
@@ -134,12 +138,23 @@ test('Setup completes, and a page opened before it comes right on its own', asyn
     await becomes(`${what} with values, in the session opened before Setup`, async () => ({ ...await broken(page), line: /Line 1\b|Dashboard 1/.test(await page.evaluate(() => document.body.innerText)) }),
       (s) => !s.nulls && !s.overlays && !s.undrawn && s.line, 90000);
   }
+  // Tags set up by an older release are left running twice; Setup asks for the restart that ends it.
+  same(restart, UPGRADE, 'Setup asks for a gateway restart');
+  if (restart) {
+    execFileSync('docker', ['restart', t.CONTAINER], { stdio: 'ignore' });
+    since = new Date().toISOString();
+    await until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
+    for (const p of PROJECTS) await becomes(`${p} in place after the restart`, async () => { const r = await t.route(p, 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);
+  }
 }, { serial: true });
 
 test('Setup left no error in the log and no resource unsigned', async () => {
+  // Another scan is when an unsigned resource would be applied again.
+  await ask({ scan: 'config' });
+  const n = await tag(`${COUNTER}`);
+  await becomes('the demo running on', () => tag(`${COUNTER}`), (v) => v !== n, 60000);
   const lines = log().split('\n').filter((l) => /Error processing tag value|Unexpected error during|setup step .* failed/.test(l) && !/setup step database failed/.test(l));
-  // An older release's own setup logs errors; only what follows the new zips counts.
-  if (!UPGRADE) same(lines.slice(0, 3), [], `${lines.length} log lines`);
+  same(lines.slice(0, 3), [], `${lines.length} log lines`);
   same(inside('sh', '-c', `cd ${DATA}/config/resources/core; grep -rl launchpad-setup --include=resource.json --include=unary-resource.json . | xargs -r -d '\\n' grep -L lastModificationSignature || true`).trim(), '', 'unsigned resources');
 }, { serial: true });
 

@@ -478,6 +478,8 @@ def backfill(hours=48, step=15, force=False):
 			engHigh = system.tag.readBlocking(["[Launchpad]" + path + ".EngHigh"])[0].value
 			if not engHigh:
 				shape = None
+		# Up to the tag's first recorded sample: past it, live values are there already.
+		before = nowMs
 		if not force:
 			# Skip if the old end of the window is populated (only a backfill writes there).
 			# runScalarQuery does not bind args; use runScalarPrepQuery.
@@ -491,10 +493,11 @@ def backfill(hours=48, step=15, force=False):
 			if oldest is not None and oldest <= startMs + stepMs:
 				skipped += 1
 				continue
+			before = oldest or nowMs
 		col = "intvalue" if isInt else "floatvalue"
 		for p, stamps in buckets.items():
 			vals = []
-			for ts in stamps:
+			for ts in [ts for ts in stamps if ts < before]:
 				if shape == "ramp":
 					midnight = system.date.toMillis(
 						system.date.midnight(system.date.fromMillis(ts)))

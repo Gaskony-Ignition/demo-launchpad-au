@@ -2077,7 +2077,8 @@ def tagSetupPointOpc(self, event):
 	
 	for result in results:
 		tagPath = str(result['fullPath'])
-		opcPath = 'ns=1;s=[Launchpad]%s' % tagPath.replace(tagProvider,'')
+		# A browse gives the provider's own spelling, [launchpad]; the brackets in an item path name the device.
+		opcPath = 'ns=1;s=[%s]%s' % (launchpad.setup.DEVICE, tagPath.split(']', 1)[1])
 		
 		tag = system.tag.getConfiguration(tagPath, recursive = False)
 		tag[0]['opcItemPath'] = opcPath

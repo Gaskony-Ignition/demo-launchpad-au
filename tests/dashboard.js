@@ -1,4 +1,5 @@
 // KPI: the dashboards and their editor. Each test makes the dashboard it changes and removes it.
+const { execFileSync } = require('child_process');
 const t = require('./lib');
 const { test, ok, same, becomes, sql, choose, type, button } = t;
 
@@ -90,8 +91,10 @@ test('the dropdown opens a dashboard at its own address, and the address opens i
   await choose(page, page.locator('.ia_dropdown:visible').first(), 'Dashboard 2');
   await page.getByText('Line 3 Battery vs Prod Rate').waitFor();
   ok(page.url().endsWith('/dashboard/dash2'), page.url());
+  // The session is the same one after a reload, so Dashboard 2 is drawn until the page reports its address.
   await go('KPI', '/dashboard/dash1');
-  await page.getByText('Coil Temperature').waitFor();
+  await becomes('Dashboard 1 chosen', () => page.locator('.ia_dropdown:visible').first().innerText(), 'Dashboard 1');
+  await page.getByText('Daily Production', { exact: true }).first().waitFor();
 });
 
 test('add: every detail, a widget with its parameters, save, and Refresh shows a change made elsewhere', async ({ page, go }) => {
@@ -250,5 +253,18 @@ test('the icon picker pages forward, back, to the end and to the start', async (
   await pager(3).click(); await becomes('the last page', shown, (s) => s !== first && s !== second);
   await pager(0).focus(); await page.keyboard.press('Enter'); await becomes('the first page by key', shown, first);
 });
+
+test('with no dashboard to show, Initiate Dashboard loads the list again', async ({ page, go }) => {
+  const DIR = '/usr/local/bin/ignition/data/launchpad-kpi';
+  const rename = (from, to) => (t.EDGE ? execFileSync('docker', ['exec', t.CONTAINER, 'sh', '-c', `mv ${DIR}/${from}*.json /tmp/ 2>/dev/null; mv /tmp/${to}*.json ${DIR}/ 2>/dev/null; true`])
+    : t.ask({ update: `ALTER TABLE ${from} RENAME TO ${to}`, db: 'KPI' }));
+  await rename('ex_lp_dashboards', 'ex_lp_away');
+  try {
+    await go('KPI', '/dashboard');
+    await button(page, 'Initiate Dashboard').waitFor();
+  } finally { await rename('ex_lp_away', 'ex_lp_dashboards'); }
+  await button(page, 'Initiate Dashboard').click();
+  await page.getByText('Coil Temperature').waitFor();
+}, { serial: true });
 
 t.run();
