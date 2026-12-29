@@ -1,0 +1,16 @@
+ok    the zips install, and every file they hold is on the gateway (37.5 s)
+ok    Setup stops at a connection of the same name that is not SQLite, and creates nothing (4.4 s)
+ok    Setup completes, and a page opened before it comes right on its own (80.9 s)
+ok    Setup left no error in the log and no resource unsigned (3.0 s)
+install.js: 4 of 4 passed
+ok    before: every line has a row for the hour and the shift in progress, and a wrong anchor and old rows are planted (0.1 s)
+ok    every five minutes: the self-heal puts a wrong anchor right (225.8 s)
+ok    a shift change closes the row of the old shift and opens one for the new, on every line (181.1 s)
+ok    midnight closes the last hour with its production, opens the first, and starts the day again (122.6 s)
+ok    the pages can read the live hours beside the seeded ones (0.0 s)
+ok    midnight purges rows older than 335 days and keeps the rest (0.0 s)
+ok    no script failed on the way (0.0 s)
+rollover.js: 7 of 7 passed
+
+ALL PASSED
+test-mark: rollover passed for 3ac10f0e0c1f
