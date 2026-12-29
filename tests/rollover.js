@@ -29,9 +29,10 @@ async function rows(table, start, columns) {
 const lines = (rs) => rs.map((r) => r.line_name).sort();
 const plant = { serial: true };
 
-test('before: every line has a row for the hour in progress, and a wrong anchor and old rows are planted', async () => {
+test('before: every line has a row for the hour and the shift in progress, and a wrong anchor and old rows are planted', async () => {
   ok(until(at(23, 55)) > 5000, `too late: the gateway is ${Math.round(until(MIDNIGHT) / 60000)} min from midnight`);
   await becomes('an hour row for each line', async () => lines(await rows('hour', at(23, 0), ['line_name'])), LINES);
+  same(lines(await rows('shift', at(22, 0), ['line_name'])), LINES, 'lines with a row for the shift in progress, from its start');
   for (const l of LINES) { await setTag(`OEE/Demo/${l}/Schedule/1/StopTime`, 2358); await setTag(`OEE/Demo/${l}/Schedule/2/StartTime`, 2358); }
   await setTag('OEE/Demo/Line 3/DayOee/StartCounter', 9999999);
   await becomes('the wrong anchor', () => tag('OEE/Demo/Line 3/DayOee/StartCounter'), 9999999);

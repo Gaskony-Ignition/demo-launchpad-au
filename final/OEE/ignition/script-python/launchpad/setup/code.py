@@ -964,6 +964,9 @@ def _seed(step, report, reporter, history):
 		return
 
 	step("shifts", launchpad.oee.setupShifts, "writing the shift roster")
+	# The rows and counters of the shift in progress need its start, which follows the roster by a second or so.
+	_waitFor(_shiftStartPublished, 90, report=reporter,
+	         what="waiting for the shift schedule to publish")
 	if history:
 		step("history", lambda: _freshHistory(reporter), "generating demo history")
 	else:
@@ -975,10 +978,6 @@ def _seed(step, report, reporter, history):
 	else:
 		step("resetDemoTags", launchpad.oee.resetDemoTags,
 		     "zeroing the counters")
-		# initDemoTags needs the shift start, which the schedule publishes only once it has ticked.
-		reporter.waiting("waiting for the shift schedule to publish", 0)
-		_waitFor(_shiftStartPublished, 90, report=reporter,
-		         what="waiting for the shift schedule to publish")
 		step("demoTags", launchpad.oee.initDemoTags,
 		     "seeding the demo counters")
 
@@ -1080,12 +1079,18 @@ def _demoInitialised():
 
 
 def _shiftStartPublished():
+	"""True once every line is in a shift and gives the start its roster has for it; until then the start reads midnight."""
 	lines = launchpad.oee.getLineNames("[%s]OEE/Demo" % PROVIDER)
 	if not lines:
 		return False
-	v = system.tag.readBlocking(
-	    ["[%s]OEE/Demo/%s/Schedule/CurrentShiftStartTime" % (PROVIDER, lines[0])])[0]
-	return v.value is not None
+	for held in system.tag.readBlocking(["[%s]OEE/Demo/%s/Schedule" % (PROVIDER, ln) for ln in lines]):
+		schedule = held.value
+		if not schedule or not schedule["CurrentShift"] or not schedule["CurrentShiftStartTime"]:
+			return False
+		start = schedule["CurrentShiftStartTime"]
+		if system.date.getHour24(start) * 100 + system.date.getMinute(start) != schedule[str(schedule["CurrentShift"])]["StartTime"]:
+			return False
+	return True
 
 
 def check():

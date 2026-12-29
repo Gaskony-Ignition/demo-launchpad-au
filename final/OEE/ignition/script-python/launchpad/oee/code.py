@@ -165,7 +165,7 @@ def resetDemoTags():
 		tagWriteValues.append(0)
 		tagWriteValues.append(0)
 		
-		targetRateHistory = launchpad.oee.getTargetRateDataset("Default", 15)
+		targetRateHistory = launchpad.oee.getTargetRateDataset("Default", 15.0)
 		tagWritePaths.append("%s/DayOee/TargetRateHistory" %(linePath))
 		tagWritePaths.append("%s/ShiftOee/TargetRateHistory" %(linePath))
 		tagWritePaths.append("%s/HourOee/TargetRateHistory" %(linePath))
@@ -258,7 +258,7 @@ def initDemoTags():
 		                       rejectNow-(shiftRunTime/60)*targetRate*.03,
 		                       rejectNow-(hourRunTime/60)*targetRate*.01])
 		
-		targetRateHistory = launchpad.oee.getTargetRateDataset("default", 15)
+		targetRateHistory = launchpad.oee.getTargetRateDataset("default", 15.0)
 
 		dayTargetRateHistory = system.dataset.setValue(targetRateHistory, 0, "SecondsElapsed", system.date.secondsBetween(dayStartTime,now))  
 		dayTargetRateHistory = system.dataset.setValue(dayTargetRateHistory, 0, "SecondsRunning", dayRunTime)  
@@ -544,11 +544,12 @@ def openCurrentRows():
 			recordHourStart(hour, now, lineName, lineValue)
 		shift, shiftStart = lineValue["Schedule"]["CurrentShift"], lineValue["Schedule"]["CurrentShiftStartTime"]
 		# The schedule publishes the two one after the other; without the start, a later call opens the row.
-		if shift and shiftStart and not launchpad.store.update(launchpad.store.SHIFT,
-		                                        [("line_name", launchpad.store.EQ, lineName),
-		                                         ("shift", launchpad.store.EQ, shift),
-		                                         ("shift_end", launchpad.store.ISNULL, None)],
-		                                        ["utc_timestamp"], [now]):
+		if shift and shiftStart:
+			# A roster just written has the tag script open this row too, as if the shift began at that minute.
+			launchpad.store.delete(launchpad.store.SHIFT,
+			                       [("line_name", launchpad.store.EQ, lineName),
+			                        ("shift", launchpad.store.EQ, shift),
+			                        ("shift_end", launchpad.store.ISNULL, None)])
 			recordShiftStart(shift, lineName, lineValue, shiftStart)
 
 

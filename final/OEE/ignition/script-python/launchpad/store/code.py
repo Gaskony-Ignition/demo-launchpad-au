@@ -368,14 +368,19 @@ def upsert(table, match, columns, values):
 
 
 def delete(table, match):
-	"""Drop the rows `match` finds in a table that is not split by day."""
+	"""Drop the rows `match` finds."""
 	if _noDatabase():
 		_LOCK.lock()
 		try:
-			rows = _read(_path(table))
-			keep = [r for r in rows if not _matches(r, match)]
-			_write(_path(table), keep)
-			return len(rows) - len(keep)
+			dropped = 0
+			for day in _searchDays(table, match):
+				path = _path(table, day)
+				rows = _read(path)
+				keep = [r for r in rows if not _matches(r, match)]
+				if len(keep) < len(rows):
+					_write(path, keep)
+					dropped += len(rows) - len(keep)
+			return dropped
 		finally:
 			_LOCK.unlock()
 	where, whereParams = _whereSql(match)

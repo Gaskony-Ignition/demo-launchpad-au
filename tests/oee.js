@@ -278,6 +278,12 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await button(box(page), 'Set').click();
   await becomes('the line running at the changed rate', () => tag('OEE/Demo/Line 6/Config/TargetRate'), 24);
 
+  // The timer script writes the same history once a second and can land on top of Set: it has to take the line's rate up.
+  await setTag('OEE/Demo/Line 6/Config/TargetRate', 22);
+  for (const span of ['HourOee', 'DayOee', 'ShiftOee']) {
+    await becomes(`${span}: the timer script takes up the line's rate`, async () => (await tag(`OEE/Demo/Line 6/${span}/TargetRateHistory`)).pop().slice(0, 2), ['Fast', 22]);
+  }
+
   await button(page, 'Manage Rates').click();
   await row('Fast').click();
   await button(box(page), 'Delete').click();
