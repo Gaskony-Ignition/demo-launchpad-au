@@ -2,7 +2,7 @@ RESULT: IN PROGRESS
 
 # Release candidate 3.5.0: progress report
 
-Written 29/12/2026, 15:55 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
+Written 29/12/2026, 16:18 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
 
 ## The matrix at that commit
 
@@ -19,7 +19,19 @@ Each row is a fresh, stock 8.3.10 gateway, removed afterwards. Nothing was skipp
 
 Those runs used the development build. The release build then passed every gate of the shared script (readme, accessibility, lint, layout, test inventory) and made the four zips, which differ from the tested build in `project.json` only: title and description.
 
-**Running now:** standard, upgrade, edge and edge-upgrade again, on the four release zips themselves.
+**The release zips themselves, run again on fresh gateways: not a pass.**
+
+| Suite | Result |
+| ----- | ------ |
+| standard | 106 of 107: the icon picker test |
+| upgrade | 107 of 108: Line View, realtime intervals |
+| edge | 109 of 109 passed |
+| edge-upgrade | stopped, since a fix is needed first |
+
+- Icon picker: a fault of the test. It took the pager's arrows for icons while the page of icons was still being drawn.
+- Line View: its options are saved in Historical mode, so the wrong controls show for a moment before the session's Realtime arrives, and the test pressed one as it went. The saved mode is being corrected.
+
+The fixes make a new commit, so the whole matrix runs again on it.
 
 ## Failed since the last report, and fixed
 
@@ -36,9 +48,10 @@ Tests, each explained in its commit: a value read or typed over before it had ar
 
 ## Left before the candidate is cut
 
-1. The four runs on the release zips.
-2. The last break records, for tests whose break was not yet written down.
-3. `cloud/rc-3.5.0` with `gate/GATE.md`, the four zips, their SHA256 and the records.
+1. The two fixes above, and all six suites at that commit.
+2. The release build with its gates, and standard, upgrade, edge and edge-upgrade on the four release zips.
+3. The last break records, for tests whose break was not yet written down.
+4. `cloud/rc-3.5.0` with `gate/GATE.md`, the four zips, their SHA256 and the records.
 
 ## Packaging
 
