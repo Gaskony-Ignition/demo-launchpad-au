@@ -107,6 +107,8 @@ test('OEE route: initTables leaves existing tables alone; seedHistory replaces t
   } else {
     same(await one('OEE', `${HOUR} WHERE line_name = 'Old line'`), 0, 'rows from before');
     ok(await one('OEE', HOUR) >= result.hourRows, 'the rows are in the table');
+    const hour = new Date(); hour.setMinutes(0, 0, 0);
+    same([await one('OEE', `${HOUR} WHERE hour_timestamp = ?`, [+hour]), await one('OEE', 'SELECT COUNT(*) FROM ex_launchpad_oee_shift WHERE shift_end IS NULL')], [7, 7], 'open rows for the hour and shift in progress');
   }
 }, { serial: true });
 

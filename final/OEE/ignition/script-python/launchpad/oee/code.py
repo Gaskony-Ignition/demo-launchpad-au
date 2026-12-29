@@ -292,8 +292,7 @@ def initDemoTags():
 			tagWriteValues.append(currentShift)
 			
 		system.tag.writeBlocking(tagWritePaths, tagWriteValues)
-		
-		
+	openCurrentRows()
 
 
 def _hourOf(moment):
@@ -491,8 +490,8 @@ def recordShiftEnd(shift, lineName,  lineValue, shiftStart):
 		SHIFT_END_COLUMNS, params)
 	
 
-def recordShiftStart(shift, lineName, lineValue ):
-	"""Insert the opening row for a shift; does nothing if lineValue is None."""
+def recordShiftStart(shift, lineName, lineValue, startTime=None):
+	"""Insert the opening row for a shift begun at startTime (this minute if None); does nothing if lineValue is None."""
 	if lineValue is None:
 		return
 	params = []
@@ -503,7 +502,7 @@ def recordShiftStart(shift, lineName, lineValue ):
 	params.append(shift)
 	params.append(lineName)
 	params.append(tagFolder)
-	params.append(system.date.addSeconds(system.date.addMillis(now, 0-system.date.getMillis(now)), 0-system.date.getSecond(now)))
+	params.append(startTime or system.date.addSeconds(system.date.addMillis(now, 0-system.date.getMillis(now)), 0-system.date.getSecond(now)))
 	params.append(None)
 	params.append(0)
 	params.append(0)
@@ -529,6 +528,29 @@ def recordShiftStart(shift, lineName, lineValue ):
 	launchpad.store.insert(launchpad.store.SHIFT,
 	                       SHIFT_START_COLUMNS, params)
 	
+def openCurrentRows():
+	"""Open a row for the hour and the shift in progress on every line, where the tag scripts have none to close."""
+	# They open a row only when an hour or shift begins, so the one a seeding lands in would never be recorded.
+	now = system.date.now()
+	for lineName in getLineNames(BASE_TAG_FOLDER):
+		lineValue = system.tag.readBlocking(["%s/%s" % (BASE_TAG_FOLDER, lineName)])[0].value
+		if lineValue is None:
+			continue
+		hour = system.date.getHour24(now)
+		if not launchpad.store.update(launchpad.store.HOUR,
+		                              [("line_name", launchpad.store.EQ, lineName),
+		                               ("hour_timestamp", launchpad.store.EQ, _hourOf(now))],
+		                              ["utc_timestamp"], [now]):
+			recordHourStart(hour, now, lineName, lineValue)
+		shift = lineValue["Schedule"]["CurrentShift"]
+		if shift and not launchpad.store.update(launchpad.store.SHIFT,
+		                                        [("line_name", launchpad.store.EQ, lineName),
+		                                         ("shift", launchpad.store.EQ, shift),
+		                                         ("shift_end", launchpad.store.ISNULL, None)],
+		                                        ["utc_timestamp"], [now]):
+			recordShiftStart(shift, lineName, lineValue, lineValue["Schedule"]["CurrentShiftStartTime"])
+
+
 def makeHistory(lineName, tx=None):
 	"""Insert 31 days of generated shift rows for the line, then its hourly history."""
 	from random import randrange
@@ -825,6 +847,7 @@ def seedHistory():
 		raise
 	finally:
 		launchpad.store.seedClose(tx)
+	openCurrentRows()
 	return {"lines": lines, "shiftRows": shiftRows, "hourRows": hourRows}
 
 
