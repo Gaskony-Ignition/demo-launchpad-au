@@ -208,15 +208,19 @@ def lineRatesCurrentRateOptions(self, value):
 
 def lineRatesSetRate(self, event):
 	"""Write the selected rate to the line's tags and record the hourly rate change."""
+	# From the dropdown now: the parent's selectedData is worked out after a choice, and may still hold the one before.
+	chosen = launchpad.store.rateData(self.getSibling("CurrentRate").props.value)
+	if not chosen.getRowCount():
+		return
+	data = system.dataset.toPyDataSet(chosen)[0]
 	lineBasePath = self.session.custom.launchpad.oee.lineTagFolder
 	tagWritePaths = [self.parent.custom.path, "%s.Tooltip" %(self.parent.custom.path), "%s.EngUnit"%(self.parent.custom.path), self.parent.custom.path.replace("TargetRate", "RateName"), self.parent.custom.path.replace("TargetRate", "RateTime")]
-	data = self.parent.custom.selectedData[0]
-	interval = data.interval
+	interval = data["interval"]
 	if interval.lower() == "hour":
-		newTargetRate = data.target_rate/60.0
+		newTargetRate = data["target_rate"]/60.0
 	else:
-		newTargetRate = data.target_rate
-	tagWriteValues = [newTargetRate, data.rate_name, data.uom, data.rate_name, data.interval]
+		newTargetRate = data["target_rate"]
+	tagWriteValues = [newTargetRate, data["rate_name"], data["uom"], data["rate_name"], data["interval"]]
 	
 	system.tag.writeBlocking(tagWritePaths, tagWriteValues)
 		
@@ -224,8 +228,8 @@ def lineRatesSetRate(self, event):
 	lineName = self.view.custom.selectedLine
 	hourTimestamp = self.view.custom.currentHourTimestamp
 	if currentShift > 0:
-		launchpad.oee.recordShiftRateChange(currentShift,  lineName, lineBasePath, newTargetRate, data.rate_name)
-	launchpad.oee.recordHourRateChange(hourTimestamp,  lineName,  lineBasePath, newTargetRate, data.rate_name)
+		launchpad.oee.recordShiftRateChange(currentShift,  lineName, lineBasePath, newTargetRate, data["rate_name"])
+	launchpad.oee.recordHourRateChange(hourTimestamp,  lineName,  lineBasePath, newTargetRate, data["rate_name"])
 
 
 def reportDisplayOptionsRangeChanged(self, previousValue, currentValue, origin, missedEvents):

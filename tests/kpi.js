@@ -140,6 +140,7 @@ test('Overview: the bar chart follows its period, interval, aggregation and date
   await becomes('two dates to pick', () => chart.locator('.ia_dateTimeInputComponent:visible').count(), 2);
   const day = (back) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - back); return d; };
   const dates = chart.locator('.ia_dateTimeInputComponent:visible input');
+  await becomes('dates in the fields', async () => [await dates.nth(0).inputValue(), await dates.nth(1).inputValue()], (v) => v.every((x) => /^\d\d\//.test(x)));
   await t.pickDay(page, dates.nth(0), day(1)); await t.pickDay(page, dates.nth(1), day(0));
   await becomes('the dates as DD/MM/YYYY', () => dates.nth(1).inputValue(), (v) => new RegExp(`^\\d\\d/\\d\\d/${day(0).getFullYear()} \\d\\d:\\d\\d$`).test(v));
   const name = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;

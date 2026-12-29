@@ -103,6 +103,8 @@ async function run() {
   // An Edge gateway holds one project: LP_ONE names it, and a test that names the other has nothing to run on.
   const other = { OEE: 'KPI', KPI: 'OEE' }[process.env.LP_ONE];
   const mine = tests.filter((t) => t.name.includes(only) && !(other && t.name.includes(other)));
+  // The gateway keeps a closed browser's session for a minute; the suite before this one leaves dozens.
+  if (!mine.some((t) => t.before)) await ask({ closeSessions: true });
   const queue = mine.filter((t) => !t.serial && !EDGE);
   // Edge allows one Perspective session at a time, so every test there is serial.
   await Promise.all([1, 2, 3].map(async () => { for (let t; (t = queue.shift());) await one(t); }));

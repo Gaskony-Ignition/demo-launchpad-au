@@ -117,11 +117,15 @@ test('Overview: Historical adds up the stored hours of the period or the dates p
 test('Overview and Production Summary: dates picked in the calendars set the range', async ({ page, go }) => {
   const input = (n) => page.locator('.ia_dateTimeInputComponent:visible input').nth(n);
   const want = total(await hours('Line 2', day(4), new Date(+day(1) - 1000)));  // four days ago to two days ago
+  // The calendar closes when its field's date changes, so it is opened once the page's own dates are in.
+  const ready = () => becomes("yesterday's dates in the fields", async () => [await input(0).inputValue(), await input(1).inputValue()], [au(day(1)), au(day(1))]);
   await go('OEE', '/');
   await button(page, 'Historical').click();
+  await ready();
   await t.pickDay(page, input(0), day(4)); await t.pickDay(page, input(1), day(2));
   await becomes('Overview: units of the three days', async () => num(((await card(page, 'Line 2').innerText()).match(/Units Produced\s+([\d,]+)/) || [])[1]), (v) => Math.abs(v - want) <= 1);
   await go('OEE', '/production-summary');
+  await ready();
   await t.pickDay(page, input(0), day(4)); await t.pickDay(page, input(1), day(2));
   await becomes('Production Summary: units of the three days', async () => (await table(page).innerText()).includes(thousands(want)), true);
 });
@@ -262,6 +266,17 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   for (const span of ['HourOee', 'DayOee', 'ShiftOee']) {
     await becomes(`${span}: production is counted at the new rate from here`, async () => (await tag(`OEE/Demo/Line 6/${span}/TargetRateHistory`)).pop().slice(0, 2), ['Fast', 20]);
   }
+
+  // The rate the line is on already, changed: Set has to use the new figure, though the choice has not changed.
+  await button(page, 'Manage Rates').click();
+  await row('Fast').click();
+  await becomes('the rate in the form again', () => input(1).inputValue(), (v) => num(v) === 20);
+  await type(page, input(1), 24);
+  await button(box(page), 'Save Changes').click();
+  await becomes('the second change stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 24, 'minute']);
+  await page.locator('#popup-oee-manage-rates-popup [class*="close" i]').first().click();
+  await button(box(page), 'Set').click();
+  await becomes('the line running at the changed rate', () => tag('OEE/Demo/Line 6/Config/TargetRate'), 24);
 
   await button(page, 'Manage Rates').click();
   await row('Fast').click();

@@ -385,20 +385,6 @@
               ],
               "type": "expr-struct"
             }
-          },
-          "custom.selectedData": {
-            "binding": {
-              "type": "expr",
-              "config": {
-                "expression": "toStr({./CurrentRate.props.value})"
-              },
-              "transforms": [
-                {
-                  "type": "script",
-                  "code": "\t# The expression carries the parameters through as text so that its\n\t# references, not this script, are what make the binding re-evaluate.\n\tparts = (value or u\"\").split(u\"|~|\")\n\tif len(parts) != 1:\n\t\t# A date that has not arrived yet leaves the expression short. The\n\t\t# query this replaced was simply not run in that state, so nothing\n\t\t# is the honest answer - and an empty result renders, where an\n\t\t# exception renders as a red box over the chart.\n\t\treturn None\n\trate_name = parts[0]\n\treturn launchpad.store.rowsAsJson(launchpad.store.rateData(rate_name))"
-                }
-              ]
-            }
           }
         },
         "props": {
