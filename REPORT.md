@@ -8,23 +8,27 @@ Branch with the work: `cloud/finish`. The candidate will be `cloud/rc-3.5.0`.
 - `package.sh` is a wrapper round the shared `modules/package-project.sh`, unchanged, run once per project. The shared script lacked nothing: a second project is a second run, and the Edge zip is its `pkg_postbuild` hook.
 - The version is in `VERSION` (3.5.0).
 - An overwrite import replaces everything in the project, Project Properties included. A user who changed theirs will find them back at identity provider `default`, no default database, no default tag provider and sign-in redirect on, and has to set their own again. The README says so. Their notes, rates, dashboards and history stay: they are not in the project.
+- Edge refuses a project import, so its zips go into the Edge project folder by hand. That replaces the same things.
 
 ## Sign-in
 
 Neither OEE nor KPI is in the demo dashboard's catalogue, so nothing was added to either project.
 
-## Faults found by the tests and fixed
+## Fixed on the way
 
-- Setup's resources were unsigned, so every config scan restarted the tag provider and the tags logged tens of thousands of errors. Setup now has the gateway sign them. An upgraded gateway needs one restart; Setup asks for it.
-- No live hour was recorded on any OEE line: the five-minute self-heal ran in the same second as the hourly rollover.
-- On Edge, Setup seeded history for 3 of KPI's 61 tags, because it ran before the tags had values.
-- A KPI page opened before Setup kept empty charts and an empty dashboard list until a reload.
-- "Point OPC to PDS" wrote a wrong item path into every simulator tag and stopped them.
-- Check called a gateway not ready after a rate was set on a line, and on a gateway with OEE alone.
-- Both WebDev routes answered an authenticated caller with an error 500.
-- The bar chart's date fields were in US format with 12-hour times.
-- The editor, popups and several pages were cut off or scrolled at 1366x640.
+- Setup signs the resource files it writes. Unsigned, they were applied again on every config scan, which restarted the tag provider. A gateway set up by v3.4.1 needs one restart after the upgrade; Setup asks for it.
+- The self-heal schedule no longer runs into the hourly rollover, which kept live hours from being recorded.
+- Setup seeds every KPI tag's history, on Edge too, and fills in tags an older seeding missed.
+- Edge: choosing long periods no longer fills the default 1 GB heap; a saved dashboard keeps its grid spacing.
+- A KPI page opened before Setup, or straight after it, fills in by itself.
+- Check no longer calls a gateway not ready after a rate is set, or when OEE is there without KPI.
+- Both WebDev routes answer an authenticated caller, and still refuse everybody else.
+- Dates in the KPI bar chart are DD/MM/YYYY HH:mm. Every screen is complete at 1366x640.
+
+## Tests
+
+`docs/TESTING.md` lists 74 actions: 74 covered, 0 uncovered. The tests drive the real page on a throwaway 8.3.10 gateway, Standard and Edge.
 
 ## In progress
 
-Action inventory and tests, screens, Edge, gates.
+Rollover runs, then the full matrix on the final commit, the release zips and the gates.
