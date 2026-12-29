@@ -128,6 +128,8 @@ def _short(outcome):
 	"""A step's result in a few words, for the line it leaves behind."""
 	if outcome is None:
 		return ""
+	if isinstance(outcome, int):
+		return "%d signed" % outcome if outcome else "already signed"
 	if isinstance(outcome, dict):
 		if "shiftRows" in outcome:
 			return "%s shift + %s hour rows" % (outcome.get("shiftRows"),
@@ -225,15 +227,42 @@ def _configResource(module, kind, name, config, description, extra=None):
 
 
 def _configScan():
-	"""Register config resources by asking the configuration manager to scan."""
+	"""Register config resources by asking the configuration manager to scan, then have them signed."""
 	# Not system.project.requestScan(): the gateway has two "Scan File System" buttons and the wrong one does nothing.
+	from java.util.concurrent import TimeUnit
 	from com.inductiveautomation.ignition.gateway import IgnitionGateway
-	cm = IgnitionGateway.get().getConfigurationManager()
-	before = str(cm.getScanInformation())
-	cm.requestScan()
-	# requestScan is asynchronous; wait for the scan information to change before relying on its result.
-	_waitFor(lambda: str(cm.getScanInformation()) != before, 90, 1)
+	IgnitionGateway.get().getConfigurationManager().requestScan().get(90, TimeUnit.SECONDS)
+	_signResources()
 	return True
+
+
+def _isOurs(path):
+	"""True if Setup writes the config resource at this path (<module>/<type>/<name>)."""
+	parts = path.split("/")
+	kind = "/".join(parts[1:3])
+	return (parts[1:] == ["system-properties"]
+	        or kind in ("database-connection/OEE", "database-connection/KPI", "tag-provider/" + PROVIDER,
+	                    "tag-definition/" + PROVIDER, "tag-type-definition/" + PROVIDER,
+	                    "historian-provider/" + HISTORIAN, "device/" + DEVICE))
+
+
+def _signResources():
+	"""Have the gateway sign the config resources Setup wrote; return how many needed it."""
+	# Every scan re-applies an unsigned resource even when nothing changed. That restarts the database connection and
+	# the tag provider, and tags still starting are left running against the stopped provider until a gateway restart.
+	from java.util.concurrent import TimeUnit
+	from com.inductiveautomation.ignition.gateway import IgnitionGateway
+	from com.inductiveautomation.ignition.common.resourcecollection import ChangeOperation, LastModification
+	cm = IgnitionGateway.get().getConfigurationManager()
+	ops = []
+	for res in cm.find("core").get().getResources():
+		# A resource whose file is unsigned is held in memory as modified by "external".
+		stamp = LastModification.of(res)
+		if _isOurs(str(res.getResourcePath())) and stamp.isPresent() and stamp.get().actor() == "external":
+			ops.append(ChangeOperation.newModifyOp(LastModification.update(res, "launchpad-setup"), res.getResourceSignature()))
+	if ops:
+		cm.push(ops).get(60, TimeUnit.SECONDS)
+	return len(ops)
 
 
 def _waitFor(test, seconds=60, interval=2, report=None, what=None):
@@ -737,6 +766,8 @@ def staleTagResources():
 		if not os.path.exists(dest):
 			stale.append("%s (missing)" % rel)
 			continue
+		if rel.endswith("resource.json"):
+			continue  # the gateway rewrites a manifest when it signs it
 		try:
 			if _read(dest) != text:
 				stale.append(rel)
@@ -797,12 +828,10 @@ def run(progress=None, force=False, history=True, tags=False):
 		report["detail"] = reporter.finish(False, summary(report))
 		return report
 	if written:
-		reporter.start("registering gateway resources")
-		_configScan()
-		report["configScan"] = "registered: %s" % ", ".join(written)
-		reporter.done(", ".join(written))
+		step("configScan", lambda: _configScan() and ", ".join(written), "registering gateway resources")
 	else:
 		report["configScan"] = "skipped - nothing new to register"
+		step("signatures", _signResources, "checking the installed resources are signed")
 	reporter.start("waiting for the database connection and tag provider")
 	if not _waitFor(lambda: databaseReady(_dbName()) and providerReady(), 90,
 	                report=reporter, what="waiting for the database connection "

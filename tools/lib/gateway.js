@@ -78,12 +78,17 @@ async function openPage(page, url, project, route, ms = 90000) {
   await settled(page, ms);
 }
 
+// The banner "No Connection to Gateway" stays in the page, off screen or transparent, once the websocket is up.
 async function settled(page, ms = 60000) {
   await until('the page to finish drawing', () => page.evaluate(() => {
-    const seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
+    const seen = (e) => {
+      const b = e.getBoundingClientRect();
+      return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight
+        && e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    };
     if (document.querySelectorAll('[data-component-path]').length < 5) return false;
-    if (/No Connection to Gateway/.test([...document.querySelectorAll('div')].filter((e) => !e.children.length && seen(e)).map((e) => e.textContent).join(' '))) return false;
-    return ![...document.querySelectorAll('.ia_qualityOverlay--pending, .ia-loading-spinner, .view-loading')].some(seen);
+    const banner = [...document.querySelectorAll('div')].filter((e) => !e.children.length && e.textContent.trim() === 'No Connection to Gateway');
+    return ![...banner, ...document.querySelectorAll('.ia_qualityOverlay--pending, .ia-loading-spinner')].some(seen);
   }).catch(() => false), ms);
 }
 

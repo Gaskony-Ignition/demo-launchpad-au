@@ -1,0 +1,38 @@
+def doPost(request, session):
+	"""Answer one test question: read or write tags, run a SQL statement, count history, or scan."""
+	ask = request["postData"]
+	try:
+		if "read" in ask:
+			vals = system.tag.readBlocking(ask["read"])
+			out = [{"value": _plain(v.value), "good": v.quality.isGood()} for v in vals]
+		elif "write" in ask:
+			out = [str(q) for q in system.tag.writeBlocking(list(ask["write"].keys()), list(ask["write"].values()))]
+		elif "sql" in ask:
+			ds = system.db.runPrepQuery(ask["sql"], ask.get("args", []), database=ask["db"])
+			out = [[_plain(c) for c in row] for row in ds]
+		elif "update" in ask:
+			out = system.db.runPrepUpdate(ask["update"], ask.get("args", []), database=ask["db"])
+		elif "historyRows" in ask:
+			now = system.date.now()
+			out = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=system.date.addHours(now, -ask["hours"]),
+				endDate=now, returnSize=-1).getRowCount()
+		elif "scan" in ask:
+			from com.inductiveautomation.ignition.gateway import IgnitionGateway
+			if ask["scan"] == "config":
+				IgnitionGateway.get().getConfigurationManager().requestScan()
+			else:
+				system.project.requestScan()
+			out = True
+		return {"json": {"ok": True, "out": out}}
+	except:
+		import traceback
+		return {"json": {"ok": False, "error": traceback.format_exc()}}
+
+
+def _plain(value):
+	"""A tag or column value as JSON can carry it: a date as epoch milliseconds, a dataset as rows."""
+	if hasattr(value, "getTime"):
+		return value.getTime()
+	if hasattr(value, "getRowCount"):
+		return [[_plain(value.getValueAt(r, c)) for c in range(value.getColumnCount())] for r in range(value.getRowCount())]
+	return value

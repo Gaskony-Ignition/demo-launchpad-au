@@ -1,0 +1,7 @@
+{
+  "title": "Launchpad test probe",
+  "description": "Reads and writes tags and rows for the tests. Test gateways only; never in a release zip.",
+  "enabled": true,
+  "inheritable": false,
+  "parent": ""
+}
