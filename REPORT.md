@@ -1,69 +1,36 @@
-RESULT: IN PROGRESS
+RESULT: DONE 0723db31ae1f6be7a7e4720ea575ba5c9a43f378
 
-# Release candidate 3.5.0: progress report
+# Release candidate 3.5.0
 
-Written 29/12/2026, 21:05 UTC. Branch with the work: `cloud/finish`, at `623b56febd58d886a7859c36fa10a403ffecf838`. `cloud/rc-3.5.0` is not cut yet.
+29/12/2026. The candidate is `cloud/rc-3.5.0`, at the commit above. It is the tested commit, `3ac10f0e0c1ff665665d86ad3b2e3432fb847f80` (`cloud/finish`), plus the `gate/` folder: `GATE.md`, the four zips, `SHA256SUMS`, `breaks.md` and the logs. Nothing was tagged, released or merged, and no pull request was opened.
 
-## The matrix at that commit
+## The matrix
 
-Each row is a fresh, stock 8.3.10 gateway, removed afterwards. Nothing was skipped or retried.
+Each suite ran on a new, stock 8.3.10 gateway, removed afterwards. Nothing was skipped or retried.
 
-| Suite | What it is | Result |
-| ----- | ---------- | ------ |
-| standard | a gateway that has never seen the projects | 107 of 107 passed |
-| upgrade | v3.4.1 installed, set up and used, then the new zips over it | 108 of 108 passed |
-| edge | each Edge zip on a new Edge gateway | 109 of 109 passed |
-| edge-upgrade | the v3.4.1 Edge zips, then the new ones | 113 of 113 passed |
-| rollover | shift change, hour, midnight and purge | 11 of 11 passed |
-| edge-rollover | the same on Edge | 10 of 10 passed |
+| Suite | What it is | Build of the commit | Release zips |
+| ----- | ---------- | ------------------- | ------------ |
+| standard | a gateway that has never seen the projects | 107 of 107 | 107 of 107 |
+| upgrade | v3.4.1 installed, set up and used, then the new zips over it | 108 of 108 | 108 of 108 |
+| edge | each Edge zip on a new Edge gateway | 109 of 109 | 109 of 109 |
+| edge-upgrade | the v3.4.1 Edge zips, then the new ones | 113 of 113 | 113 of 113 |
+| rollover | shift change, hour, midnight and purge | 11 of 11 | not run |
+| edge-rollover | the same on Edge | 10 of 10 | not run |
 
-Those runs used the development build. The release build then passed every gate of the shared script (readme, accessibility, lint, layout, test inventory) and made the four zips, which differ from the tested build in `project.json` only: title and description.
+The release zips differ from the build of the commit in `project.json` only: title and description.
 
-**The release zips themselves, run again on fresh gateways: not a pass.**
+Earlier rounds of this matrix failed, on real races as well as on test faults. Each failure was explained and fixed in a commit on `cloud/finish` that says what was wrong, and the whole matrix then ran again. None is unexplained, so there is no `flakes.md`.
 
-| Suite | Result |
-| ----- | ------ |
-| standard | 106 of 107: the icon picker test |
-| upgrade | 107 of 108: Line View, realtime intervals |
-| edge | 109 of 109 passed |
-| edge-upgrade | stopped, since a fix is needed first |
+## Gates
 
-- Icon picker: a fault of the test. It took the pager's arrows for icons while the page of icons was still being drawn.
-- Line View: its options are saved in Historical mode, so the wrong controls show for a moment before the session's Realtime arrives, and the test pressed one as it went. The saved mode is being corrected.
-
-The fixes make a new commit, so the whole matrix runs again on it.
-
-Both fixes are in d29ac8a. The matrix there: standard, upgrade, edge-upgrade and edge-rollover passed; **edge (108 of 109) and rollover (10 of 11) failed**. Both were races in the OEE project, reproduced and fixed in 53c97c9:
-
-- A rate just set could be overwritten by the script that counts the seconds.
-- The shift in progress could be recorded as starting when Setup ran, not when it began.
-
-The rates and rollover tests now check for both, and were shown to fail without the fixes. The first version of those fixes was wrong: at 53c97c9 standard, upgrade, edge and edge-upgrade all failed, and only the two rollover suites passed. Setup waited 90 seconds it did not need, a shift switched off and on broke a unique index, and changing the tag definitions made upgraded gateways report themselves out of date. ca3d0e2 corrects all three, and leaves the tag definitions as they are in v3.4.1.
-
-The same run also showed Update tags failing once on KPI, on a script import while the project was loading; the import is gone.
-
-At ca3d0e2 five suites passed whole and edge passed 108 of 109. The one failure was the target slider test: the hour had just turned, a line that was down had made nothing, and the test counted a bar that has no width. 3ac10f0 corrects the test. The OEE suite then passed three times in a row on Edge, the first of them across an hour change.
-
-Running at 3ac10f0 now, one after the other: the six suites, the release build with its gates, then the four suites on the release zips. No result yet.
-
-## Failed since the last report, and fixed
-
-Projects:
-
-- The shift schedule popup could edit another line than its title named, when it was opened straight after a line was chosen.
-- Set Rate used the figures a rate had when it was chosen, not the ones it has now.
-- The hour and the shift in progress when Setup runs were never recorded.
-- Edge: the hourly figures could not be read once a live hour stood beside the seeded ones.
-- After an upgrade, KPI's Setup sometimes failed: it ran a config scan it did not need, which restarted the database under it.
-- The target readout beside the slider showed 28% for 29%.
-
-Tests, each explained in its commit: a value read or typed over before it had arrived; a chart measured while it was still growing into place; one test writing a counter another reads; a hidden field counted as a bar; a second alarm on the same tag.
-
-## Left before the candidate is cut
-
-1. The two fixes above, and all six suites at that commit.
-2. The release build with its gates, and standard, upgrade, edge and edge-upgrade on the four release zips.
-3. `cloud/rc-3.5.0` with `gate/GATE.md`, the four zips, their SHA256 and the records.
+| Gate | Result |
+| ---- | ------ |
+| Lint | pass: 0 new, 0 in the baseline, 44 excepted in `lint.json` with reasons |
+| Accessibility | pass: 0 findings on 9 pages, dark theme, less the exceptions in `a11y.json` |
+| Page scroll at 1366x640 | pass |
+| Screens at 1366x640 and 1920x1080 | pass, in every suite but the rollovers |
+| Test inventory | pass |
+| README | pass; its check of the screenshots against the last tag did not run, as the clone here had no tags |
 
 ## Packaging
 
@@ -78,11 +45,12 @@ Neither OEE nor KPI is in the demo dashboard's catalogue, so nothing was added t
 
 ## Inventory
 
-`docs/TESTING.md` lists 75 actions: 75 covered, 0 uncovered.
+`docs/TESTING.md` lists 75 actions: 75 covered, 0 uncovered. `gate/breaks.md` on the candidate shows the tests failing with the thing they check broken.
 
 ## Needs a person
 
-- The release itself: tag, notes and assets.
-- After an upgrade from v3.4.1 the gateway needs one restart. Setup asks for it; the release notes should too.
+- The release itself: approval, tag, notes and assets.
+- For the release notes: after an upgrade from v3.4.1 the gateway needs one restart. Setup asks for it.
+- For the release notes: an overwrite import puts Project Properties back to the zip's (see Packaging).
 - CI: the tests are not wired in. The zips are built by the shared script in a private repository, so a workflow here could not build them without a secret. The lint workflow stays as it was.
 - Tested on 8.3.10 only, not on an older 8.3.
