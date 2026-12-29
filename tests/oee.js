@@ -75,6 +75,9 @@ test('Overview: a note lands in its tag, and the pencil locks and unlocks it', a
 });
 
 test('Overview: the realtime interval changes what the cards count', async ({ page, go }) => {
+  // Three counts that cannot be mistaken for each other, whenever the gateway was set up.
+  const counter = await tag('OEE/Demo/Line 1/Plc/ProductionCounter');
+  for (const [folder, back] of [['HourOee', 0], ['ShiftOee', 90], ['DayOee', 180]]) await setTag(`OEE/Demo/Line 1/${folder}/StartCounter`, counter - back);
   await go('OEE', '/');
   const made = async () => num((await card(page, 'Line 1').innerText()).match(/Units Produced\s+([\d,]+)/)[1]);
   for (const [option, folder] of [['Shift', 'ShiftOee'], ['Day', 'DayOee'], ['Hour', 'HourOee']]) {

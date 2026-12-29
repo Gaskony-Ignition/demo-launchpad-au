@@ -2077,6 +2077,8 @@ def tagSetupPointOpc(self, event):
 	
 	for result in results:
 		tagPath = str(result['fullPath'])
+		if ']_types_/' in tagPath:
+			continue  # a type definition is not a simulator tag
 		# A browse gives the provider's own spelling, [launchpad]; the brackets in an item path name the device.
 		opcPath = 'ns=1;s=[%s]%s' % (launchpad.setup.DEVICE, tagPath.split(']', 1)[1])
 		

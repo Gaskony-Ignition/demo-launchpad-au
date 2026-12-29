@@ -102,11 +102,17 @@ test('Overview: an active power bar opens the history of its line', async ({ pag
 test('Overview: the trend changes its aggregation without opening, and opens on a click', async ({ page, go }) => {
   await go('KPI', '/');
   const trend = page.locator(cls('line-chart'));
-  const path = () => trend.locator('svg path').evaluateAll((e) => e.map((x) => x.getAttribute('d')).join('|'));
-  await becomes('a line drawn', path, (d) => /[CL]/.test(d));
-  const before = await path();
+  // How low the production line is drawn, on average: the least of each hour of a rising count lies below the most.
+  const level = () => trend.locator('svg path').evaluateAll((all) => {
+    const y = (d) => [...d.matchAll(/[MLC,]?(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
+    const lines = all.map((e) => y(e.getAttribute('d') || '')).filter((v) => v.length > 12 && Math.max(...v) - Math.min(...v) > 5);
+    return lines.length ? lines[0].reduce((a, b) => a + b, 0) / lines[0].length : null;
+  });
+  const most = await becomes('a line drawn', level, (v) => v !== null);
   await choose(page, trend.locator('.ia_dropdown'), 'Minimum');
-  await becomes('another line drawn', path, (d) => d !== before && /[CL]/.test(d));
+  await becomes('the least of each hour, drawn lower', level, (v) => v > most + 0.8);
+  await choose(page, trend.locator('.ia_dropdown'), 'Maximum');
+  await becomes('the most of each hour again', level, (v) => Math.abs(v - most) < 0.5);
   ok(await page.locator('.ia_popup').count() === 0, 'choosing an aggregation opened the popup as well');
   await trend.locator('text=Hourly Case Analysis').click();
   await box(page).getByText('Daily Production Expected').first().waitFor();
@@ -176,6 +182,10 @@ test('TagSetup: Export PDS downloads the simulator programme, and Point OPC to P
     await becomes('a wrong item path', () => tag(item), (v) => /nowhere/.test(v));
     await button(page, 'Point OPC to PDS').click();
     await becomes('the item path back', () => tag(item), right, 60000);
+    if (!t.EDGE) {
+      const { json } = await t.route('OEE', 'check');
+      ok(json.check.tagDefinitions.ok, `it changed OEE's definitions: ${JSON.stringify(json.check.tagDefinitions)}`);
+    }
     await becomes('the tag reading', async () => (await t.ask({ read: [`${t.TAGS}KPI/AirPressure`] }))[0].good, true);
   } finally {
     docker(['sh', '-c', `cat > ${at}`], kept);
