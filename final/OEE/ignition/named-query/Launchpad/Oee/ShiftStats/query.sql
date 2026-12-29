@@ -7,7 +7,7 @@ line_name
 ,avg(shift_oee_q) as oee_q
 ,avg(shift_oee_u) as oee_u
 ,avg(shift_oee) as oee
-,sum(target_production_count) as target_production_count
+,sum(target_production_count) * 1.0 as target_production_count
 ,sum(shift_production_count) as production_count
 ,sum(shift_reject_count) as reject_count
 ,sum(shift_down_seconds)  as downtime

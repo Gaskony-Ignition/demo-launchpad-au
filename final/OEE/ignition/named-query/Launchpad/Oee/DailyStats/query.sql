@@ -7,7 +7,7 @@ line_name
 ,avg(hour_oee_u) as oee_u
 ,avg(hour_oee) as oee
 ,avg(target_rate) as target_rate
-,sum(target_production_count) as target_production_count
+,sum(target_production_count) * 1.0 as target_production_count
 ,sum(hour_production_count) as production_count
 ,sum(hour_reject_count) as reject_count
 ,sum(hour_down_seconds)  as downtime

@@ -111,7 +111,6 @@ def doGet(request, session):
 
 
 def _diag():
-	DB = launchpad.oee.db()
 	out = {}
 	# what does the OEE engine currently hold for line 1?
 	base = "[Launchpad]OEE/Demo/Line 1"
@@ -132,8 +131,11 @@ def _diag():
 	# partition tables, which do not exist on a gateway with no database - and
 	# on Edge the historian is internal, so there is nothing equivalent to
 	# count here.
-	if launchpad.edition.hasDatabase():
-		out["hist"] = _histCoverage(DB)
+	# The historian writes to the KPI project's database, which a gateway with OEE alone does not have.
+	if launchpad.edition.hasDatabase() and launchpad.setup.databaseReady(launchpad.setup.HISTORY_DATABASE):
+		out["hist"] = _histCoverage(launchpad.setup.HISTORY_DATABASE)
+	elif launchpad.edition.hasDatabase():
+		out["hist"] = [["(no %s database here)" % launchpad.setup.HISTORY_DATABASE, "0"]]
 	else:
 		out["hist"] = [["(no database on this edition)", "0"]]
 	out["nowMs"] = str(system.date.toMillis(system.date.now()))

@@ -1,0 +1,211 @@
+// Setup: the buttons on both Settings pages, and every action of the two WebDev routes, on a gateway that is set up.
+//
+//   node tests/setup.js                 needs LP_CONTAINER, whose tag files, log and restart it uses
+const { execFileSync } = require('child_process');
+const t = require('./lib');
+const { test, ok, same, becomes, tag, setTag, sql, ask, route, button, EDGE } = t;
+
+const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+const DATA = '/usr/local/bin/ignition/data';
+const L1 = 'OEE/Demo/Line 1';
+const act = async (proj, action, extra) => { const r = await route(proj, action, extra); if (r.status !== 200 || !r.json.ok) throw new Error(`${proj} ${action}: ${r.status} ${r.text.slice(0, 600)}`); return r.json; };
+const one = async (db, text, args) => (await sql(db, text, args))[0][0];
+const said = (page) => page.evaluate(() => document.body.innerText);
+const HOUR = 'SELECT COUNT(*) FROM ex_launchpad_oee_hour';
+
+const ACTIONS = {
+  OEE: ['status', 'check', 'setup', 'initTables', 'setupShifts', 'seedHistory', 'initDemoTags', 'resetDemoTags', 'heal', 'diag', 'parity', 'stats', 'intervals'],
+  KPI: ['status', 'check', 'setup', 'initDashboard', 'backfill', 'repairBackfill'],
+};
+for (const proj of ['OEE', 'KPI']) {
+  test(`${proj} route: every action refuses a caller who has not signed in`, async () => {
+    for (const action of ACTIONS[proj]) {
+      const url = `${t.URL}/system/webdev/${t.project(proj)}/${proj === 'OEE' ? 'lp_init' : 'kpi_init'}?action=${action}`;
+      same((await fetch(url)).status, 401, `${action} with no credentials`);
+      // Once only: a few wrong passwords in a row lock the account.
+      if (action === 'status') same((await fetch(url, { headers: { Authorization: 'Basic ' + Buffer.from('admin:wrong').toString('base64') } })).status, 401, 'a wrong password');
+    }
+  }, { serial: true });
+  test(`${proj} route: check and setup find everything in place and change nothing`, async () => {
+    const { check } = await act(proj, 'check');
+    ok(check.ok, `check: ${JSON.stringify(check)}`);
+    const { setup } = await act(proj, 'setup');
+    same(setup.errors || [], [], 'errors from setup');
+    same(setup.tags, 'already present', 'the tags');
+  }, { serial: true });
+}
+
+test('OEE route: status, stats, intervals and diag read what the tags and tables hold', async () => {
+  const s = await act('OEE', 'status');
+  same(s.lines, [1, 2, 3, 4, 5, 6, 7].map((n) => `Line ${n}`), 'the lines');
+  ok(Object.values(s.tags).every((v) => /\(Good\)$/.test(v)), `every tag good: ${JSON.stringify(s.tags)}`);
+  const { stats } = await act('OEE', 'stats');
+  same(stats.perLine.length, 7, 'lines in stats');
+  if (!EDGE) {
+    const end = new Date(); end.setMinutes(0, 0, 0);
+    same(stats.hourlyRows, await one('OEE', `${HOUR} WHERE hour_timestamp >= ? AND hour_timestamp <= ?`, [+end - 86400000, +end]), 'hourly rows');
+  }
+  ok(stats.shiftRows > 7 && stats.dailyRows >= 7, `shift and day rows: ${JSON.stringify(stats)}`);
+  await becomes('intervals agrees with the tag', async () => Math.abs((await act('OEE', 'intervals')).intervals['Line 1'].DayOee.O - await tag(`${L1}/DayOee/O`)) < 0.01, true);
+  const { diag } = await act('OEE', 'diag');
+  ok(diag.hourlyStatsRows >= 22, `hourly rows of line 1: ${JSON.stringify(diag.hourlyStatsRows || diag.hourlyStatsError)}`);
+  if (EDGE) same(diag.hist, [['(no database on this edition)', '0']], 'history on Edge');
+  else ok(diag.hist.length === 3 && diag.hist.every((r) => Number(r[1]) > 100), `history of three KPI tags: ${JSON.stringify(diag.hist)}`);
+}, { serial: true });
+
+test('OEE route: parity finds the file store and the database in agreement', async () => {
+  const { parity } = await act('OEE', 'parity');
+  if (EDGE) return same(parity.comparable, false, 'nothing to compare with on Edge');
+  same(parity.results.filter((r) => !r.match), [], 'differences');
+  same(parity.results.length, 7, 'reads compared');
+}, { serial: true });
+
+test('OEE route: setupShifts puts a changed roster back, and only what changed', async () => {
+  await setTag(`${L1}/Schedule/1/StartTime`, 2300);
+  await becomes('the changed time', () => tag(`${L1}/Schedule/1/StartTime`), 2300);
+  same((await act('OEE', 'setupShifts')).result.tagsWritten, 1, 'tags written');
+  same(await tag(`${L1}/Schedule/1/StartTime`), 2200, 'the start of shift 1');
+}, { serial: true });
+
+test('OEE route: resetDemoTags zeroes the run times, and initDemoTags fills in the day so far', async () => {
+  await setTag('OEE/Demo/Line 2/Config/TargetRate', 99);
+  await act('OEE', 'resetDemoTags');
+  ok(await tag('OEE/Demo/Line 2/DayOee/RunSeconds') < 60, 'run seconds go back to zero');
+  same(await tag('OEE/Demo/Line 2/Config/TargetRate'), 15, 'the target rate');
+  await act('OEE', 'initDemoTags');
+  const now = new Date((await ask({ read: ['[System]Gateway/CurrentDateTime'] }))[0].value);
+  const day = (now.getHours() * 60 + now.getMinutes()) * 60;
+  const run = await tag('OEE/Demo/Line 2/DayOee/RunSeconds');
+  ok(run > day * 0.9 - 60 && run < day + 120, `run seconds ${run} of a day ${day} s old`);
+}, { serial: true });
+
+test('OEE route: heal restarts an interval whose anchor is wrong, and leaves a healthy one', async () => {
+  await act('OEE', 'initDemoTags');
+  await act('OEE', 'heal');
+  same((await act('OEE', 'heal')).heal.healed, 0, 'healed on a healthy gateway');
+  const at = `${L1}/DayOee/StartCounter`;
+  await setTag(at, 9999999);
+  await becomes('the wrong anchor', () => tag(at), 9999999);
+  const { heal } = await act('OEE', 'heal');
+  ok(heal.healed === 1 && /Line 1 DayOee: anchor/.test(heal.detail[0]), `what it healed: ${JSON.stringify(heal)}`);
+  ok(Math.abs(await tag(at) - await tag(`${L1}/Plc/ProductionCounter`)) < 30, 'the anchor is back at the counter');
+  await act('OEE', 'initDemoTags');
+}, { serial: true });
+
+test('OEE route: initTables leaves existing tables alone; seedHistory replaces the history', async () => {
+  const before = EDGE ? 0 : await one('OEE', HOUR);
+  same((await act('OEE', 'initTables')).skipped, 'OEE tables already present', 'initTables');
+  if (!EDGE) {
+    same(await one('OEE', HOUR), before, 'hour rows after initTables');
+    await ask({ update: "INSERT INTO ex_launchpad_oee_hour (line_name, tag_folder, hour_timestamp) VALUES ('Old line', 'x', 1)", db: 'OEE' });
+  }
+  const { result } = await act('OEE', 'seedHistory');
+  ok(result.hourRows > 4500 && result.shiftRows > 550, `rows seeded: ${JSON.stringify(result)}`);
+  if (EDGE) {
+    const d = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    ok(t.stored(`launchpad-oee/hour/${d}.json`).length >= 7 * 23, 'yesterday has a row for each line and hour');
+  } else {
+    same(await one('OEE', `${HOUR} WHERE line_name = 'Old line'`), 0, 'rows from before');
+    ok(await one('OEE', HOUR) >= result.hourRows, 'the rows are in the table');
+  }
+}, { serial: true });
+
+test('KPI route: status and initDashboard find the dashboards already there', async () => {
+  same((await act('KPI', 'status')).tables.length, 6, 'tables');
+  const d = await act('KPI', 'initDashboard');
+  ok(d.skipped && d.dashboards === 2 && d.widgets === 41, `the dashboards: ${JSON.stringify(d)}`);
+}, { serial: true });
+
+// Samples older than an hour: the live recording cannot be confused with the seed there.
+const seeded = async (back = 40) => (EDGE ? ask({ historyRows: `${t.TAGS}KPI/AirPressure`, hours: back }) : (async () => {
+  const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/airpressure' AND retired IS NULL");
+  let n = 0;
+  for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) n += await one('KPI', `SELECT COUNT(*) FROM ${p} WHERE tagid = ? AND t_stamp BETWEEN ? AND ?`, [id, Date.now() - back * 3600e3, Date.now() - 3600e3]);
+  return n;
+})());
+test('KPI route: backfill leaves seeded history alone, and with force writes it again', async () => {
+  same((await act('KPI', 'backfill')).rows, 0, 'rows written over an existing seed');
+  if (!EDGE) for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p} WHERE t_stamp < ?`, args: [Date.now() - 3600e3], db: 'KPI' });
+  const r = await act('KPI', 'backfill', '&force=1');
+  ok(r.tagsSeeded >= 60 && r.rows >= r.tagsSeeded * 190, `what was seeded: ${JSON.stringify(r).slice(0, 300)}`);
+  const n = await seeded();
+  ok(n >= 150, `${n} samples of the air pressure older than an hour`);
+}, { serial: true });
+
+const misfile = async () => {  // put one integer tag's samples in the wrong column, as an old seed did
+  const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/dailyproduction' AND retired IS NULL");
+  const [[p]] = await sql('KPI', 'SELECT pname FROM sqlth_partitions ORDER BY start_time DESC LIMIT 1');
+  const bad = () => one('KPI', `SELECT COUNT(*) FROM ${p} WHERE tagid = ? AND floatvalue IS NOT NULL`, [id]);
+  await ask({ update: `UPDATE ${p} SET floatvalue = intvalue, intvalue = NULL WHERE tagid = ? AND intvalue IS NOT NULL`, args: [id], db: 'KPI' });
+  const n = await bad();
+  ok(n > 10, `${n} samples misfiled`);
+  return { bad, n };
+};
+test('KPI route: repairBackfill moves misfiled samples to their column', async () => {
+  if (EDGE) return same((await act('KPI', 'repairBackfill')).result.note, 'not applicable on this edition', 'on Edge');
+  const { bad, n } = await misfile();
+  ok((await act('KPI', 'repairBackfill')).result.rowsRepaired >= n, 'rows repaired');
+  same(await bad(), 0, 'samples still misfiled');
+}, { serial: true });
+
+test('KPI Settings: Repair columns and Re-seed history do what their routes do', async ({ page, go }) => {
+  await go('KPI', '/settings');
+  const m = EDGE ? null : await misfile();
+  await button(page, 'Repair columns').click();
+  await page.getByText(/^repaired: /).waitFor();
+  if (m) same(await m.bad(), 0, 'samples still misfiled');
+  if (!EDGE) for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p} WHERE t_stamp < ?`, args: [Date.now() - 3600e3], db: 'KPI' });
+  await button(page, 'Re-seed history').click();
+  await page.getByText(/^re-seeded \d+ rows across 6\d tags/).waitFor();
+  const n = await seeded();
+  ok(n >= 150, `${n} samples of the air pressure older than an hour`);
+}, { serial: true });
+
+test('OEE Settings: Check names what is missing, and Set up this gateway puts it back', async ({ page, go }) => {
+  for (let n = 1; n <= 7; n++) for (const s of [1, 2, 3]) await setTag(`OEE/Demo/Line ${n}/Schedule/${s}/ShiftEnabled`, false);
+  await go('OEE', '/settings');
+  await button(page, 'Check').click();
+  await page.getByText(/not ready: shifts/).waitFor();
+  await button(page, 'Set up this gateway').click();
+  await page.getByText(/SETUP COMPLETE/).waitFor();
+  same(await tag(`${L1}/Schedule/2/ShiftEnabled`), true, 'shift 2 of line 1');
+  await button(page, 'Check').click();
+  await page.getByText(/everything is in place/).waitFor();
+}, { serial: true });
+
+test('a config scan disturbs nothing: no tag restarts and no script fails', async () => {
+  await ask({ scan: 'config' });
+  const from = new Date().toISOString();
+  const a = await tag(`${L1}/Plc/ProductionCounter`);
+  await becomes('the line counting on', () => tag(`${L1}/Plc/ProductionCounter`), (v) => v > a + 2, 40000);
+  const log = execFileSync('sh', ['-c', `docker logs --since ${from} ${t.CONTAINER} 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  same(log.split('\n').filter((l) => /Error processing tag value|Shutting down tag/.test(l)).slice(0, 3), [], 'log lines');
+}, { serial: true });
+
+for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/udts.json', /not ready: tagDefinitions/], ['KPI', 'tag-definition/launchpad/KPI/tags.json', /not ready: tagDefinitions/]]) {
+  test(`${proj} Settings: Update tags puts back a definition that is not this build's`, async ({ page, go }) => {
+    const at = `${DATA}/config/resources/core/ignition/${EDGE ? file.replace('/launchpad/', '/edge/') : file}`;
+    const read = () => docker('exec', t.CONTAINER, 'cat', at);
+    const good = JSON.stringify(JSON.parse(read()));
+    docker('exec', t.CONTAINER, 'sed', '-i', '0,/"tagType": *"\\(AtomicTag\\|UdtType\\)"/s//&, "documentation": "an older build"/', at);
+    ok(JSON.stringify(JSON.parse(read())) !== good, 'the file is changed');
+    await go(proj, '/settings');
+    await button(page, 'Check').click();
+    await page.getByText(ready).waitFor();
+    await button(page, 'Update tags').click();
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor({ timeout: 120000 });
+    ok(!read().includes('an older build'), 'the shipped definition is back');
+    ok(!/FAILED/.test(await said(page)), 'no step failed');
+  }, { serial: true });
+}
+
+test('after that restart the gateway is ready and counts each unit once', async () => {
+  docker('restart', t.CONTAINER);
+  await t.until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
+  await becomes('everything in place', async () => { const r = await route('OEE', 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);
+  await act('OEE', 'initDemoTags');
+  // Two subscriptions would count production twice, and Performance above 1 is what shows it.
+  await becomes('the performance of the hour', () => tag(`${L1}/HourOee/P`), (v) => v > 0.5 && v <= 1.05, 60000);
+}, { serial: true });
+
+t.run();

@@ -7,7 +7,7 @@ line_name
 ,hour_oee_u as oee_u
 ,hour_oee as oee
 ,target_rate
-,target_production_count
+,target_production_count * 1.0 as target_production_count
 ,hour_production_count as production_count
 ,hour_reject_count as reject_count
 ,hour_seconds_elapsed as seconds_elapsed
