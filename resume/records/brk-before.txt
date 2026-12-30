@@ -1,0 +1,2 @@
+FAIL  before: every line has a row for the hour in progress, and a wrong anchor and old rows are planted
+      an hour row for each line: still [], want ["Line 1","Line 2","Line 3","Line 4","Line 5","Line 6","Line 7"]

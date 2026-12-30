@@ -1,0 +1,14 @@
+ok    the older release is installed, set up and used (39.8 s)
+ok    the zips install, and every file they hold is on the gateway (4.4 s)
+FAIL  Setup completes, and a page opened before it comes right on its own
+      Setup asks for a gateway restart: got false, want true
+      /tmp/lp-work/bz-up/shots/Setup-completes-and-a-page-opened-before-it-comes-right-on-its-own.png
+FAIL  Setup left no error in the log and no resource unsigned
+      26861 log lines: got ["jvm 1    | 2026/12/29 10:36:53 | I [t.m.provider                  ] [10:36:53.877]: Shutting down tag provider 'launchpad' provider=launchpad","jvm 1    | 2026/12/29 10:36:54 | E [t.e.core                      ] [10:36:53.993]: Error processing tag value change. ","jvm 1    | 2026/12/29 10:36:54 | E [t.e.core                      ] [10:36:53.998]: Error processing tag value change. "], want []
+      /tmp/lp-work/bz-up/shots/Setup-left-no-error-in-the-log-and-no-resource-unsigned.png
+FAIL  the upgrade kept the notes, rates and dashboards, and brought the stock project properties
+      KPI global-props: got "bd434a52a790aa5f4e6c44da08f29ceb", want "09d72c9db67fa5bcc763dab27816d0c8"
+      /tmp/lp-work/bz-up/shots/the-upgrade-kept-the-notes-rates-and-dashboards-and-brought-the-stock-project-pr.png
+install.js: 2 of 5 passed
+logs: /tmp/lp-work/bz-up
+FAILED

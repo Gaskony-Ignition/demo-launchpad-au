@@ -1,0 +1,1 @@
+cd /path/to/demo-launchpad-au && git add -A && cd $WORKSPACE/launchpad && ./package.sh --skip-readme-check --skip-a11y-check --skip-lint-check --skip-layout-check 2>&1 | grep -E "^package: dist|FAIL|error|refus|cannot|rely" 

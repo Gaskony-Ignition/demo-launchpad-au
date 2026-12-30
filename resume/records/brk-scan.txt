@@ -1,0 +1,4 @@
+FAIL  OEE: a config scan disturbs nothing: no tag restarts and no script fails
+      log lines: got ["jvm 1    | 2026/12/29 10:25:33 | I [t.m.provider                  ] [10:25:33.072]: Shutting down tag provider 'launchpad' provider=launchpad"], want []
+      /tmp/lp-work-shots/OEE-a-config-scan-disturbs-nothing-no-tag-restarts-and-no-script-fails.png
+setup.js: 0 of 1 passed

@@ -1,0 +1,2 @@
+FAIL  Settings: the shift schedule popup writes the roster tags of the chosen line
+      shift 3 off: still true, want false

@@ -1,0 +1,4 @@
+cd /path/to/demo-launchpad-au; bash /tmp/lp-work/build.sh; C=launchpad-install-test; D=/usr/local/bin/ignition/data/projects/Edge; rm -rf /tmp/lp-work/up; mkdir /tmp/lp-work/up; unzip -q dist/$1_Edge.zip -d /tmp/lp-work/up; cp -r tests/probe/com.inductiveautomation.webdev /tmp/lp-work/up/; docker exec -u root $C sh -c "rm -rf $D/*"
+tar -C /tmp/lp-work/up -cf - . | docker exec -i -u root $C tar --warning=no-timestamp -C $D -xf -; docker exec -u root $C chown -R ignition:ignition $D
+node -e "
+const t=require('./tests/lib');(async()=>{const b=await t.chromium.launch();const p=await (await b.newContext({userAgent:t.UA})).newPage();await t.login(p,t.URL,...process.env.LP_LOGIN.split(':'));for(let i=0;i<3;i++){await t.scanProjects(p,t.URL);await new Promise(r=>setTimeout(r,5000))}await b.close();process.exit()})()"

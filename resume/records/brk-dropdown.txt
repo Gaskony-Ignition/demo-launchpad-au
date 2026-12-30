@@ -1,0 +1,3 @@
+FAIL  1366x640 KPI dashboard editor, its details and a widget's settings
+      a clean editor: still ["squashed: ia.input.dropdown \"Maximum\" 20 wide"]
+screens.js: 0 of 1 passed

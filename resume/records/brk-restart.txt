@@ -1,0 +1,2 @@
+ok    OEE: after that restart the gateway is ready and counts each unit once (6.0 s)
+zz-norestart.js: 1 of 1 passed

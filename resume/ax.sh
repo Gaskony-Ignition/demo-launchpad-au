@@ -1,0 +1,3 @@
+cd /path/to/demo-launchpad-au; T=$TOOLKIT; export NODE_PATH=/tmp/lp-work/axe/node_modules:/opt/node-tools/node_modules IGNITION_TOOLKIT=$T GATEWAY=http://localhost:8091
+python3 -c "import json;json.dump(json.load(open('a11y.json'))['exceptions'],open('/tmp/lp-work/exc.json','w'))"
+for th in ${1:-light light-warm light-cool dark dark-warm dark-cool}; do for p in OEE KPI; do node $T/plugins/ignition/skills/verify-view/tool/a11y-check.js $p --page-config final/$p/com.inductiveautomation.perspective/page-config/config.json --gateway module-testing --theme $th --exceptions /tmp/lp-work/exc.json --json /tmp/lp-work/ax-$th-$p.json 2>&1 | tail -1 | sed "s/^/$th $p: /"; done; done

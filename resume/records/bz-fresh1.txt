@@ -1,0 +1,13 @@
+FAIL  the zips install, and every file they hold is on the gateway
+      OEE: files missing or different: got ["./com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Overview/notes.txt"], want []
+      /tmp/lp-work/bz-fresh1/shots/the-zips-install-and-every-file-they-hold-is-on-the-gateway.png
+ok    Setup stops at a connection of the same name that is not SQLite, and creates nothing (4.5 s)
+FAIL  Setup completes, and a page opened before it comes right on its own
+      KPI/ with values, in the session opened before Setup: still {"nulls":0,"undrawn":false,"flat":true,"overlays":1,"line":true}
+      /tmp/lp-work/bz-fresh1/shots/Setup-completes-and-a-page-opened-before-it-comes-right-on-its-own.png
+FAIL  Setup left no error in the log and no resource unsigned
+      21941 log lines: got ["jvm 1    | 2026/12/29 10:32:36 | I [t.m.provider                  ] [10:32:36.894]: Shutting down tag provider 'launchpad' provider=launchpad","jvm 1    | 2026/12/29 10:32:37 | E [t.e.core                      ] [10:32:37.012]: Error processing tag value change. ","jvm 1    | 2026/12/29 10:32:37 | E [t.e.core                      ] [10:32:37.012]: [81973556-df25-312f-903b-04fa473be5dd.34bfb0c3-8eba-33d7-8a3c-321aea4c282b.55b4ab2b-8a7a-3339-943a-0f547c432ae3] Unexpected error during tag startup. Tag will not function correctly. Path: [launchpad]OEE/Demo/Line 2/ShiftOee/RunSeconds "], want []
+      /tmp/lp-work/bz-fresh1/shots/Setup-left-no-error-in-the-log-and-no-resource-unsigned.png
+install.js: 1 of 4 passed
+logs: /tmp/lp-work/bz-fresh1
+FAILED

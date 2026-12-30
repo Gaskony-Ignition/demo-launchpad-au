@@ -1,0 +1,4 @@
+FAIL  1366x640 KPI history popups and historical bar chart
+      a clean popup: still ["a 12-hour time","a US unit or date"]
+      /tmp/lp-work-shots/1366x640-KPI-history-popups-and-historical-bar-chart.png
+screens.js: 0 of 1 passed

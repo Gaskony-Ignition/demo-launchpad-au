@@ -1,0 +1,11 @@
+ok    the zips install, and every file they hold is on the gateway (8.3 s)
+FAIL  Setup stops at a connection of the same name that is not SQLite, and creates nothing
+      OEE: [ok] checking the installed resources are signed - already signed
+      /tmp/lp-work/bz-fresh2/shots/Setup-stops-at-a-connection-of-the-same-name-that-is-not-SQLite-and-creates-noth.png
+FAIL  Setup completes, and a page opened before it comes right on its own
+      OEE/line-view shows nothing yet
+      /tmp/lp-work/bz-fresh2/shots/Setup-completes-and-a-page-opened-before-it-comes-right-on-its-own.png
+ok    Setup left no error in the log and no resource unsigned (3.9 s)
+install.js: 2 of 4 passed
+logs: /tmp/lp-work/bz-fresh2
+FAILED

@@ -1,0 +1,2 @@
+FAIL  before: every line has a row for the hour and the shift in progress, and a wrong anchor and old rows are planted
+      lines with a row for the shift in progress, from its start: got [], want ["Line 1","Line 2","Line 3","Line 4","Line 5","Line 6","Line 7"]

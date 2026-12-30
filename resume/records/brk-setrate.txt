@@ -1,0 +1,3 @@
+FAIL  Settings: rates can be added, changed, set on a line and deleted
+      the line running at the rate: still [15,"Default"], want [20,"Fast"]
+      /tmp/lp-work-shots/Settings-rates-can-be-added-changed-set-on-a-line-and-deleted.png

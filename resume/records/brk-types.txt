@@ -1,0 +1,4 @@
+FAIL  TagSetup: Export PDS downloads the simulator programme, and Point OPC to PDS repairs an item path
+      it changed OEE's definitions: {"count":1,"files":["tag-type-definition/launchpad/OEE/udts.json"],"state":"1 tag file(s) are older than this build - the simulator is running the definitions it was installed with. Reinstall them with the Update tags action, then restart the gateway (a reinstall 
+      /tmp/lp-work-shots/TagSetup-Export-PDS-downloads-the-simulator-programme-and-Point-OPC-to-PDS-repai.png
+kpi.js: 0 of 1 passed

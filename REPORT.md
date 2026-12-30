@@ -1,37 +1,67 @@
-REVIEWFIX: IN PROGRESS
+REVIEWFIX: PAUSED 74bdedab6faf90f400632cf88a9dd009aec5bdea
 
-# Fixing the review of 3.5.0
+# Resume here
 
-30/12/2026, 03:29 UTC. The work is on `cloud/finish` at `3730a13475ddf4cd17e3c1f9fa12b5b37d394b21`, marked work in progress. **The full matrix has not run on it**, and `cloud/rc-3.5.0` is still the candidate that failed review.
+30/12/2026, 03:55 UTC. This section is for a session that has seen none of the work.
 
-"Fixed" below means changed and seen working on a gateway. The suites named are the ones that have passed since; none of it is gated yet.
+- **The work:** branch `cloud/finish`, commit `74bdedab6faf90f400632cf88a9dd009aec5bdea`. Its commits since the review are marked `wip`.
+- **Not run on it:** the full matrix, the round across midnight, the release build and its gates, and anything on new zips. No new candidate exists. `cloud/rc-3.5.0` (0723db3) is still the one that failed review; its text is `REVIEW.md` on `cloud/rc-3.5.0-review`.
+- **What has passed:** on a standard gateway at this code, `setup` 22 of 22, `oee` 22 of 22, `kpi` 24 of 24, `screens` 37 of 37. A little earlier, on Edge: the KPI upgrade (`install` 5 of 5) with `kpi` 24 of 24, and the OEE upgrade with `setup` 14 of 14 and `screens` 19 of 19. The accessibility check gives 0 findings on all 9 pages in all six themes. Lint: 0 new.
+
+## The review, point by point
+
+Numbers are the review's: B for blocking, then 1 to 17. A test in brackets is the one that covers the fix.
 
 | Point | State |
 | ----- | ----- |
-| 1 Setup overwrites the shifts | Fixed. Setup writes the roster only on a line that has never had one: all three shifts off, at the times the tag definition starts with, and the line never started. A user who switches every shift off keeps the times Setup gave and a started line, so it is told apart. Tests added to setup and both upgrades; passed on standard (setup) and on the Edge upgrade. The standard upgrade has still to run |
-| 2 Production Summary cut off | Fixed. The screen test now compares left and right, tables and charts, and found more: the dashboard charts, the alarm table and Trending, also fixed. 37 of 37 on standard |
-| 3 Contrast in the light themes | Fixed but for the last run: 0 findings on OEE in all six themes. KPI had 19, 19 and 1 left in the light themes, on Alarming and Trending; those are changed and not checked again |
-| 4 (product 1) chosen page and mode | Fixed, tested by the colour painted |
-| 5 (product 2, 3) rate names | Fixed: blank, used and zero are refused with a message, on both editions |
-| 6 (product 4) unit label | Fixed |
-| 7 (product 5) Historical axis | Fixed |
-| 8 (product 6) Dashboard 2 labels | Fixed |
-| 9 (product 7) Q label | Fixed: a letter shows only where it fits |
-| 10 (product 8) HTTP 500 on Edge | Fixed. Cause: the view was saved with the tag browser at a history provider Edge does not have, and asked for it before the binding gave the right one. TagSetup's tag tree had the same kind of fault. Every test now fails on an error 500 |
-| 11 (product 9) restart request | Fixed: Setup and Check, in both projects, ask until the restart is done |
-| 12 (test 10, 11) around midnight | Tests corrected; the round across 23:00 to 01:00 has still to run |
-| 13 (test 12) the lost unit | A product fault, reproduced 7 times in 987. The gateway showed the form first and sent its defaults about 100 ms later, over what was typed. The form is now filled before it is shown. The same kind of field in three other forms is disabled until its value is there |
-| 14 (test 13, 14, 15) | Fixed: the upgrade test checks shifts, rates, dashboards and history on both editions; an hourly rate is set; the alarm dates must be of the last two days |
-| 15 (documents 16) | Fixed: 82 actions listed, each with a test |
-| 16 (documents 17) `GATE.md` | Left: it is written again with the new candidate |
+| B1 Setup overwrites the shifts | Fixed (`setup.js` pressed again; both upgrades in `install.js`). Setup writes the roster only on a line that never had one: all three shifts off, at the times the tag definition starts with, on a line never started. A user who switches every shift off still has the times Setup gave, and a started line. The `setupShifts` route is the deliberate reset. **Standard upgrade not run yet** |
+| B2 Production Summary cut off | Fixed (`screens.js`, now also left and right, in tables, headings and charts). It found more, fixed too: the shift table, dashboard charts, alarm table, Trending |
+| B3 contrast in light themes | Fixed (`a11y.json` lists all six themes, which the release build checks) |
+| 1 chosen page and mode | Fixed (`oee.js`, `kpi.js` headers and modes, by the colour painted) |
+| 2, 3 blank and used rate names | Fixed, refused with a message (`oee.js` rates can be added) |
+| 4 unit label | Fixed (same test) |
+| 5 Historical axis | Fixed (`oee.js` realtime intervals) |
+| 6 Dashboard 2 labels | Fixed (`screens.js`) |
+| 7 Q label | Fixed (`screens.js`): a letter shows only where it fits |
+| 8 HTTP 500 on Edge | Fixed (every test fails on an error 500). Cause: Trending was saved with its tag browser at a history provider Edge does not have, and asked for it before the binding gave the right one |
+| 9 restart request | Fixed (`setup.js` ask for that restart; `install.js` upgrades) |
+| 10, 11 around midnight | Tests corrected. **Not yet run between 23:00 and 01:00** |
+| 12 the lost unit | Fixed (`oee.js` as soon as the rate form opens). A product fault, reproduced 7 times in 987: the form was shown about 100 ms before its defaults, which then landed on what was typed. It is filled first now. The long loop (`resume/unit7.js`) has not been run again on the fix |
+| 13, 14, 15 | Fixed (`install.js`; `oee.js` rates; `kpi.js` alarm) |
+| 16 missing actions | Fixed: `docs/TESTING.md` lists 82, each with a test |
+| 17 `GATE.md` | Not started: it is written with the new candidate |
 
-Found on the way and fixed: deleting a rate just after another could delete the wrong one; a KPI sparkline drew a zero at its start for some minutes of every quarter of an hour; the two lines of a KPI trend had one colour.
+Also fixed on the way: deleting a rate straight after another could delete the wrong one; a KPI sparkline began with a zero nobody read, for some minutes of each quarter hour; both lines of a KPI trend had one colour.
 
-Still to run or do: the accessibility check of KPI in the light themes; the break records for these fixes; the README pictures; the release build with its gates; all six suites on fresh gateways, one round across midnight; the four suites on the new zips; the new candidate.
+## What is left, in order
 
-What follows describes the candidate as it was reviewed, and is not a pass.
+1. Run the standard upgrade and `dashboard` on standard, which this code has not been through.
+2. Run `unit7.js` for about 8 minutes on the fix: none lost is the answer wanted.
+3. Break demos still missing: the upgrade with the old roster behaviour; the restart request; Trending's saved path (Edge); the light ink (accessibility check); the self-heal guard in `rollover.js`. Those done are in `resume/records/`, and all fail as they should.
+4. Take the README pictures again: headers, buttons and charts look different.
+5. All six suites on fresh gateways at one commit, and one round with the container's time zone set so its clock runs from 23:00 to 01:00. `tests/run.sh` sets a zone only for `rollover`; it needs a way to take one.
+6. The release build with its gates, then standard, upgrade, edge and edge-upgrade on the four new zips.
+7. The candidate: `cloud/rc-3.5.0` goes forward from its present commit, never by force. Merge `cloud/finish` into it, replace `gate/`, and do not repeat "nothing cut off" beyond what the test checks. Then `REVIEWFIX: DONE <sha>` here.
 
-# Release candidate 3.5.0
+## How gateways and suites run here
+
+- Start Docker with `dockerd > /tmp/dockerd.log 2>&1 &`. The image is `inductiveautomation/ignition:8.3.10`, port 8091, one gateway at a time.
+- `tests/run.sh standard dist install oee` runs suites on a fresh gateway; `KEEP=1` leaves it up, and `node tests/oee.js --only "text"` runs part of one against it. For Edge: `tests/run.sh edge dist`, with `LP_ONLY=OEE` or `KPI` for one project, then `LP_EDITION=edge LP_ONE=OEE` for single tests.
+- The upgrade suites need the published v3.4.1 zips in `$LP_RELEASES/v3.4.1`.
+- The build needs the author's workspace: the repo has to sit inside it as a real folder or a bind mount. Through a symbolic link the lint gate sees nothing.
+- `resume/README.md` lists the helper scripts.
+
+## Traps
+
+- `package.sh` packs tracked files only, and `check_connections.py` stops a build quietly in a script that hides output. If a change does not show on the gateway, look at the build first.
+- Do not change the tag definitions in `live-config`: every upgraded gateway would then report itself out of date.
+- Read whole through its line, a tag's date is a number, not a date. Read the tag itself.
+- A stopped test or break demo leaves its rates, shifts and dashboards behind, and the next run fails on them. Clear them, or use a fresh gateway.
+- Tests that change a shared list have to be `serial`.
+- A chart's container has `contain: size`; without it Line View grows without end at 1920x1080.
+- Any new commit voids the suites' passes: the release build wants all six at the commit it builds.
+
+# The candidate as it was reviewed, which is not a pass
 
 The independent review found the candidate at 0723db3 not ready (`REVIEW.md` on `cloud/rc-3.5.0-review`). Every point is being fixed on `cloud/finish`; what follows describes the candidate as reviewed, and is not a pass.
 

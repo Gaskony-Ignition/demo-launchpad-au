@@ -1,0 +1,4 @@
+FAIL  the pages can read the live hours beside the seeded ones
+      {"action":"stats","error":"Traceback (most recent call last):\n  File \"<<Edge/lp_init:doGet>>\", line 53, in doGet\n  File \"<module:launchpad.store>\", line 687, in hourlyStats\n  File \"<module:launchpad.store>\", line 563, in _dataset\nTypeError: Unable to convert row 168, column 7 to type class java.lang.Integer\n","ok":false}
+      /tmp/lp-work-shots/the-pages-can-read-the-live-hours-beside-the-seeded-ones.png
+rollover.js: 0 of 1 passed

@@ -1,0 +1,24 @@
+ok    the zips install, and every file they hold is on the gateway (8.4 s)
+ok    Setup stops at a connection of the same name that is not SQLite, and creates nothing (5.9 s)
+ok    Setup completes, and a page opened before it comes right on its own (107.4 s)
+ok    Setup left no error in the log and no resource unsigned (3.0 s)
+install.js: 4 of 4 passed
+ok    before: every line has a row for the hour in progress, and a wrong anchor and old rows are planted (0.1 s)
+FAIL  every five minutes: the self-heal puts a wrong anchor right
+      the anchor back at the counter: still false, want true
+      /tmp/lp-work/bz-roll/shots/every-five-minutes-the-self-heal-puts-a-wrong-anchor-right.png
+FAIL  a shift change closes the row of the old shift and opens one for the new, on every line
+      rows of shift 1 not closed at the change: got [{"line_name":"Line 1","shift":"1","shift_end":null,"shift_production_count":0},{"line_name":"Line 2","shift":"1","shift_end":null,"shift_production_count":0},{"line_name":"Line 3","shift":"1","shift_end":null,"shift_production_count":0},{"line_name":"Line 4","shift":"1","shift_end":null,"shift_production_count":0},{"line_name":"Line 5","shift":"1","shift_end":null,"shift_production_count":0},{"line_name":"Line 6","shift":"1","shift_end":null,"shift_production_count":0},{"line_name":"Line 7","shift":"1","shift_end":null,"shift_production_count":0}], want []
+      /tmp/lp-work/bz-roll/shots/a-shift-change-closes-the-row-of-the-old-shift-and-opens-one-for-the-new-on-ever.png
+FAIL  midnight closes the last hour with its production, opens the first, and starts the day again
+      an hour row for each line after midnight: still [], want ["Line 1","Line 2","Line 3","Line 4","Line 5","Line 6","Line 7"]
+      /tmp/lp-work/bz-roll/shots/midnight-closes-the-last-hour-with-its-production-opens-the-first-and-starts-the.png
+FAIL  midnight purges rows older than 335 days and keeps the rest
+      old rows left in hour: still ["334 days","336 days"], want ["334 days"]
+      /tmp/lp-work/bz-roll/shots/midnight-purges-rows-older-than-335-days-and-keeps-the-rest.png
+FAIL  no script failed on the way
+      log lines: got ["jvm 1    | 2026/12/29 11:30:00 | E [t.e.dispatcher                ] [00:00:00.081]: ([launchpad]OEE/Demo/Line 4/HourOee/CurrentInterval, valueChanged) Error executing tag event script: Traceback (most recent call last):","jvm 1    | 2026/12/29 11:30:00 | com.inductiveautomation.ignition.common.script.JythonExecException: Traceback (most recent call last):","jvm 1    | 2026/12/29 11:30:00 | E [t.e.dispatcher                ] [00:00:00.085]: ([launchpad]OEE/Demo/Line 6/HourOee/CurrentInterval, valueChanged) Error executing tag event script: Traceback (most recent call last):","jvm 1    | 2026/12/29 11:30:00 | com.inductiveautomation.ignition.common.script.JythonExecException: Traceback (most recent call last):","jvm 1    | 2026/12/29 11:30:00 | E [t.e.dispatcher                ] [00:00:00.094]: ([launchpad]OEE/Demo/Line 3/HourOee/CurrentInterval, valueChanged) Error executing tag event script: Traceback (most recent call last):"], want []
+      /tmp/lp-work/bz-roll/shots/no-script-failed-on-the-way.png
+rollover.js: 1 of 6 passed
+logs: /tmp/lp-work/bz-roll
+FAILED
