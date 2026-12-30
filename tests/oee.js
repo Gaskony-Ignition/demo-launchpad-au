@@ -249,6 +249,7 @@ test('Settings: the shift schedule popup writes the roster tags of the chosen li
 const rates = async () => (t.EDGE ? t.stored('launchpad-oee/rate.json').map((r) => [r.rate_name, r.uom, r.target_rate, r.interval])
   : sql('OEE', 'SELECT rate_name, uom, target_rate, interval FROM ex_launchpad_oee_rate ORDER BY rate_name'));
 
+// The rates are one list for the whole project, so the two tests that change it run one after the other.
 test('Settings: rates can be added, changed, set on a line and deleted', async ({ page, go }) => {
   await go('OEE', '/settings');
   await choose(page, drops(page).nth(1), 'Line 6');
@@ -327,7 +328,7 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await button(box(page), 'Yes.  Delete.').click();
   await becomes('the rate gone and the others kept', async () => (await rates()).map((r) => r[0]), ['default']);
   await t.ask({ write: { [`${t.TAGS}OEE/Demo/Line 6/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 6/Config/RateName`]: 'Default' } });
-});
+}, { serial: true });
 
 test('Settings: what is typed as soon as the rate form opens is what is stored', async ({ page, go }) => {
   // The form's defaults once came after the form did, and landed on what had been typed meanwhile.
@@ -354,7 +355,7 @@ test('Settings: what is typed as soon as the rate form opens is what is stored',
     await button(box(page), 'Yes.  Delete.').click();
     await becomes(`${name} gone, and only that`, async () => (await rates()).map((r) => r[0]).sort(), left.filter((n) => n !== name).sort());
   }
-});
+}, { serial: true });
 
 test('Settings: the outfeed and reject multipliers write their tags', async ({ page, go }) => {
   await go('OEE', '/settings');
