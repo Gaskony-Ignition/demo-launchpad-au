@@ -16,10 +16,11 @@ def doPost(request, session):
 			out = system.db.runPrepUpdate(ask["update"], ask.get("args", []), database=ask["db"])
 		elif "historyRows" in ask:
 			now = system.date.now()
-			out = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=system.date.addHours(now, -ask["hours"]),
-				endDate=now, returnSize=-1).getRowCount()
+			start = system.date.fromMillis(ask["from"]) if "from" in ask else system.date.addHours(now, -ask["hours"])
+			out = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=start,
+				endDate=system.date.fromMillis(ask["to"]) if "to" in ask else now, returnSize=-1).getRowCount()
 		elif "alarms" in ask:
-			out = [[str(a.getSource()), str(a.getState())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
+			out = [[str(a.getSource()), str(a.getState()), str(a.getId())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
 		elif "closeSessions" in ask:
 			for s in system.perspective.getSessionInfo():
 				system.perspective.closeSession("", s["id"])

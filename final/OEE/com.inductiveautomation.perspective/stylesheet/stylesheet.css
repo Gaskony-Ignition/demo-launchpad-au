@@ -44,7 +44,9 @@
 	--oee-ink-inverse: var(--neutral-10, #161616);
 
 	/* --- accents and status --------------------------------------------- */
-	--oee-highlight:   var(--callToAction, #51C49E);    /* selection, primary action */
+	/* The theme's accent, moved a fifth of the way to its strongest ink. As it stands it
+	   is too close to a light theme's own surfaces to be read as text on them (4.2:1). */
+	--oee-highlight:   color-mix(in srgb, var(--callToAction, #51C49E) 80%, var(--oee-ink-strong)); /* selection, primary action */
 	--oee-good:        var(--success, #6CDAF4);         /* at or above target: fills, borders */
 	--oee-bad:         var(--error, #E20505);           /* below target: fills, borders */
 	--oee-orange:      var(--warning, #FFB35E);         /* line stopped */
@@ -52,30 +54,24 @@
 	/* --- status AS TEXT --------------------------------------------------
 	   --oee-good/--oee-bad mirror the theme's --success/--error, which stock
 	   themes tune to pass as a FILL (3:1) but not always as running text on a
-	   card (4.5:1) -- measured 4.49:1 on dark-cool. Nudging 15% toward
+	   card (4.5:1) -- measured 4.44:1 on dark. Nudging 25% toward
 	   --oee-ink-strong (the theme's own high-contrast ink, near-white on a
 	   dark theme and near-black on a light one) buys the extra margin in
 	   whichever direction that theme needs, without a fixed hex that would
 	   only be right for one of the two. Use these ONLY where the colour is
 	   text; a fill or border wants --oee-good/--oee-bad direct. */
-	--oee-status-good:   color-mix(in srgb, var(--oee-good) 85%, var(--oee-ink-strong) 15%);
-	--oee-status-bad:    color-mix(in srgb, var(--oee-bad) 85%, var(--oee-ink-strong) 15%);
-	--oee-status-orange: color-mix(in srgb, var(--oee-orange) 85%, var(--oee-ink-strong) 15%);
+	--oee-status-good:   color-mix(in srgb, var(--oee-good) 75%, var(--oee-ink-strong) 25%);
+	--oee-status-bad:    color-mix(in srgb, var(--oee-bad) 75%, var(--oee-ink-strong) 25%);
+	--oee-status-orange: color-mix(in srgb, var(--oee-orange) 75%, var(--oee-ink-strong) 25%);
 
-	/* --oee-ink-inverse mirrors Perspective's own --neutral-10, which stock
-	   `.ia_button--primary` pairs with --callToAction -- and on dark-cool that
-	   pairing itself is only 2.86:1, since neutral-10 there resolves light
-	   rather than dark. The selected/save buttons below copy that exact
-	   pairing (fill = --oee-highlight/--oee-good, both aliases of the theme's
-	   accent tokens), so they inherit the same failure. A measured dark ink
-	   passes comfortably against every shipped theme's mid-tone accent, which
-	   --neutral-10 does not reliably do. */
-	--oee-highlight-ink: #14181a;
+	/* Ink on that accent. The accent is dark in a light theme and light in a dark one, so
+	   its ink has to turn over with it: at least 5.6:1 in each of Ignition's six themes. */
+	--oee-highlight-ink: var(--oee-ink-inverse);
 
 	/* --- the A / P / Q ramp --------------------------------------------- */
 	--oee-gray-a:      var(--neutral-70, #B4B4B4);      /* Availability */
-	--oee-gray-p:      var(--neutral-60, #969696);      /* Performance */
-	--oee-gray-q:      var(--neutral-50, #787878);      /* Quality, and bar tracks */
+	--oee-gray-p:      color-mix(in srgb, var(--neutral-60, #969696) 85%, var(--oee-ink-strong));  /* Performance */
+	--oee-gray-q:      color-mix(in srgb, var(--neutral-50, #787878) 80%, var(--oee-ink-inverse));  /* Quality, and bar tracks: its ink is --oee-ink-strong */
 }
 
 /* The project's own colour-scheme declaration, and the one place it is
@@ -131,21 +127,23 @@ html {
 	outline-offset: -2px;
 }
 
-/* Stock `.ia_button--primary` (background = --callToAction, text = --neutral-10)
-   only reaches 2.86:1 on dark-cool, and a project style class layered on top of
-   it (background = --oee-highlight, an alias of the same --callToAction) wins
-   the cascade for background on some renders and loses it on others -- same
-   specificity, so whichever CSS was generated later wins per property, and the
-   two halves of the pairing can end up from different renders (verified: text
-   and fill disagreeing on the OEE nav and the Realtime/Historical toggle,
-   8.3.8). `!important` here, after every theme's own stylesheet, makes the
-   pairing deterministic instead of a coin flip. */
+/* `!important`, after every theme's own stylesheet: a project style class and the
+   theme's .ia_button--primary are equally specific, so without it whichever CSS was
+   generated last wins, property by property. A button that is one of a set and not the
+   chosen one keeps out of the accent, or nothing shows which one is chosen. */
 .ia_button--primary {
 	background-color: var(--a11y-button-fill, var(--oee-highlight)) !important;
 	border-color: var(--a11y-button-fill, var(--oee-highlight)) !important;
 }
 .ia_button--primary .text {
 	color: var(--a11y-button-ink, var(--oee-highlight-ink)) !important;
+}
+.ia_button--primary.psc-launchpad\/oee\/header\/button-unselected, .ia_button--primary.psc-launchpad\/oee\/control\/button-unselected {
+	background-color: var(--oee-card) !important;
+	border-color: var(--oee-line) !important;
+}
+.ia_button--primary.psc-launchpad\/oee\/header\/button-unselected .text, .ia_button--primary.psc-launchpad\/oee\/control\/button-unselected .text {
+	color: var(--oee-ink-strong) !important;
 }
 
 /* The slider handle turns its own outline off internally (verified 8.3.8,
@@ -167,6 +165,29 @@ html {
 	outline: 2px solid var(--a11y-focus-ring, var(--oee-ink-strong)) !important;
 	outline-offset: 1px;
 }
+/* Time series charts. The component draws its axis, its range and its legend in one fixed
+   light grey. It also sizes its plot once, and if that is before its legend is there the
+   axis labels end up under the range: the legend's line is kept free until it comes, and
+   its coming then changes the chart's size, which has it measure again. The last label may
+   stand a little over the plot's right edge. */
+.time-range-display, .time-range-display .date-container, .time-range-display .time-container,
+.time-range-display .divider, .time-series-chart-component .legend-container * {
+	color: var(--oee-ink) !important;
+}
+.time-series-chart-component text {
+	fill: var(--oee-ink) !important;
+}
+.time-series-chart-component:not(:has(> .legend-container svg)) {
+	padding-bottom: 27px !important;
+}
+/* The room it is given sizes the chart, never the other way round. */
+[data-component="ia.chart.timeseries"] {
+	contain: size;
+}
+.time-series-chart-component .ia_chartContainer {
+	overflow: visible !important;
+}
+
 /* line chart x trace popup colors -- ink on the info box's own light ground,
    which inverts with the theme the same way --oee-ink-inverse does */
 .ia_timeSeriesChartComponent__labelText{
@@ -258,3 +279,17 @@ html {
    on this project's dark pages. The theme paints those controls correctly on
    its own, in both directions, so the overrides are gone rather than fighting
    it -- a dropdown under a light theme would have been white-on-white. */
+
+/* A / P / Q on the OEE bar: a letter only where its segment has the room for one. */
+.psc-launchpad\/oee\/loss { container-type: inline-size; }
+@container (max-width: 15px) { .psc-launchpad\/oee\/loss > span { visibility: hidden; } }
+
+/* A figure drawn over a bar's fill and its track, two greys or a colour and a grey: it
+   stands on a chip of the card's colour, so it reads whichever of the two is behind it. */
+.psc-launchpad\/oee\/bar-text > span {
+	align-self: flex-start;
+	padding: 0 4px;
+	border-radius: 3px;
+	background-color: var(--oee-card);
+	color: var(--oee-ink-strong);
+}

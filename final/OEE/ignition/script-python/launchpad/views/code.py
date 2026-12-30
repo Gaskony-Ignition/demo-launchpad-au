@@ -238,6 +238,15 @@ def reportDisplayOptionsRangeChanged(self, previousValue, currentValue, origin, 
 		_setRange(self.session.custom.launchpad.oee.report, currentValue.value)
 
 
+def timeAxisFormat(self, value):
+	"""Return the time axis format that tells the chart's points apart, in the mode it is in."""
+	if value.mode == "Realtime":
+		return {"Day": "DD/MM", "Shift": "DD/MM HH:mm"}.get(value.interval, "HH:mm")
+	# History is hourly whatever interval Realtime was left at, so the length of the range decides.
+	days = system.date.hoursBetween(value.start, value.stop) / 24.0
+	return "HH:mm" if days <= 1 else "DD/MM HH:mm" if days <= 3 else "DD/MM"
+
+
 def lineViewOeeSeries(self, value):
 	"""Build the OEE trend dataset (A, P, Q, OEE), dropping the in-progress interval in Realtime."""
 	pyData = system.dataset.toPyDataSet(value.data)
@@ -582,42 +591,78 @@ def productionSummaryHourlyAverage(self, value):
 	return launchpad.store.hourlyStatsAverage(line_name, tag_folder, start_time, stop_time)
 
 
+def _fillRateForm(form, name, rate, unit, interval):
+	"""Put values in the rate form's fields and clear its message."""
+	# Written before the form is shown, not bound: a default that arrives after the form does lands on what was typed.
+	entry = form.getChild("RateEntry")
+	form.getChild("NameEntry").getChild("TextEntry").props.text = name
+	entry.getChild("RateValue").props.value = rate
+	entry.getChild("UnitsEntry").props.text = unit
+	entry.getChild("Interval").props.value = interval
+	form.custom.message = ""
+
+
 def ratesSetAddEditMode(self, payload):
-	"""Set the add and update mode flags on the editor from the message payload's mode."""
-	mode = payload["mode"]
-	self.print("mode set")
-	if mode == "add":
-		self.custom.addMode = True
-		self.custom.updateMode = False
-	elif mode == "update":
-		self.custom.addMode = False
-		self.custom.updateMode = True
-	else:
-		self.custom.addMode = False
-		self.custom.updateMode = False
+	"""Open the form for a new rate when the payload's mode is add; otherwise close it."""
+	add = payload["mode"] == "add"
+	if add:
+		_fillRateForm(self, "", 1, "units", "hour")
+	self.custom.updateMode = False
+	self.custom.addMode = add
+
+
+def ratesSelected(self):
+	"""Open the form on the rate chosen in the table, or close it when none is."""
+	rows = self.props.selection.data
+	form = self.parent.getChild("AddEdit")
+	if not rows:
+		form.custom.updateMode = False
+		return
+	rate, row = rows[0], self.props.selection.selectedRow
+	if form.custom.updateMode and row == form.custom.row and rate.rate_name != form.custom.editing:
+		# The list was refreshed and another rate stands in the chosen row: nobody chose that one.
+		self.props.selection.selectedRow = None
+		self.props.selection.selectedColumn = None
+		form.custom.updateMode = False
+		return
+	form.custom.editing, form.custom.row = rate.rate_name, row
+	_fillRateForm(form, rate.rate_name, rate.target_rate, rate.uom, rate.interval)
+	form.custom.addMode = False
+	form.custom.updateMode = True
 
 
 def ratesSave(self, event):
-	"""Insert or update the rate record from the form, then refresh the rates table and rates."""
+	"""Insert or update the rate record from the form, then refresh the rates table and rates; say why if it is refused."""
 	form = self.parent.parent
 	entry = form.getChild("RateEntry")
-	values = [form.getChild("NameEntry").getChild("TextEntry").props.text, entry.getChild("UnitsEntry").props.text,
-		entry.getChild("RateValue").props.value, entry.getChild("Interval").props.value]
-	if form.custom.updateMode:
-		name = form.parent.getChild("RateTable").props.selection.data[0].rate_name
-		launchpad.store.update(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, name)],
+	name = (form.getChild("NameEntry").getChild("TextEntry").props.text or "").strip()
+	rate = entry.getChild("RateValue").props.value
+	editing = form.custom.editing if form.custom.updateMode else None
+	if not name:
+		form.custom.message = "Give the rate a name."
+		return
+	if name != editing and launchpad.store.rateData(name).getRowCount():
+		form.custom.message = "There is already a rate called %s." % name
+		return
+	if not rate or rate <= 0:
+		form.custom.message = "The rate has to be above 0."
+		return
+	values = [name, entry.getChild("UnitsEntry").props.text, rate, entry.getChild("Interval").props.value]
+	if editing is not None:
+		launchpad.store.update(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, editing)],
 			launchpad.store.RATE_COLUMNS, values)
 	else:
 		launchpad.store.insert(launchpad.store.RATE, launchpad.store.RATE_COLUMNS, values)
+	system.perspective.sendMessage("launchpadOeeTableReset", scope="page")
 	system.perspective.sendMessage("launchpadOeeRateMode", payload = {"mode": ""} , scope="page")
 	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
 	system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
 
 
 def ratesDelete(self, event):
-	"""Delete the selected rate record, refresh the rates, and reset the table and editor mode."""
-	name = self.parent.parent.parent.parent.getChild("RateTable").props.selection.data[0].rate_name
-	launchpad.store.delete(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, name)])
+	"""Delete the rate the form is on, refresh the rates, and reset the table and editor mode."""
+	form = self.parent.parent.parent
+	launchpad.store.delete(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, form.custom.editing)])
 	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
 	system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
 	self.parent.parent.parent.getChild("Actions").custom.deleteMode = False
@@ -659,8 +704,5 @@ def settingsUpdateTags(self, event):
 		def progress(message):
 			view.custom.setupResult = message
 		report = launchpad.setup.run(progress=progress, force=True, tags=True)
-		view.custom.setupResult = launchpad.setup.detail(report) + (
-			"\n\nRESTART THE GATEWAY to finish: until you do, the previous "
-			"definition's script is still subscribed as well and the demo counts "
-			"more than once per tick.")
+		view.custom.setupResult = launchpad.setup.detail(report)
 	system.util.invokeAsynchronous(build)

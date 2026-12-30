@@ -11,7 +11,13 @@
         "position": {
           "basis": "400px"
         },
-        "type": "ia.display.tag-browse-tree"
+        "type": "ia.display.tag-browse-tree",
+        "props": {
+          "root": {
+            "label": "",
+            "path": "[Launchpad]"
+          }
+        }
       },
       {
         "events": {

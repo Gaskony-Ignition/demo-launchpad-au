@@ -52,6 +52,16 @@ async function becomes(what, read, want, ms = 20000) {
   catch (e) { throw new Error(`${what}: still ${JSON.stringify(last)}${typeof want === 'function' ? '' : ', want ' + JSON.stringify(want)}`); }
 }
 
+// What a user sets on OEE's Settings page: a shift moved, a shift switched off, a line with every shift off, a rate, a multiplier.
+const OWN = { 'Line 4/Schedule/2/StartTime': [630, 600], 'Line 4/Schedule/1/StopTime': [630, 600], 'Line 5/Schedule/3/ShiftEnabled': [false, true], 'Line 6/Schedule/1/ShiftEnabled': [false, true],
+  'Line 6/Schedule/2/ShiftEnabled': [false, true], 'Line 6/Schedule/3/ShiftEnabled': [false, true], 'Line 3/Config/TargetRate': [12, 15], 'Line 3/Config/OutfeedFactor': [2, 1] };
+const own = (leaf) => `${TAGS}OEE/Demo/${leaf}`;
+const ownSettings = {
+  make: () => ask({ write: Object.fromEntries(Object.entries(OWN).map(([leaf, [mine]]) => [own(leaf), mine])) }),
+  undo: () => ask({ write: Object.fromEntries(Object.entries(OWN).map(([leaf, [, stock]]) => [own(leaf), stock])) }),
+  check: async (when) => same(Object.fromEntries((await ask({ read: Object.keys(OWN).map(own) })).map((r, i) => [Object.keys(OWN)[i], r.value])), Object.fromEntries(Object.entries(OWN).map(([leaf, [mine]]) => [leaf, mine])), `the user's settings ${when}`),
+};
+
 // Choose an option of a Perspective dropdown the way a user does.
 async function choose(page, dropdown, option) {
   await dropdown.click();
@@ -73,6 +83,12 @@ async function type(page, field, value) {
   await field.dblclick();
   await page.keyboard.press('Control+A'); await page.keyboard.type(String(value)); await page.keyboard.press('Enter');
 }
+// Which buttons of a set are painted in the accent and not in a grey: what a user sees as chosen.
+const chosen = (page, names) => page.evaluate((all) => {
+  const paint = (name) => { const b = [...document.querySelectorAll('button')].find((e) => e.checkVisibility() && e.innerText.trim() === name); return b && getComputedStyle(b).backgroundColor; };
+  const accent = (c) => { const v = (c || '').match(/[\d.]+/g); if (!v) return false; const [r, g, b] = v.map(Number); return Math.max(r, g, b) - Math.min(r, g, b) > (/^rgb/.test(c) ? 60 : 0.24); };
+  return all.filter((n) => accent(paint(n)));
+}, names);
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
 
 async function run() {
@@ -85,12 +101,15 @@ async function run() {
     const ctx = await browser.newContext({ viewport: t.size || { width: 1366, height: 640 }, userAgent: gw.UA, locale: 'en-AU', acceptDownloads: true });
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
+    const failed = [];  // a request the page makes on its own shows only in the browser's console
+    ctx.on('response', (r) => { if (r.status() === 500) { failed.push(r.url()); if (process.env.LP_DBG) console.log(new Date().toISOString(), page.url(), r.url()); } });
     const started = Date.now();
     const go = (proj, r, ms) => gw.openPage(page, URL, project(proj), r, ms);
     try {
       // Edge allows a session or two and keeps a closed browser's for a minute, so the last test's is ended here.
       if (EDGE && !t.before) await gw.until('no session open', async () => (await ask({ closeSessions: true })) === 0);
       await t.fn({ page, ctx, go });
+      same(failed, [], 'requests the gateway answered with an error');
       console.log(`ok    ${t.name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
     } catch (e) {
       bad++;
@@ -114,4 +133,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, same, ok, becomes, choose, pickDay, type, button };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, same, ok, becomes, choose, pickDay, type, button, chosen, ownSettings };

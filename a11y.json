@@ -1,6 +1,6 @@
 {
   "gateway": "module-testing",
-  "theme": "dark-cool",
+  "themes": ["dark-cool", "dark", "dark-warm", "light", "light-cool", "light-warm"],
   "projects": [
     {
       "name": "OEE",

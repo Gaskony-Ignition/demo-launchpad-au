@@ -819,11 +819,29 @@ def initTables():
 	system.db.runUpdateQuery(sql, database=db())
 
 
-def setupShifts():
-	"""Enable a 3 x 8h roster (HHMM ints) on every demo line, writing only tags that differ."""
+def neverRostered():
+	"""Return the lines whose shifts are still as the tag definition makes them: all off, at its own times, on a line never started."""
+	# All off is not enough: a user may have switched them off. initDemoTags enables a line at the end of its first Setup.
+	MADE = [False, 600, 1400, False, 1400, 2200, False, 2200, 600, False]
+	fresh = []
+	for ln in launchpad.oee.getLineNames(BASE_TAG_FOLDER):
+		base = "%s/%s" % (BASE_TAG_FOLDER, ln)
+		held = system.tag.readBlocking(["%s/Schedule/%d/%s" % (base, n, leaf) for n in (1, 2, 3)
+		                                for leaf in ("ShiftEnabled", "StartTime", "StopTime")] + [base + "/Enabled"])
+		for value in held:
+			if not value.quality.isGood():
+				raise Exception("the shifts of %s cannot be read yet - press Set up again" % ln)
+		if [value.value for value in held] == MADE:
+			fresh.append(ln)
+	return fresh
+
+
+def setupShifts(lines=None):
+	"""Enable a 3 x 8h roster (HHMM ints) on the lines given, every demo line if none are, writing only tags that differ."""
 	# Rewriting an unchanged roster still counts as a schedule change and restarts the shift.
 	SHIFTS = [(1, 2200, 600), (2, 600, 1400), (3, 1400, 2200)]
-	lines = launchpad.oee.getLineNames(BASE_TAG_FOLDER)
+	if lines is None:
+		lines = launchpad.oee.getLineNames(BASE_TAG_FOLDER)
 	paths, values = [], []
 	for ln in lines:
 		base = "%s/%s/Schedule" % (BASE_TAG_FOLDER, ln)
@@ -831,7 +849,7 @@ def setupShifts():
 			paths.append("%s/%d/StartTime" % (base, num)); values.append(start)
 			paths.append("%s/%d/StopTime" % (base, num)); values.append(stop)
 			paths.append("%s/%d/ShiftEnabled" % (base, num)); values.append(True)
-	current = system.tag.readBlocking(paths)
+	current = system.tag.readBlocking(paths) if paths else []
 	writePaths, writeValues = [], []
 	for path, wanted, held in zip(paths, values, current):
 		if held.value != wanted:

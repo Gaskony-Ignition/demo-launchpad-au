@@ -84,11 +84,14 @@ test('OEE route: heal restarts an interval whose anchor is wrong, and leaves a h
   await act('OEE', 'initDemoTags');
   await act('OEE', 'heal');
   same((await act('OEE', 'heal')).heal.healed, 0, 'healed on a healthy gateway');
-  const at = `${L1}/DayOee/StartCounter`;
+  // An interval in its first two minutes is left to its own rollover: in those of a new day, the shift is the one to break.
+  const now = new Date((await ask({ read: ['[System]Gateway/CurrentDateTime'] }))[0].value);
+  const interval = now.getHours() === 0 && now.getMinutes() < 5 ? 'ShiftOee' : 'DayOee';
+  const at = `${L1}/${interval}/StartCounter`;
   await setTag(at, 9999999);
   await becomes('the wrong anchor', () => tag(at), 9999999);
   const { heal } = await act('OEE', 'heal');
-  ok(heal.healed === 1 && /Line 1 DayOee: anchor/.test(heal.detail[0]), `what it healed: ${JSON.stringify(heal)}`);
+  ok(heal.healed === 1 && new RegExp(`Line 1 ${interval}: anchor`).test(heal.detail[0]), `what it healed: ${JSON.stringify(heal)}`);
   ok(Math.abs(await tag(at) - await tag(`${L1}/Plc/ProductionCounter`)) < 30, 'the anchor is back at the counter');
   await act('OEE', 'initDemoTags');
 }, { serial: true });
@@ -183,15 +186,30 @@ test('KPI Settings: Repair columns and Re-seed history do what their routes do',
 }, { serial: true });
 
 test('OEE Settings: Check names what is missing, and Set up this gateway puts it back', async ({ page, go }) => {
-  for (let n = 1; n <= 7; n++) for (const s of [1, 2, 3]) await setTag(`OEE/Demo/Line ${n}/Schedule/${s}/ShiftEnabled`, false);
+  // The shifts as the tag definition makes them, on lines never started: a gateway whose tags are in and no more.
+  const made = { Enabled: false, 'Schedule/1/ShiftEnabled': false, 'Schedule/1/StartTime': 600, 'Schedule/1/StopTime': 1400, 'Schedule/2/ShiftEnabled': false, 'Schedule/2/StartTime': 1400,
+    'Schedule/2/StopTime': 2200, 'Schedule/3/ShiftEnabled': false, 'Schedule/3/StartTime': 2200, 'Schedule/3/StopTime': 600 };
+  await ask({ write: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((n) => Object.entries(made).map(([leaf, v]) => [`${t.TAGS}OEE/Demo/Line ${n}/${leaf}`, v]))) });
   await go('OEE', '/settings');
   await button(page, 'Check').click();
   await page.getByText(/not ready: shifts/).waitFor();
   await button(page, 'Set up this gateway').click();
   await page.getByText(/SETUP COMPLETE/).waitFor();
-  same(await tag(`${L1}/Schedule/2/ShiftEnabled`), true, 'shift 2 of line 1');
+  for (const n of [1, 7]) same([await tag(`OEE/Demo/Line ${n}/Schedule/2/ShiftEnabled`), await tag(`OEE/Demo/Line ${n}/Schedule/2/StartTime`)], [true, 600], `shift 2 of line ${n}`);
   await button(page, 'Check').click();
   await page.getByText(/everything is in place/).waitFor();
+}, { serial: true });
+
+test('OEE Settings: Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set', async ({ page, go }) => {
+  await t.ownSettings.make();
+  await go('OEE', '/settings');
+  await button(page, 'Set up this gateway').click();
+  await page.getByText(/SETUP COMPLETE/).waitFor();
+  await page.getByText(/writing the shift roster - already there, left as it is/).waitFor();
+  await t.ownSettings.check('after Setup');
+  await button(page, 'Check').click();
+  await page.getByText(/everything is in place/).waitFor();
+  await t.ownSettings.undo();
 }, { serial: true });
 
 test('OEE: a config scan disturbs nothing: no tag restarts and no script fails', async () => {
@@ -203,7 +221,7 @@ test('OEE: a config scan disturbs nothing: no tag restarts and no script fails',
   same(log.split('\n').filter((l) => /Error processing tag value|Shutting down tag/.test(l)).slice(0, 3), [], 'log lines');
 }, { serial: true });
 
-for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/udts.json', /not ready: tagDefinitions/], ['KPI', 'tag-definition/launchpad/KPI/tags.json', /not ready: tagDefinitions/]]) {
+for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/udts.json', /not ready: .*tagDefinitions/], ['KPI', 'tag-definition/launchpad/KPI/tags.json', /not ready: .*tagDefinitions/]]) {
   test(`${proj} Settings: Update tags puts back a definition that is not this build's`, async ({ page, go }) => {
     const at = `${DATA}/config/resources/core/ignition/${EDGE ? file.replace('/launchpad/', '/edge/') : file}`;
     const read = () => docker('exec', t.CONTAINER, 'cat', at);
@@ -214,11 +232,24 @@ for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/ud
     await button(page, 'Check').click();
     await page.getByText(ready).waitFor();
     await button(page, 'Update tags').click();
-    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor({ timeout: 120000 });
+    await page.getByText(/tags: installed \d+ resources/).waitFor({ timeout: 120000 });
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
     ok(!read().includes('an older build'), 'the shipped definition is back');
     ok(!/FAILED/.test(await said(page)), 'no step failed');
   }, { serial: true });
 }
+
+test('Setup and Check, in both projects, ask for that restart until it is done', async ({ page, go }) => {
+  for (const proj of EDGE ? [process.env.LP_ONE] : ['OEE', 'KPI']) {
+    await go(proj, '/settings');
+    await button(page, 'Check').click();
+    await page.getByText(/not ready: restart/).waitFor();
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
+    await button(page, 'Set up this gateway').click();
+    await page.getByText(/SETUP COMPLETE/).waitFor();
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
+  }
+}, { serial: true });
 
 test('OEE: after that restart the gateway is ready and counts each unit once', async () => {
   docker('restart', t.CONTAINER);

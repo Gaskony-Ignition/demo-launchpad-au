@@ -70,9 +70,9 @@ is missing, so pressing it twice is safe.
 Pressing it again is also how you take a fix. Import a newer release over the top with
 **Allow Overwrite**, press **Set up this gateway**, and anything the new version knows
 how to repair — a database connection made by an older release, say — is brought up to
-date in place. Your notes, rates, dashboards and history stay. If Setup ends by asking for
-a gateway restart, do it once: the tags were set up by a release whose scripts run twice
-until then.
+date in place. Your notes, shifts, rates, dashboards and history stay. If Setup ends by
+asking for a gateway restart, do it once: the tags were set up by a release whose scripts
+run twice until then. Setup and Check, in both projects, keep asking until it is done.
 
 **Allow Overwrite replaces the project, its Project Properties included.** The zips carry
 the stock ones: identity provider `default`, no default database, no default tag provider.
@@ -137,7 +137,7 @@ The OEE engine, UDT structure and screen designs are the original's. What change
 - **Metric converted at source**, so tag metadata, axes, legends and history agree —
   a display-time conversion leaves the stored unit showing.
 - **DD/MM/YYYY and 24-hour time**, including the chart components' own formats. Line
-  View ticks follow the selected interval; Power Charts keep `Auto`, since the user
+  View ticks follow the interval, or the length of the period chosen; Power Charts keep `Auto`, since the user
   drives their range.
 - **3 × 8h shifts** (22:00 / 06:00 / 14:00) on all seven lines, with history to match.
 - **A rolling realtime window** — 24 hours by hour, 7 days by shift, 30 days by day —

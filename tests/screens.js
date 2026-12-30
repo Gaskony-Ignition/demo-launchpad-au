@@ -20,21 +20,38 @@ const measure = (page) => page.evaluate((own) => {
     if ((e.scrollHeight > e.clientHeight && /auto|scroll/.test(s.overflowY)) || (e.scrollWidth > e.clientWidth && /auto|scroll/.test(s.overflowX))) {
       if (e.clientHeight) out.push(`scrolls: ${where(e)} ${e.scrollWidth}x${e.scrollHeight} in ${e.clientWidth}x${e.clientHeight}`);
     }
-    // Text drawn outside the box that clips it.
-    if (e.children.length === 0 && e.tagName !== 'TEXTAREA' && e.textContent.trim() && !e.closest('svg')) {
-      const range = document.createRange(); range.selectNodeContents(e); const b = range.getBoundingClientRect();
-      for (let p = e; p && p.id !== 'app-container'; p = p.parentElement) {
-        const ps = getComputedStyle(p);  // display: contents has no box, so clips nothing
-        if (ps.display === 'contents' || !/hidden|clip|auto|scroll/.test(ps.overflowY)) continue;
-        const c = p.getBoundingClientRect();
-        // The letters, not their line box: capitals and digits in Noto Sans are 0.714 of the font size tall, on the box's middle.
-        const lines = Math.max(1, Math.round(b.height / (parseFloat(getComputedStyle(e).lineHeight) || b.height)));
-        const spare = (b.height / lines - 0.714 * parseFloat(getComputedStyle(e).fontSize)) / 2 + 1;
-        if (b.bottom > c.bottom + spare || b.top < c.top - spare) out.push(`cut off: ${where(e)}`);
-        break;
-      }
-      if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) out.push(`off the window: ${where(e)}`);
+  }
+  for (const e of live) {
+    // Text cut by the box that clips it, on any side, in tables (left and right) and charts as well.
+    if (e.children.length || e.tagName === 'TEXTAREA' || !e.textContent.trim()) continue;
+    const range = document.createRange(); range.selectNodeContents(e); const b = range.getBoundingClientRect();
+    if (!b.width) continue;
+    const inOwn = own.some((q) => e.closest(q));
+    const st = getComputedStyle(e); const drawn = !!e.closest('svg'); const say = (what) => out.push(`${what}: ${where(e)} "${e.textContent.trim().slice(0, 30)}"`);
+    // The letters, not their line box: capitals and digits in Noto Sans are 0.714 of the font size tall, on the box's middle.
+    const lines = Math.max(1, Math.round(b.height / (parseFloat(st.lineHeight) || b.height)));
+    const spare = (b.height / lines - 0.714 * parseFloat(st.fontSize)) / 2 + 1;
+    if (st.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) say('cut short');
+    // A label or a button holds its own text, whether or not its box would clip it.
+    const own_ = e.closest('[data-component="ia.display.label"], [data-component="ia.input.button"]');
+    if (own_ && !drawn) { const c = own_.getBoundingClientRect(); if (b.right > c.right + 1.5 || b.left < c.left - 1.5) say('wider than its box'); }
+    for (let p = drawn ? e.parentElement : e; p && p.id !== 'app-container'; p = p.parentElement) {
+      const ps = getComputedStyle(p);
+      if (own.some((q) => p.matches(q)) && /auto|scroll/.test(ps.overflowY + ps.overflowX)) break;  // the rest is a scroll away
+      if (ps.display === 'contents' || p.tagName === 'g') continue;  // no box, so clips nothing
+      const clips = /hidden|clip|auto|scroll/; const c = p.getBoundingClientRect();
+      const tall = !inOwn && clips.test(ps.overflowY) && (b.bottom > c.bottom + spare || b.top < c.top - spare);
+      const wide = clips.test(ps.overflowX) && (b.right > c.right + 1 || b.left < c.left - 1);
+      if (!tall && !wide) continue;
+      // Charts park their spare labels, and Ignition's own tables and Power Chart their closed panels, wholly outside.
+      if (!(drawn || inOwn) || (b.right > c.left && b.left < c.right && b.bottom > c.top && b.top < c.bottom)) say('cut off');
+      break;
     }
+    if (!inOwn && !drawn && (b.bottom > innerHeight + 1 || b.right > innerWidth + 1)) say('off the window');
+  }
+  for (const chart of document.querySelectorAll('.time-series-chart-component')) {
+    const range = chart.querySelector('.time-range-display'); const ticks = [...chart.querySelectorAll('.ia_timeAxis text')].map((x) => x.getBoundingClientRect().bottom);
+    if (range && seen(range) && ticks.length && Math.max(...ticks) > range.getBoundingClientRect().top + 2) out.push(`axis labels under the range: ${where(chart)}`);
   }
   for (const e of document.querySelectorAll('[data-component="ia.input.dropdown"]')) if (seen(e) && e.clientWidth < 70) out.push(`squashed: ${where(e)} ${e.clientWidth} wide`);
   const text = [document.body.innerText, ...[...document.querySelectorAll('input')].filter(seen).map((e) => e.value)].join('\n');
@@ -84,7 +101,16 @@ for (const size of SIZES) {
     await clean(page, 'a clean Overview');
     await button(page, 'Production Summary').click();
     await button(page, 'Line').click();
+    await becomes('Line chosen', () => t.chosen(page, ['Line Summary', 'Line']), ['Line']);
     await clean(page, 'a clean summary of one line');
+    for (const interval of ['Shift', 'Hour']) {
+      await t.choose(page, page.locator('.ia_dropdown:visible').nth(1), interval);
+      await page.locator(`.ia_table:visible :text("${interval === 'Hour' ? 'Hour' : 'Shift Start'}")`).first().waitFor();
+      await clean(page, `a clean summary of one line by ${interval.toLowerCase()}`);
+    }
+    await button(page, 'Line View').click();
+    await page.getByText('Top Production').waitFor();
+    await clean(page, 'a clean Line View of the past');
   }, { size });
   test(`${at} KPI history popups and historical bar chart`, async ({ page, go }) => {
     await go('KPI', '/');

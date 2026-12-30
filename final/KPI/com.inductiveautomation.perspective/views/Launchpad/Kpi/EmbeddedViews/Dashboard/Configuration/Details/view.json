@@ -52,15 +52,31 @@
                         "path": "session.custom.launchpad.dashboard.objects.edit.name"
                       },
                       "type": "property"
+                    },
+                    "onChange": {
+                      "enabled": null,
+                      "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                    }
+                  },
+                  "props.enabled": {
+                    "binding": {
+                      "config": {
+                        "path": "this.custom.ready"
+                      },
+                      "type": "property"
                     }
                   }
                 },
                 "props": {
                   "style": {
                     "classes": "launchpad/kpi/dashboard/entry"
-                  }
+                  },
+                  "enabled": false
                 },
-                "type": "ia.input.text-field"
+                "type": "ia.input.text-field",
+                "custom": {
+                  "ready": false
+                }
               }
             ],
             "meta": {
@@ -107,15 +123,31 @@
                         "path": "session.custom.launchpad.dashboard.objects.edit.url"
                       },
                       "type": "property"
+                    },
+                    "onChange": {
+                      "enabled": null,
+                      "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                    }
+                  },
+                  "props.enabled": {
+                    "binding": {
+                      "config": {
+                        "path": "this.custom.ready"
+                      },
+                      "type": "property"
                     }
                   }
                 },
                 "props": {
                   "style": {
                     "classes": "launchpad/kpi/dashboard/entry"
-                  }
+                  },
+                  "enabled": false
                 },
-                "type": "ia.input.text-field"
+                "type": "ia.input.text-field",
+                "custom": {
+                  "ready": false
+                }
               }
             ],
             "meta": {
@@ -356,6 +388,18 @@
                           },
                           "overlayOptOut": true,
                           "type": "property"
+                        },
+                        "onChange": {
+                          "enabled": null,
+                          "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "this.custom.ready"
+                          },
+                          "type": "property"
                         }
                       }
                     },
@@ -363,9 +407,13 @@
                       "format": "0,0",
                       "style": {
                         "classes": "launchpad/kpi/dashboard/entry"
-                      }
+                      },
+                      "enabled": false
                     },
-                    "type": "ia.input.numeric-entry-field"
+                    "type": "ia.input.numeric-entry-field",
+                    "custom": {
+                      "ready": false
+                    }
                   }
                 ],
                 "meta": {
@@ -441,6 +489,18 @@
                           },
                           "overlayOptOut": true,
                           "type": "property"
+                        },
+                        "onChange": {
+                          "enabled": null,
+                          "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "this.custom.ready"
+                          },
+                          "type": "property"
                         }
                       }
                     },
@@ -448,9 +508,13 @@
                       "format": "0,0",
                       "style": {
                         "classes": "launchpad/kpi/dashboard/entry"
-                      }
+                      },
+                      "enabled": false
                     },
-                    "type": "ia.input.numeric-entry-field"
+                    "type": "ia.input.numeric-entry-field",
+                    "custom": {
+                      "ready": false
+                    }
                   }
                 ],
                 "meta": {
@@ -501,6 +565,18 @@
                           },
                           "overlayOptOut": true,
                           "type": "property"
+                        },
+                        "onChange": {
+                          "enabled": null,
+                          "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "this.custom.ready"
+                          },
+                          "type": "property"
                         }
                       }
                     },
@@ -508,9 +584,13 @@
                       "format": "0,0",
                       "style": {
                         "classes": "launchpad/kpi/dashboard/entry"
-                      }
+                      },
+                      "enabled": false
                     },
-                    "type": "ia.input.numeric-entry-field"
+                    "type": "ia.input.numeric-entry-field",
+                    "custom": {
+                      "ready": false
+                    }
                   }
                 ],
                 "meta": {
@@ -561,6 +641,18 @@
                           },
                           "overlayOptOut": true,
                           "type": "property"
+                        },
+                        "onChange": {
+                          "enabled": null,
+                          "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "this.custom.ready"
+                          },
+                          "type": "property"
                         }
                       }
                     },
@@ -568,9 +660,13 @@
                       "format": "0,0",
                       "style": {
                         "classes": "launchpad/kpi/dashboard/entry"
-                      }
+                      },
+                      "enabled": false
                     },
-                    "type": "ia.input.numeric-entry-field"
+                    "type": "ia.input.numeric-entry-field",
+                    "custom": {
+                      "ready": false
+                    }
                   }
                 ],
                 "meta": {
@@ -621,6 +717,18 @@
                           },
                           "overlayOptOut": true,
                           "type": "property"
+                        },
+                        "onChange": {
+                          "enabled": null,
+                          "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                        }
+                      },
+                      "props.enabled": {
+                        "binding": {
+                          "config": {
+                            "path": "this.custom.ready"
+                          },
+                          "type": "property"
                         }
                       }
                     },
@@ -628,9 +736,13 @@
                       "format": "0,0.########",
                       "style": {
                         "classes": "launchpad/kpi/dashboard/entry"
-                      }
+                      },
+                      "enabled": false
                     },
-                    "type": "ia.input.numeric-entry-field"
+                    "type": "ia.input.numeric-entry-field",
+                    "custom": {
+                      "ready": false
+                    }
                   }
                 ],
                 "meta": {

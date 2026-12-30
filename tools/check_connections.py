@@ -52,6 +52,8 @@ def scripts_in(node, where, bad):
                 script(where, "def f():\n%s\n" % val if val.lstrip("\r\n")[:1].isspace() else val, bad)
             else:
                 scripts_in(val, where, bad)
+        if node.get("type") == "ia.display.tag-browse-tree" and not str(((node.get("props") or {}).get("root") or {}).get("path", "")).startswith("["):
+            bad.append("%s: the tag tree names no provider to browse" % where)
         cfg = node.get("config")
         if node.get("type") == "tag" and isinstance(cfg, dict) and cfg.get("mode") != "expression":
             path = str(cfg.get("tagPath", ""))

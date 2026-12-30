@@ -23,6 +23,7 @@ async function hours(line, from, to) {
 }
 const total = (rows) => Math.round(rows.reduce((n, r) => n + r.made, 0));
 
+const HEADER = ['Overview', 'Line View', 'Production Summary', 'Settings'];
 for (const [name, route, proof] of [['Overview', '/', 'Downtime'], ['Line View', '/line-view', 'Top Production'],
   ['Production Summary', '/production-summary', 'Reject Count'], ['Settings', '/settings', 'Gateway setup']]) {
   test(`header: ${name} button`, async ({ page, go }) => {
@@ -30,7 +31,7 @@ for (const [name, route, proof] of [['Overview', '/', 'Downtime'], ['Line View',
     await button(page, name).click();
     await page.locator(`:text("${proof}"):visible`).first().waitFor();
     ok(new URL(page.url()).pathname.replace(/\/$/, '').endsWith(`/${t.project('OEE')}${route}`.replace(/\/$/, '')), `the address is ${page.url()}`);
-    await becomes(`${name} is drawn as the current page`, () => button(page, name).getAttribute('class'), (c) => /header\/button-selected/.test(c));
+    await becomes(`${name} stands out as the current page`, () => t.chosen(page, HEADER), [name]);
   });
 }
 
@@ -97,7 +98,9 @@ function periods() {
 }
 test('Overview: Historical adds up the stored hours of the period or the dates picked', async ({ page, go }) => {
   await go('OEE', '/');
+  await becomes('Realtime stands out', () => t.chosen(page, ['Realtime', 'Historical']), ['Realtime']);
   await button(page, 'Historical').click();
+  await becomes('Historical stands out', () => t.chosen(page, ['Realtime', 'Historical']), ['Historical']);
   const made = async () => num(((await card(page, 'Line 2').innerText()).match(/Units Produced\s+([\d,]+)/) || [])[1]);
   const want = async (from, to) => total(await hours('Line 2', day(from), new Date(+day(to - 1) - 1000)));
   const near = (n) => (v) => Math.abs(v - n) <= 1;
@@ -152,15 +155,22 @@ test('Line View: the line dropdown shows that line, and Refresh reloads the list
 test('Line View: realtime intervals and history redraw the charts', async ({ page, go }) => {
   await go('OEE', '/line-view');
   const range = () => page.locator('.time-range-display').first().innerText();
-  const span = async () => { const m = [...(await range()).matchAll(/(\d\d)\/(\d\d)\/(\d{4})/g)].map((x) => new Date(x[3], x[2] - 1, x[1])); return Math.round((m[1] - m[0]) / 86400e3); };
-  await becomes('hours across a day', span, 1);
+  // In hours, not in dates: around midnight the last 24 hours that are complete can fall on one date.
+  const span = async () => { const m = [...(await range()).matchAll(/(\d\d)\/(\d\d)\/(\d{4})\s*(\d\d):(\d\d)/g)].map((x) => new Date(x[3], x[2] - 1, x[1], x[4], x[5])); return (m[1] - m[0]) / 3600e3; };
+  const ticks = () => page.locator('.ia_timeAxis:visible').first().locator('text').allTextContents();
+  const clock = (v) => v.length > 3 && v.every((x) => /^\d\d:\d\d$/.test(x)); const dates = (v) => v.length > 3 && v.every((x) => /^\d\d\/\d\d$/.test(x));
+  await becomes('hours across a day', span, (h) => h >= 20 && h <= 24);
+  await becomes('hours on its axis', ticks, clock);
   await choose(page, drops(page).nth(1), 'Shift');
-  await becomes('shifts across a week', span, (d) => d >= 5 && d <= 7);
+  await becomes('shifts across a week', span, (h) => h >= 5 * 24 && h <= 7 * 24);
   await choose(page, drops(page).nth(1), 'Day');
-  await becomes('days across a month', span, (d) => d >= 26 && d <= 30);
+  await becomes('days across a month', span, (h) => h >= 26 * 24 && h <= 30 * 24);
+  await becomes('dates on its axis', ticks, dates);
   await button(page, 'Historical').click();
-  const two = String(day(1).getDate()).padStart(2, '0');
-  await becomes('yesterday', range, (s) => s.startsWith(two));
+  await becomes('yesterday', range, (s) => s.startsWith(au(day(1))));
+  await becomes('hours on the axis of one day, though Realtime was left on Day', ticks, clock);
+  await choose(page, drops(page).nth(1), 'Last 30 Days');
+  await becomes('dates on the axis of a month', ticks, dates);
 });
 
 const table = (page) => page.locator('.ia_table:visible').first();
@@ -190,7 +200,9 @@ test('Production Summary: Line Summary adds up the period for every line', async
 
 test('Production Summary: Line shows the chosen line by hour, shift and day', async ({ page, go }) => {
   await go('OEE', '/production-summary');
+  await becomes('Line Summary stands out', () => t.chosen(page, ['Line Summary', 'Line']), ['Line Summary']);
   await button(page, 'Line').click();
+  await becomes('Line stands out', () => t.chosen(page, ['Line Summary', 'Line']), ['Line']);
   await becomes('period, interval and line dropdowns', () => drops(page).count(), 3);
   await choose(page, drops(page).nth(2), 'Line 3');
   const end = new Date(+day(0) - 1000);
@@ -203,12 +215,17 @@ test('Production Summary: Line shows the chosen line by hour, shift and day', as
   await has('the first hour', Math.round(rows.sort((a, b) => a.at - b.at)[0].made));
   const d = day(1); const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   ok((await table(page).innerText()).includes(date), `no ${date} in the table: ${(await table(page).innerText()).slice(0, 200)}`);
+  await button(page, 'Refresh').click();
+  await becomes('Refresh: the first line again', () => drops(page).nth(2).innerText(), 'Line 1');
   await button(page, 'Line Summary').click();
   await becomes('the summary of all lines', async () => /Line 7/.test(await table(page).innerText()), true);
 });
 
 test('Settings: the shift schedule popup writes the roster tags of the chosen line', async ({ page, go }) => {
   await go('OEE', '/settings');
+  await choose(page, drops(page).nth(1), 'Line 5');
+  await button(page, 'Refresh').click();
+  await becomes('Refresh: the first line again', () => drops(page).nth(1).innerText(), 'Line 1');
   await choose(page, drops(page).nth(1), 'Line 7');
   await button(page, 'Shift Schedule...').click();
   await page.getByText('Line 7 Shifts').waitFor();
@@ -246,31 +263,48 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await button(box(page), 'Cancel').click();
   await becomes('Cancel closes the form', () => button(box(page), 'Save New Rate').isVisible(), false);
   await button(page, 'Add New Rate').click();
-  await input(0).fill('Fast'); await input(0).blur();
+  // Refused, with the reason: no name, blanks for a name, a name in use, a rate of nothing.
+  const said = (what) => box(page).getByText(what, { exact: true }).waitFor();
+  const before = await rates();
+  await button(box(page), 'Save New Rate').click(); await said('Give the rate a name.');
+  await input(0).fill('   '); await input(0).blur(); await button(box(page), 'Save New Rate').click(); await said('Give the rate a name.');
+  await input(0).fill('default'); await input(0).blur(); await button(box(page), 'Save New Rate').click(); await said('There is already a rate called default.');
+  await input(0).fill('Fast'); await input(0).blur(); await type(page, input(1), 0); await button(box(page), 'Save New Rate').click(); await said('The rate has to be above 0.');
+  same(await rates(), before, 'the rates after four that were refused');
+  await said('Ideal number of units per hour');
   await type(page, input(1), 1200);
   await input(2).fill('cartons'); await input(2).blur();
   await button(box(page), 'Save New Rate').click();
   await becomes('the new rate stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 1200, 'hour']);
 
+  await page.locator('#popup-oee-manage-rates-popup [class*="close" i]').first().click();
+  await choose(page, box(page).locator('.ia_dropdown'), 'Fast: 1200 cartons /hour');
+  await button(box(page), 'Set').click();
+  await becomes('the line running at 1200 an hour, which is 20 a minute', async () => [await tag('OEE/Demo/Line 6/Config/TargetRate'), await tag('OEE/Demo/Line 6/Config/RateName')], [20, 'Fast']);
+
+  await button(page, 'Manage Rates').click();
   await row('Fast').click();
   await becomes('the rate in the form', () => input(1).inputValue(), (v) => num(v) === 1200);
-  await type(page, input(1), 20);
+  await input(0).fill('default'); await input(0).blur(); await button(box(page), 'Save Changes').click(); await said('There is already a rate called default.');
+  await input(0).fill('Fast'); await input(0).blur();
+  await type(page, input(1), 18);
   await choose(page, box(page).locator('.ia_dropdown'), '/minute');
+  await said('Ideal number of units per minute');
   await button(box(page), 'Save Changes').click();
-  await becomes('the change stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 20, 'minute']);
+  await becomes('the change stored', async () => (await rates()).filter((r) => r[0] !== 'default'), [['Fast', 'cartons', 18, 'minute']]);
   await page.locator('#popup-oee-manage-rates-popup [class*="close" i]').first().click();
 
-  await choose(page, box(page).locator('.ia_dropdown'), 'Fast: 20 cartons /minute');
+  await choose(page, box(page).locator('.ia_dropdown'), 'Fast: 18 cartons /minute');
   await button(box(page), 'Set').click();
-  await becomes('the line running at the rate', async () => [await tag('OEE/Demo/Line 6/Config/TargetRate'), await tag('OEE/Demo/Line 6/Config/RateName')], [20, 'Fast']);
+  await becomes('the line running at the rate', async () => [await tag('OEE/Demo/Line 6/Config/TargetRate'), await tag('OEE/Demo/Line 6/Config/RateName')], [18, 'Fast']);
   for (const span of ['HourOee', 'DayOee', 'ShiftOee']) {
-    await becomes(`${span}: production is counted at the new rate from here`, async () => (await tag(`OEE/Demo/Line 6/${span}/TargetRateHistory`)).pop().slice(0, 2), ['Fast', 20]);
+    await becomes(`${span}: production is counted at the new rate from here`, async () => (await tag(`OEE/Demo/Line 6/${span}/TargetRateHistory`)).pop().slice(0, 2), ['Fast', 18]);
   }
 
   // The rate the line is on already, changed: Set has to use the new figure, though the choice has not changed.
   await button(page, 'Manage Rates').click();
   await row('Fast').click();
-  await becomes('the rate in the form again', () => input(1).inputValue(), (v) => num(v) === 20);
+  await becomes('the rate in the form again', () => input(1).inputValue(), (v) => num(v) === 18);
   await type(page, input(1), 24);
   await button(box(page), 'Save Changes').click();
   await becomes('the second change stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 24, 'minute']);
@@ -295,14 +329,39 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await t.ask({ write: { [`${t.TAGS}OEE/Demo/Line 6/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 6/Config/RateName`]: 'Default' } });
 });
 
+test('Settings: what is typed as soon as the rate form opens is what is stored', async ({ page, go }) => {
+  // The form's defaults once came after the form did, and landed on what had been typed meanwhile.
+  await go('OEE', '/settings');
+  await button(page, 'Line Rates...').click();
+  await button(page, 'Manage Rates').click();
+  const input = (n) => box(page).locator('input.ia_inputField:visible').nth(n);
+  await page.locator('#popup-oee-manage-rates-popup .ia_table').getByText('default', { exact: true }).waitFor();
+  for (const [name, first] of [['Quick 1', 0], ['Quick 2', 2], ['Quick 3', 0], ['Quick 4', 2]]) {
+    await button(page, 'Add New Rate').click();
+    const typed = { 0: name, 2: 'cartons' };
+    for (const n of [first, 2 - first]) { await input(n).fill(typed[n]); await input(n).blur(); }
+    await button(box(page), 'Save New Rate').click();
+    await becomes(`${name} stored`, async () => (await rates()).find((r) => r[0] === name), [name, 'cartons', 1, 'hour']);
+    await becomes('the form closed', () => button(box(page), 'Save New Rate').isVisible(), false);
+  }
+  // The next one is clicked before the list has been drawn without the last: what goes is what the question names.
+  for (let left = (await rates()).map((r) => r[0]); left.length > 1; left = (await rates()).map((r) => r[0])) {
+    const row = page.locator('#popup-oee-manage-rates-popup .ia_table').getByText(left.find((n) => n !== 'default'), { exact: true });
+    await becomes('the form on a rate', async () => { if (!(await button(box(page), 'Save Changes').isVisible())) await row.click(); return button(box(page), 'Save Changes').isVisible(); }, true);
+    await button(box(page), 'Delete').click();
+    const name = (await box(page).getByText(/^Delete .+\?$/).innerText()).match(/^Delete (.+)\?$/)[1];
+    ok(name !== 'default', 'the form went to a rate that was not clicked');
+    await button(box(page), 'Yes.  Delete.').click();
+    await becomes(`${name} gone, and only that`, async () => (await rates()).map((r) => r[0]).sort(), left.filter((n) => n !== name).sort());
+  }
+});
+
 test('Settings: the outfeed and reject multipliers write their tags', async ({ page, go }) => {
   await go('OEE', '/settings');
   await choose(page, drops(page).nth(1), 'Line 5');
   await button(page, 'Line Rates...').click();
   for (const [n, leaf] of [[0, 'OutfeedFactor'], [1, 'RejectFactor']]) {
     const field = box(page).locator('input.ia_inputField:visible').nth(n);
-    // A field typed in before its tag's value arrives takes that value instead.
-    await becomes(`${leaf} shown`, () => field.inputValue(), '1');
     await type(page, field, 2);
     await becomes(leaf, () => tag(`OEE/Demo/Line 5/Config/${leaf}`), 2);
     await setTag(`OEE/Demo/Line 5/Config/${leaf}`, 1);

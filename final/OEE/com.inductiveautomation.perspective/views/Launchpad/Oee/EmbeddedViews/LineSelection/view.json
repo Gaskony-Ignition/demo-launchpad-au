@@ -33,7 +33,8 @@
           "name": "LineLabel"
         },
         "position": {
-          "basis": "43px"
+          "basis": "43px",
+          "shrink": 0
         },
         "props": {
           "style": {
@@ -103,7 +104,8 @@
           }
         },
         "position": {
-          "basis": "110px"
+          "basis": "110px",
+          "shrink": 0
         },
         "props": {
           "image": {

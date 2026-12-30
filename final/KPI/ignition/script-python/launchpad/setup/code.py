@@ -73,7 +73,6 @@ class _Report:
 	def __init__(self, progress):
 		self.progress = progress
 		self.lines = []
-		self.closing = []
 		self.current = None
 
 	def _flush(self, tail=None):
@@ -121,9 +120,23 @@ class _Report:
 		self.lines.append("")
 		self.lines.append("SETUP COMPLETE - %s" % summaryLine if ok
 		                  else "SETUP FINISHED WITH ERRORS - %s" % summaryLine)
-		self.lines.extend(self.closing)
+		if restartWanted():
+			self.lines.append(restartWanted())
 		self._flush()
 		return "\n".join(self.lines)
+
+
+def restartWanted():
+	"""Return what to tell the user while the gateway still needs a restart, else an empty string."""
+	from java.lang import System
+	return System.getProperty("launchpad.restart") or ""
+
+
+def _askRestart(message):
+	"""Have every Setup and Check, in both projects, ask for a gateway restart until there has been one."""
+	# A property of the Java process: it ends with the gateway, so the restart itself takes the message away.
+	from java.lang import System
+	System.setProperty("launchpad.restart", message)
 
 
 def _short(outcome):
@@ -140,7 +153,7 @@ def _short(outcome):
 			return str(outcome["state"])[:70]
 		if "tagsWritten" in outcome:
 			if not outcome["tagsWritten"]:
-				return "already correct"
+				return "already there, left as it is"
 			return "%s tags written" % outcome["tagsWritten"]
 		if "healed" in outcome:
 			if not outcome["healed"]:
@@ -525,18 +538,10 @@ def historyRows(withinHours=24):
 		return None
 
 
-def shiftsEnabled():
-	"""True if line 1's first shift is enabled (KPI: always True); without a roster Performance divides by zero."""
+def rosterPresent():
+	"""True if every line has been given its shifts (KPI: always True); a line whose user switched them off has its own."""
 	try:
-		if not _isOee():
-			return True  # the roster belongs to OEE; KPI has no shifts of its own
-		lines = launchpad.oee.getLineNames("[%s]OEE/Demo" % PROVIDER)
-		if not lines:
-			return False
-		# ShiftEnabled, not Enabled: the line's own Enabled tag would report an unwritten roster as healthy.
-		paths = ["[%s]OEE/Demo/%s/Schedule/1/ShiftEnabled" % (PROVIDER, lines[0])]
-		qv = system.tag.readBlocking(paths)[0]
-		return bool(qv.quality.isGood() and qv.value)
+		return not _isOee() or bool(launchpad.oee.getLineNames("[%s]OEE/Demo" % PROVIDER)) and not launchpad.oee.neverRostered()
 	except:
 		return False
 
@@ -882,9 +887,8 @@ def run(progress=None, force=False, history=True, tags=False):
 	step("signatures", _signResources, "checking the installed resources are signed")
 	if isinstance(report["signatures"], int) and report["signatures"]:
 		# Signing stops the restarts; only a gateway restart drops the tag scripts an earlier one left running.
-		report["restart"] = True
-		reporter.closing.append("RESTART THE GATEWAY ONCE to finish: its tags were set up by an older release, "
-		                        "whose tag scripts keep running twice until you do.")
+		_askRestart("RESTART THE GATEWAY ONCE to finish: its tags were set up by an older release, "
+		            "whose tag scripts keep running twice until you do.")
 	step("database", lambda: ensureDatabase(force), "creating the database connection")
 	# Stop here on failure: every later resource names this database.
 	if report.get("database") == "FAILED":
@@ -929,6 +933,9 @@ def run(progress=None, force=False, history=True, tags=False):
 	# Reinstalling tags over live ones leaves the old tag script subscribed (the counter runs twice per tick) until restart,
 	# so it needs tags=1.
 	step("tags", lambda: ensureTags(force and tags), "importing the tags")
+	if force and tags:
+		_askRestart("RESTART THE GATEWAY to finish: until you do, the previous definition's script is still subscribed "
+		            "as well and the demo counts more than once per tick.")
 	if not tagsPresent():
 		# Seeding reads tags.
 		report.setdefault("errors", []).append(
@@ -973,10 +980,13 @@ def _seed(step, report, reporter, history):
 			report["history"] = "skipped"
 		return
 
-	step("shifts", launchpad.oee.setupShifts, "writing the shift roster")
-	# The rows and counters of the shift in progress need its start, which follows the roster by a second or so.
-	_waitFor(_shiftStartPublished, 90, report=reporter,
-	         what="waiting for the shift schedule to publish")
+	# Only where there is none yet: the shifts are the user's from then on, the ones they switched off included.
+	_waitFor(lambda: launchpad.oee.neverRostered() is not None, 30)
+	step("shifts", lambda: launchpad.oee.setupShifts(launchpad.oee.neverRostered()), "writing the shift roster")
+	if not _demoInitialised():
+		# The rows and counters of the shift in progress need its start, which follows the roster by a second or so.
+		_waitFor(_shiftStartPublished, 90, report=reporter,
+		         what="waiting for the shift schedule to publish")
 	if history:
 		step("history", lambda: _freshHistory(reporter), "generating demo history")
 	else:
@@ -1074,31 +1084,35 @@ def _initTables():
 
 
 def _demoInitialised():
-	"""True if the demo is seeded and running; SecondsElapsed is non-zero only once the engine has ticked."""
-	# Not StartCounter: it is legitimately zero after a reset.
+	"""True if the demo is seeded and running; an interval's seconds count only once the engine has ticked."""
+	# Any of the three: a line whose shifts are switched off has no shift in progress, and each is 0 as it begins.
 	try:
-		v = system.tag.readBlocking([
-		    "[%s]OEE/Demo/Line 1/ShiftOee/StartTime" % PROVIDER,
-		    "[%s]OEE/Demo/Line 1/Plc/ProductionCounter" % PROVIDER,
-		    "[%s]OEE/Demo/Line 1/ShiftOee/SecondsElapsed" % PROVIDER])
-		return (v[0].value is not None
-		        and (v[1].value or 0) > 0
-		        and (v[2].value or 0) > 0)
+		base = "[%s]OEE/Demo/Line 1" % PROVIDER
+		v = system.tag.readBlocking([base + leaf for leaf in ("/Plc/ProductionCounter", "/DayOee/SecondsElapsed",
+		                                                      "/HourOee/SecondsElapsed", "/ShiftOee/SecondsElapsed")])
+		return (v[0].value or 0) > 0 and any([(q.value or 0) > 0 for q in v[1:]])
 	except:
 		return False
 
 
 def _shiftStartPublished():
-	"""True once every line is in a shift and gives the start its roster has for it; until then the start reads midnight."""
+	"""True once every line gives the shift it is in, and the start its roster has for it; until then that reads midnight."""
 	lines = launchpad.oee.getLineNames("[%s]OEE/Demo" % PROVIDER)
 	if not lines:
 		return False
+	now = system.date.now()
+	clock = system.date.getHour24(now) * 100 + system.date.getMinute(now)
 	for ln in lines:
 		base = "[%s]OEE/Demo/%s/Schedule" % (PROVIDER, ln)
-		held = [v.value for v in system.tag.readBlocking([base + leaf for leaf in (
-			"/CurrentShift", "/CurrentShiftStartTime", "/1/StartTime", "/2/StartTime", "/3/StartTime")])]
-		shift, start = held[:2]
-		if not shift or not start or system.date.getHour24(start) * 100 + system.date.getMinute(start) != held[1 + shift]:
+		held = [v.value for v in system.tag.readBlocking(
+		    [base + leaf for leaf in ("/CurrentShift", "/CurrentShiftStartTime")]
+		    + ["%s/%d/%s" % (base, n, leaf) for n in (1, 2, 3) for leaf in ("ShiftEnabled", "StartTime", "StopTime")])]
+		shift, begun = held[:2]
+		roster = [held[2 + 3 * n:5 + 3 * n] for n in range(3)]
+		if shift:
+			if not begun or system.date.getHour24(begun) * 100 + system.date.getMinute(begun) != roster[shift - 1][1]:
+				return False
+		elif any([on and (start <= clock < stop if start < stop else clock >= start or clock < stop) for on, start, stop in roster]):
 			return False
 	return True
 
@@ -1133,11 +1147,13 @@ def check():
 	probe("tagDefinitions", _tagResourceProbe)
 	probe("tagValues", tagReading)
 	probe("tables", lambda: {"ok": tablesPresent()})
-	probe("shifts", lambda: {"ok": shiftsEnabled()})
+	probe("shifts", lambda: {"ok": rosterPresent()})
 	probe("history", _historyProbe)
 	probe("project", lambda: {"is": system.project.getProjectName(),
 	                          "oee": _isOee(), "ok": True})
 
+	if restartWanted():
+		report["restart"] = {"ok": False, "state": "the gateway has not been restarted yet"}
 	report["ok"] = all(isinstance(v, dict) and v.get("ok", True)
 	                   for k, v in report.items() if k != "ok")
 	return report
@@ -1158,7 +1174,7 @@ def detail(report):
 			lines.append("%s: %s" % (name, str(value)[:70]))
 	for err in report.get("errors", []):
 		lines.append("error - %s" % err[:120])
-	return "\n".join(lines + ["", summary(report)])
+	return "\n".join(lines + ["", summary(report)] + ([restartWanted()] if restartWanted() else []))
 
 
 def _tagResourceProbe():

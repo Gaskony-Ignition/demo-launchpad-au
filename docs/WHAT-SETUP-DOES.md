@@ -155,6 +155,12 @@ first recorded sample.
   install patches `connectURL` and nothing else, so pool settings anyone has
   tuned survive.
 - **It will not claim the gateway scripting project from another project.**
+- **It will not change shifts that are already there.** It writes the 3 × 8 h
+  roster only on a line that has never had one: every shift off, at the times the
+  tag definition starts out with, on a line that has never been started. Once a
+  line is running, its shifts are yours, moved or switched off, all of them
+  included. The `setupShifts` action of the `lp_init` route is the deliberate
+  way back to the standard roster.
 - **It will not scan when nothing was written.** A config scan reloads tag
   definitions, which restamps shift start times and zeroes run counters — so
   scanning on every press would throw away a shift in progress. The scan runs

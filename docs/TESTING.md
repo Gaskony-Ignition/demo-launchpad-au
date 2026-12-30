@@ -25,7 +25,7 @@ gateway. `KEEP=1` leaves it up; `node tests/kpi.js --only Trending` then runs pa
 | `tests/oee.js` | Every control on OEE's four pages and their popups |
 | `tests/kpi.js` | Every control on KPI's pages, apart from the dashboard editor |
 | `tests/dashboard.js` | The dashboards and their editor |
-| `tests/screens.js` | Every page, popup and transcript at 1366x640 and 1920x1080: nothing scrolls, is cut off, shows an error, or is in US units, dates or 12-hour time |
+| `tests/screens.js` | Every page, popup and transcript at 1366x640 and 1920x1080: nothing scrolls, is cut off on any side, shows an error, or is in US units, dates or 12-hour time |
 | `tests/rollover.js` | The scheduled scripts and the tag scripts that close an hour, a shift and a day |
 
 `tests/probe/` is a small WebDev project the tests install beside the demo, to read tags and rows. It is never part of
@@ -33,6 +33,9 @@ a release zip.
 
 On Edge one gateway holds one project, so the suites run twice, once for each. A test with nothing to run on there
 (Edge has no database) checks what Edge does instead.
+
+Any test fails if the gateway answers one of the page's own requests with an error. Contrast, names and keyboard
+access are checked by the accessibility gate of the release build, on every page in each of Ignition's six themes.
 
 ## Not covered here
 
@@ -47,14 +50,15 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Action | Surface | Test | Suite |
 | ------ | ------- | ---- | ----- |
 | Import the zips into a gateway without them | Install | `tests/install.js` the zips install, and every file they hold is on the gateway | standard, edge |
-| Import over an older release with Allow Overwrite | Install | `tests/install.js` the older release is installed, set up and used; the zips install; the upgrade kept the notes, rates and dashboards | upgrade, edge-upgrade |
+| Import over an older release with Allow Overwrite, and Set up this gateway | Install | `tests/install.js` the older release is installed, set up and used; the zips install; the upgrade kept the notes, shifts, rates, dashboards and history | upgrade, edge-upgrade |
 | Set up this gateway, on a bare gateway | Settings, both projects | `tests/install.js` Setup completes, and a page opened before it comes right on its own | standard, edge |
 | Set up this gateway, beside a connection of the same name that is not SQLite | Settings, both projects | `tests/install.js` Setup stops at a connection of the same name that is not SQLite, and creates nothing | standard |
 | Restart the gateway when Setup asks for it after an upgrade | Settings, both projects | `tests/install.js` Setup completes; Setup left no error in the log and no resource unsigned | upgrade, edge-upgrade |
 | Set up this gateway, when something is missing | Settings, both projects | `tests/setup.js` Check names what is missing, and Set up this gateway puts it back | standard, edge |
+| Set up this gateway, after changing shifts, rates and multipliers | Settings, OEE | `tests/setup.js` Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set | standard, edge |
 | Set up this gateway, when nothing is missing | Settings, both projects | `tests/screens.js` settings with the Check and Setup transcripts | standard, edge |
 | Check | Settings, both projects | `tests/setup.js` Check names what is missing; Update tags puts back a definition | standard, edge |
-| Update tags, then restart | Settings, both projects | `tests/setup.js` Update tags puts back a definition that is not this build's; after that restart the gateway is ready and counts each unit once | standard, edge |
+| Update tags, then restart | Settings, both projects | `tests/setup.js` Update tags puts back a definition that is not this build's; Setup and Check, in both projects, ask for that restart until it is done; after that restart the gateway is ready and counts each unit once | standard, edge |
 | Re-seed history | KPI Settings | `tests/setup.js` Repair columns and Re-seed history do what their routes do | standard, edge |
 | Repair columns | KPI Settings | `tests/setup.js` Repair columns and Re-seed history do what their routes do | standard, edge |
 | Appearance: choose a theme | OEE Settings | `tests/oee.js` Settings: each theme repaints the session | standard, edge |
@@ -70,24 +74,30 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Realtime intervals and Historical | OEE Line View | `tests/oee.js` Line View: realtime intervals and history redraw the charts | standard, edge |
 | Choose the period | OEE Production Summary | `tests/oee.js` Production Summary: each period sets the dates | standard, edge |
 | Line Summary | OEE Production Summary | `tests/oee.js` Production Summary: Line Summary adds up the period for every line | standard, edge |
-| Line, its interval and its line | OEE Production Summary | `tests/oee.js` Production Summary: Line shows the chosen line by hour, shift and day | standard, edge |
-| Choose the line the settings are for | OEE Settings | `tests/oee.js` Settings: the shift schedule popup writes the roster tags of the chosen line | standard, edge |
+| Line, its interval, its line, and Refresh the list | OEE Production Summary | `tests/oee.js` Production Summary: Line shows the chosen line by hour, shift and day | standard, edge |
+| Choose the line the settings are for; Refresh the list | OEE Settings | `tests/oee.js` Settings: the shift schedule popup writes the roster tags of the chosen line | standard, edge |
 | Shift Schedule: turn a shift on or off, set its start and stop | OEE Settings popup | `tests/oee.js` Settings: the shift schedule popup writes the roster tags of the chosen line | standard, edge |
-| Line Rates: set a rate on a line | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted | standard, edge |
+| Line Rates: set a rate on a line, by the minute and by the hour | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted | standard, edge |
 | Line Rates: outfeed and reject multipliers | OEE Settings popup | `tests/oee.js` Settings: the outfeed and reject multipliers write their tags | standard, edge |
-| Manage Rates: add, change, cancel, delete, and change your mind | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted | standard, edge |
+| Manage Rates: add, change, cancel, delete, change your mind, and what is refused | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted; what is typed as soon as the rate form opens is what is stored | standard, edge |
 | Project Settings: the target slider | OEE Settings popup | `tests/oee.js` Settings: the target slider decides which lines read as good | standard, edge |
 | Project Settings: read the database and tag folder | OEE Settings popup | `tests/oee.js` Settings: the project settings show the database and the tag folder in use, to read only | standard, edge |
-| Close a popup | OEE and KPI | `tests/oee.js` Settings: the shift schedule popup; `tests/kpi.js` a history popup fits the window and its close button works | standard, edge |
+| Close a popup | OEE and KPI | `tests/oee.js` Settings: the shift schedule popup; `tests/kpi.js` the history popup of Daily Production fits the window and its close button works | standard, edge |
 | Header buttons: Overview, Dashboard, Trending, Alarming, Settings | KPI, every page | `tests/kpi.js` header: the button of each page | standard, edge |
 | Header icons of a narrow window, by click and by key | KPI, every page | `tests/kpi.js` header: the five icons of a narrow window, by click and by key | standard, edge |
 | Unlock, write and lock the note | KPI Overview | `tests/kpi.js` Overview: the pencil unlocks the note, and the note lands in its tag | standard, edge |
+| Unlock, write and lock the note | KPI Dashboard | `tests/kpi.js` Dashboard: the pencil unlocks the note, and the note lands in its tag | standard, edge |
+| Read the day of a tile | KPI Overview | `tests/kpi.js` Overview: every tile draws its day, from its first reading on | standard, edge |
 | Open the history of a tile, by click and by key | KPI Overview | `tests/kpi.js` Overview: each tile opens its own history, by click and by key | standard, edge |
-| Open the history of Daily Production | KPI Overview | `tests/kpi.js` Overview: a history popup fits the window and its close button works | standard, edge |
+| Open the history of Daily Production | KPI Overview | `tests/kpi.js` Overview: the history popup of Daily Production fits the window and its close button works | standard, edge |
+| Open the history of Daily Production | KPI Dashboard | `tests/kpi.js` Dashboard: the history popup of Daily Production fits the window and its close button works | standard, edge |
 | Choose a line for the six values, and open the history of one | KPI Overview | `tests/kpi.js` Overview: the line dropdown changes the six values, and each opens its history | standard, edge |
 | Open the history of an active power bar | KPI Overview | `tests/kpi.js` Overview: an active power bar opens the history of its line | standard, edge |
+| Open the history of an active power bar | KPI Dashboard | `tests/kpi.js` Dashboard: an active power bar opens the history of its line | standard, edge |
 | Hourly trend: aggregation, and open it | KPI Overview | `tests/kpi.js` Overview: the trend changes its aggregation without opening, and opens on a click | standard, edge |
+| Hourly trend: aggregation, and open it | KPI Dashboard | `tests/kpi.js` Dashboard: the trend changes its aggregation without opening, and opens on a click | standard, edge |
 | Bar chart: Realtime, Historical, period, interval, aggregation, dates, and open it | KPI Overview | `tests/kpi.js` Overview: the bar chart follows its period, interval, aggregation and dates | standard, edge |
+| Bar chart: Realtime, Historical, period, interval, aggregation, dates, and open it | KPI Dashboard | `tests/kpi.js` Dashboard: the bar chart follows its period, interval, aggregation and dates | standard, edge |
 | Open the history of an indicator, gauge, value or sparkline | KPI Dashboard | `tests/kpi.js` Dashboard: an indicator, a gauge, a value and a sparkline open the history of their tag | standard, edge |
 | Browse tags and add one as a pen | KPI Trending | `tests/kpi.js` Trending: both pens have data, and a tag from the browser becomes a pen | standard, edge |
 | Acknowledge, shelve and unshelve an alarm; remove the filters | KPI Alarming | `tests/kpi.js` Alarming: an alarm can be filtered, acknowledged and shelved | standard, edge |

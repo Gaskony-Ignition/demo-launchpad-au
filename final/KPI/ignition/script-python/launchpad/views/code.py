@@ -326,7 +326,7 @@ def lineChartTrendColumns(self, value):
 	"""Build the trend column definitions for each tag, colouring the first two with the KPI theme colours."""
 	columns = []
 	
-	colors = ["var(--kpi-primary)", "var(--kpi-highlight)"]
+	colors = ["var(--kpi-primary)", "var(--kpi-secondary)"]
 	index = 0
 	
 	for tag in value:
@@ -408,6 +408,14 @@ def sparklineRealtimePath(self, value):
 		return "[{}]{}".format(provName, extractedPath)
 	
 	return getRealtimePath(value) if ":/tag:" in value else value
+
+
+def sparklineHistory(self, value):
+	"""Return the history's rows as documents, without the ones that hold no reading."""
+	# A step with no sample in or before it comes as 0 with a bad quality, and drawn it squashes the rest of the line flat.
+	names = list(value.getColumnNames())
+	return [dict([(name, value.getValueAt(row, name)) for name in names]) for row in range(value.getRowCount())
+	        if all([value.getQualityAt(row, col).isGood() for col in range(1, len(names))])]
 
 
 def sparklinePoints(self, value):
@@ -2046,10 +2054,7 @@ def settingsUpdateTags(self, event):
 		def progress(message):
 			view.custom.setupResult = message
 		report = launchpad.setup.run(progress=progress, force=True, tags=True)
-		view.custom.setupResult = launchpad.setup.detail(report) + (
-			"\n\nRESTART THE GATEWAY to finish: until you do, the previous "
-			"definition's script is still subscribed as well and the demo counts "
-			"more than once per tick.")
+		view.custom.setupResult = launchpad.setup.detail(report)
 	system.util.invokeAsynchronous(build)
 
 

@@ -1130,7 +1130,7 @@
                       "name": "LineSelection"
                     },
                     "position": {
-                      "basis": "200px",
+                      "basis": "290px",
                       "grow": 1,
                       "shrink": 0
                     },
@@ -1776,7 +1776,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -1870,7 +1870,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -2058,7 +2058,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -2985,7 +2985,7 @@
                           "viewParams": {},
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -3077,7 +3077,7 @@
                           "viewParams": {},
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -3265,7 +3265,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -4266,7 +4266,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -4360,7 +4360,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -4548,7 +4548,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -5641,7 +5641,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -5735,7 +5735,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -5923,7 +5923,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -7083,7 +7083,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -7177,7 +7177,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -7365,7 +7365,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -8258,7 +8258,7 @@
                           "viewParams": {},
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -8350,7 +8350,7 @@
                           "viewParams": {},
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -8538,7 +8538,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -9525,7 +9525,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -9619,7 +9619,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -9807,7 +9807,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -10886,7 +10886,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 95
                         },
                         {
                           "align": "center",
@@ -10980,7 +10980,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",
@@ -11168,7 +11168,7 @@
                           },
                           "viewPath": "Launchpad/Oee/Components/OeeBar",
                           "visible": true,
-                          "width": 80
+                          "width": 105
                         },
                         {
                           "align": "center",

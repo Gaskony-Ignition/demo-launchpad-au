@@ -314,7 +314,7 @@
                 "props": {
                   "style": {
                     "backgroundColor": "var(--oee-gray-a)",
-                    "classes": "launchpad/oee/text/label",
+                    "classes": "launchpad/oee/text/label launchpad/oee/loss",
                     "color": "var(--oee-ink-inverse)",
                     "fontWeight": "bold",
                     "textAlign": "center"
@@ -368,7 +368,7 @@
                 "props": {
                   "style": {
                     "backgroundColor": "var(--oee-gray-p)",
-                    "classes": "launchpad/oee/text/label",
+                    "classes": "launchpad/oee/text/label launchpad/oee/loss",
                     "color": "var(--oee-ink-inverse)",
                     "fontWeight": "bold",
                     "textAlign": "center"
@@ -422,8 +422,8 @@
                 "props": {
                   "style": {
                     "backgroundColor": "var(--oee-gray-q)",
-                    "classes": "launchpad/oee/text/label",
-                    "color": "var(--oee-ink-inverse)",
+                    "classes": "launchpad/oee/text/label launchpad/oee/loss",
+                    "color": "var(--oee-ink-strong)",
                     "fontWeight": "bold",
                     "textAlign": "center"
                   },
