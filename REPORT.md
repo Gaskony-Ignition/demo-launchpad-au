@@ -1,6 +1,8 @@
-RESULT: DONE 0723db31ae1f6be7a7e4720ea575ba5c9a43f378
+REVIEWFIX: IN PROGRESS
 
 # Release candidate 3.5.0
+
+The independent review found the candidate at 0723db3 not ready (`REVIEW.md` on `cloud/rc-3.5.0-review`). Every point is being fixed on `cloud/finish`; what follows describes the candidate as reviewed, and is not a pass.
 
 29/12/2026. The candidate is `cloud/rc-3.5.0`, at the commit above. It is the tested commit, `3ac10f0e0c1ff665665d86ad3b2e3432fb847f80` (`cloud/finish`), plus the `gate/` folder: `GATE.md`, the four zips, `SHA256SUMS`, `breaks.md` and the logs. Nothing was tagged, released or merged, and no pull request was opened.
 
