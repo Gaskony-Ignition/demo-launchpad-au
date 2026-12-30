@@ -5087,7 +5087,7 @@
                           "viewParams": {},
                           "viewPath": "",
                           "visible": true,
-                          "width": ""
+                          "width": 65
                         },
                         {
                           "align": "center",
@@ -5179,7 +5179,7 @@
                           "viewParams": {},
                           "viewPath": "",
                           "visible": true,
-                          "width": ""
+                          "width": 65
                         },
                         {
                           "align": "center",
@@ -10332,7 +10332,7 @@
                           "viewParams": {},
                           "viewPath": "",
                           "visible": true,
-                          "width": ""
+                          "width": 65
                         },
                         {
                           "align": "center",
@@ -10424,7 +10424,7 @@
                           "viewParams": {},
                           "viewPath": "",
                           "visible": true,
-                          "width": ""
+                          "width": 65
                         },
                         {
                           "align": "center",

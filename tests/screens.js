@@ -23,8 +23,10 @@ const measure = (page) => page.evaluate((own) => {
   }
   for (const e of live) {
     // Text cut by the box that clips it, on any side, in tables (left and right) and charts as well.
-    if (e.children.length || e.tagName === 'TEXTAREA' || !e.textContent.trim()) continue;
-    const range = document.createRange(); range.selectNodeContents(e); const b = range.getBoundingClientRect();
+    // Its own text, not its children's: a table heading holds its sort arrows beside it.
+    const texts = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!texts.length || e.tagName === 'TEXTAREA') continue;
+    const range = document.createRange(); range.setStartBefore(texts[0]); range.setEndAfter(texts[texts.length - 1]); const b = range.getBoundingClientRect();
     if (!b.width) continue;
     const inOwn = own.some((q) => e.closest(q));
     const st = getComputedStyle(e); const drawn = !!e.closest('svg'); const say = (what) => out.push(`${what}: ${where(e)} "${e.textContent.trim().slice(0, 30)}"`);
