@@ -1,5 +1,36 @@
 REVIEWFIX: IN PROGRESS
 
+# Fixing the review of 3.5.0
+
+30/12/2026, 03:29 UTC. The work is on `cloud/finish` at `3730a13475ddf4cd17e3c1f9fa12b5b37d394b21`, marked work in progress. **The full matrix has not run on it**, and `cloud/rc-3.5.0` is still the candidate that failed review.
+
+"Fixed" below means changed and seen working on a gateway. The suites named are the ones that have passed since; none of it is gated yet.
+
+| Point | State |
+| ----- | ----- |
+| 1 Setup overwrites the shifts | Fixed. Setup writes the roster only on a line that has never had one: all three shifts off, at the times the tag definition starts with, and the line never started. A user who switches every shift off keeps the times Setup gave and a started line, so it is told apart. Tests added to setup and both upgrades; passed on standard (setup) and on the Edge upgrade. The standard upgrade has still to run |
+| 2 Production Summary cut off | Fixed. The screen test now compares left and right, tables and charts, and found more: the dashboard charts, the alarm table and Trending, also fixed. 37 of 37 on standard |
+| 3 Contrast in the light themes | Fixed but for the last run: 0 findings on OEE in all six themes. KPI had 19, 19 and 1 left in the light themes, on Alarming and Trending; those are changed and not checked again |
+| 4 (product 1) chosen page and mode | Fixed, tested by the colour painted |
+| 5 (product 2, 3) rate names | Fixed: blank, used and zero are refused with a message, on both editions |
+| 6 (product 4) unit label | Fixed |
+| 7 (product 5) Historical axis | Fixed |
+| 8 (product 6) Dashboard 2 labels | Fixed |
+| 9 (product 7) Q label | Fixed: a letter shows only where it fits |
+| 10 (product 8) HTTP 500 on Edge | Fixed. Cause: the view was saved with the tag browser at a history provider Edge does not have, and asked for it before the binding gave the right one. TagSetup's tag tree had the same kind of fault. Every test now fails on an error 500 |
+| 11 (product 9) restart request | Fixed: Setup and Check, in both projects, ask until the restart is done |
+| 12 (test 10, 11) around midnight | Tests corrected; the round across 23:00 to 01:00 has still to run |
+| 13 (test 12) the lost unit | A product fault, reproduced 7 times in 987. The gateway showed the form first and sent its defaults about 100 ms later, over what was typed. The form is now filled before it is shown. The same kind of field in three other forms is disabled until its value is there |
+| 14 (test 13, 14, 15) | Fixed: the upgrade test checks shifts, rates, dashboards and history on both editions; an hourly rate is set; the alarm dates must be of the last two days |
+| 15 (documents 16) | Fixed: 82 actions listed, each with a test |
+| 16 (documents 17) `GATE.md` | Left: it is written again with the new candidate |
+
+Found on the way and fixed: deleting a rate just after another could delete the wrong one; a KPI sparkline drew a zero at its start for some minutes of every quarter of an hour; the two lines of a KPI trend had one colour.
+
+Still to run or do: the accessibility check of KPI in the light themes; the break records for these fixes; the README pictures; the release build with its gates; all six suites on fresh gateways, one round across midnight; the four suites on the new zips; the new candidate.
+
+What follows describes the candidate as it was reviewed, and is not a pass.
+
 # Release candidate 3.5.0
 
 The independent review found the candidate at 0723db3 not ready (`REVIEW.md` on `cloud/rc-3.5.0-review`). Every point is being fixed on `cloud/finish`; what follows describes the candidate as reviewed, and is not a pass.
