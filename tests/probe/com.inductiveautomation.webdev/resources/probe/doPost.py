@@ -22,8 +22,12 @@ def doPost(request, session):
 		elif "alarms" in ask:
 			out = [[str(a.getSource()), str(a.getState()), str(a.getId())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
 		elif "closeSessions" in ask:
+			from java.lang import IllegalArgumentException
 			for s in system.perspective.getSessionInfo():
-				system.perspective.closeSession("", s["id"])
+				try:
+					system.perspective.closeSession("", s["id"])
+				except IllegalArgumentException:
+					pass  # it ended on its own meanwhile
 			out = len(system.perspective.getSessionInfo())
 		elif "scan" in ask:
 			from com.inductiveautomation.ignition.gateway import IgnitionGateway
