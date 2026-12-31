@@ -43,6 +43,12 @@ Also fixed on the way: deleting a rate straight after another could delete the w
 6. The release build with its gates, then standard, upgrade, edge and edge-upgrade on the four new zips.
 7. The candidate: `cloud/rc-3.5.0` goes forward from its present commit, never by force. Merge `cloud/finish` into it, replace `gate/`, and do not repeat "nothing cut off" beyond what the test checks. Then `REVIEWFIX: DONE <sha>` here.
 
+### Progress, 31/12/2026
+
+- Step 1 done, at 74bdeda: standard upgrade from the published v3.4.1, all six suites, 117 of 117 (`install` 5, `setup` 22, `oee` 22, `kpi` 24, `dashboard` 7, `screens` 37). The shifts, rate, multiplier, notes, dashboard and history set on v3.4.1 are all kept.
+- Step 2 done: `unit7.js` for 8 minutes, 0 lost of 994.
+- Step 3 running: the light ink is caught (22 contrast findings in the light theme). The others follow.
+
 ## How gateways and suites run here
 
 - Start Docker with `dockerd > /tmp/dockerd.log 2>&1 &`. The image is `inductiveautomation/ignition:8.3.10`, port 8091, one gateway at a time.
