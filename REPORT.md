@@ -55,7 +55,8 @@ Also fixed on the way: deleting a rate straight after another could delete the w
   - Tests: Line View prints one date, not two, when the last 24 hours fall on one day. On Edge, KPI's tests never did the restart that Update tags asks for, so two screens failed at any hour.
 
 - The round also caught, once, an upgrade that put every line's rate and multipliers back to stock. Setup took the gateway for a new one because the simulator's counters read nothing at that moment. Fixed in b51e17c; the new test in `setup` shows exactly that loss on the old build.
-- The round starts again at 15:00 UTC on b51e17c. Then the matrix, the release build, the release zips and the candidate.
+- The round started again at 15:00 UTC on b51e17c. By 00:28 on its clock: two full rounds of the four suites and a third standard, all passed, over midnight, the end of the month and the end of the year. The upgrade alone, 10 more times before it: 10 passed.
+- Then, unattended and in one chain: the matrix, the release build, the release zips. The candidate is last.
 
 ### Small faults for the next version
 
