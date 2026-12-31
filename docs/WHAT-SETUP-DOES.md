@@ -144,6 +144,11 @@ new gateway: it draws its band round each tag's present value. On a gateway
 whose history is current, it still fills in any tag that has none behind its
 first recorded sample.
 
+The historian shows nothing for a time before a tag was made, or in a month it
+has no partition for. So in KPI's own database the seeding makes each seeded tag
+as old as its first sample, and in the first days of a month it adds the
+partition of the month before.
+
 ## What it will not do
 
 - **It will not overwrite a database connection it does not recognise.** If a
