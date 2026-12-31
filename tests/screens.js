@@ -53,6 +53,9 @@ const measure = (page) => page.evaluate((own) => {
   }
   for (const chart of document.querySelectorAll('.time-series-chart-component')) {
     const range = chart.querySelector('.time-range-display'); const ticks = [...chart.querySelectorAll('.ia_timeAxis text')].map((x) => x.getBoundingClientRect().bottom);
+    // The last label stands on the plot's right edge in one hour of three, half of it beyond: there has to be room at any hour.
+    const plot = chart.querySelector('svg.ia_chartContainer'); const half = Math.max(0, ...[...chart.querySelectorAll('.ia_timeAxis text')].map((x) => x.getBoundingClientRect().width / 2));
+    if (plot && seen(plot) && half > chart.getBoundingClientRect().right - plot.getBoundingClientRect().right + 1) out.push(`no room for the last label: ${where(chart)}`);
     if (range && seen(range) && ticks.length && Math.max(...ticks) > range.getBoundingClientRect().top + 2) out.push(`axis labels under the range: ${where(chart)}`);
   }
   for (const e of document.querySelectorAll('[data-component="ia.input.dropdown"]')) if (seen(e) && e.clientWidth < 70) out.push(`squashed: ${where(e)} ${e.clientWidth} wide`);

@@ -223,6 +223,10 @@ html {
 .time-range-display .divider, .time-series-chart-component .legend-container * {
 	color: var(--kpi-ink) !important;
 }
+/* Room for half of the widest label, day and time: the last one can stand on the plot's right edge. */
+.time-series-chart-component {
+	padding-right: 30px !important;
+}
 .time-series-chart-component text {
 	fill: var(--kpi-ink) !important;
 }
