@@ -75,6 +75,8 @@ const NOTE = 'kept over the upgrade';
 const store = (file) => `${DATA}/${file}`;
 // Taken once: the release under test may be read on the other side of a midnight.
 const yesterday = (() => { const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 1); return { from, to: +from + 86400e3 - 1, day: t.isoDay(1) }; })();
+// Releases before 3.5.0 seeded no KPI history for the month before the one they were set up in.
+const OLD_MONTH = yesterday.from.getMonth() !== new Date().getMonth();
 const mine = {
   rates: async () => (EDGE ? t.stored('launchpad-oee/rate.json').filter((r) => r.rate_name === 'Mine').map((r) => [r.uom, r.target_rate, r.interval])
     : sql('OEE', "SELECT uom, target_rate, interval FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'")),
@@ -109,7 +111,7 @@ if (UPGRADE) {
       else await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine', row_gutter_size = 9 WHERE id = 2", db: 'KPI' });
     }
     before = await mine.history();
-    ok(Object.values(before).flat().every((n) => n > 0) && !(before.samples < 50), `history to keep: ${JSON.stringify(before)}`);
+    ok([...(before.hour || []), ...(before.shift || [])].every((n) => n > 0) && (OLD_MONTH || !(before.samples < 50)), `history to keep: ${JSON.stringify(before)}`);
   }, { serial: true, before: true });
 }
 
@@ -198,7 +200,9 @@ if (UPGRADE) {
       same(await tag(`${p}/Notepad`), NOTE, `${p} note`);
       same(inside('md5sum', `${DATA}/projects/${t.project(p)}/ignition/global-props/data.bin`).slice(0, 32), '09d72c9db67fa5bcc763dab27816d0c8', `${p} global-props`);
     }
-    same(await mine.history(), before, "yesterday's hours, shifts and samples, and their production");
+    const now = await mine.history();
+    if (OLD_MONTH && before.samples < 50) { ok(now.samples >= 90, `yesterday's samples, which only this release can seed: ${now.samples}`); now.samples = before.samples; }
+    same(now, before, "yesterday's hours, shifts and samples, and their production");
     if (PROJECTS.includes('OEE')) {
       await t.ownSettings.check('after the upgrade, Setup and the restart');
       same(await mine.rates(), [['cases', 12, 'minute']], 'the rate');
