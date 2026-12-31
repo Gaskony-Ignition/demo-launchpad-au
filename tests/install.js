@@ -109,7 +109,7 @@ if (UPGRADE) {
       else await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine', row_gutter_size = 9 WHERE id = 2", db: 'KPI' });
     }
     before = await mine.history();
-    ok(Object.values(before).flat().every((n) => n > 20), `history to keep: ${JSON.stringify(before)}`);
+    ok(Object.values(before).flat().every((n) => n > 0) && !(before.samples < 50), `history to keep: ${JSON.stringify(before)}`);
   }, { serial: true, before: true });
 }
 

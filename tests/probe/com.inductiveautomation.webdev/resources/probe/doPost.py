@@ -17,8 +17,9 @@ def doPost(request, session):
 		elif "historyRows" in ask:
 			now = system.date.now()
 			start = system.date.fromMillis(ask["from"]) if "from" in ask else system.date.addHours(now, -ask["hours"])
-			# Asked up to now and counted up to "to": a range that ends before the tag was made finds nothing, seeded or not.
-			rows = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=start, endDate=now, returnSize=-1)
+			# Counted up to "to" and asked up to now, unless "alone": a range that ends before the tag was made can find nothing.
+			end = system.date.fromMillis(ask["to"]) if ask.get("alone") else now
+			rows = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=start, endDate=end, returnSize=-1)
 			out = len([r for r in range(rows.getRowCount()) if start.getTime() <= rows.getValueAt(r, 0).getTime() <= ask.get("to", now.getTime())])
 		elif "alarms" in ask:
 			out = [[str(a.getSource()), str(a.getState()), str(a.getId())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]

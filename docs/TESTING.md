@@ -59,7 +59,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Set up this gateway, after changing shifts, rates and multipliers | Settings, OEE | `tests/setup.js` Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set | standard, edge |
 | Set up this gateway, when nothing is missing | Settings, both projects | `tests/screens.js` settings with the Check and Setup transcripts | standard, edge |
 | Check | Settings, both projects | `tests/setup.js` Check names what is missing; Update tags puts back a definition | standard, edge |
-| Update tags, then restart | Settings, both projects | `tests/setup.js` Update tags puts back a definition that is not this build's; Setup and Check, in both projects, ask for that restart until it is done; after that restart the gateway is ready and counts each unit once | standard, edge |
+| Update tags, then restart | Settings, both projects | `tests/setup.js` Update tags puts back a definition that is not this build's; Setup and Check, in both projects, ask for that restart until it is done; after that restart the gateway is ready and counts each unit once; on Edge, KPI: after that restart the gateway is ready | standard, edge |
 | Re-seed history | KPI Settings | `tests/setup.js` Repair columns and Re-seed history do what their routes do | standard, edge |
 | Repair columns | KPI Settings | `tests/setup.js` Repair columns and Re-seed history do what their routes do | standard, edge |
 | Appearance: choose a theme | OEE Settings | `tests/oee.js` Settings: each theme repaints the session | standard, edge |

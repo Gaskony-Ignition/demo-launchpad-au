@@ -147,10 +147,11 @@ if (!EDGE) {
     const began = Math.min(Date.now() - 86400e3, end - 3600e3);
     const put = (text, args = []) => ask({ update: text, args, db: 'KPI' });
     await put('UPDATE sqlth_partitions SET start_time = ? WHERE pname = ?', [began, name]);
+    await put('UPDATE sqlth_te SET created = ? WHERE retired IS NULL', [Date.now() - 3600e3]);  // and its tags an hour ago
     try {
       const r = await act('KPI', 'backfill', '&force=1');
       ok(!r.samplesOutsideAnyPartition, `samples with nowhere to go: ${JSON.stringify(r).slice(0, 300)}`);
-      const n = await ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: Date.now() - 47 * 3600e3, to: began - 1 });
+      const n = await ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: Date.now() - 47 * 3600e3, to: began - 1, alone: true });
       const want = Math.floor((began - Date.now() + 47 * 3600e3) / 900e3);
       ok(n >= want - 2, `${n} samples from before the month, want ${want}`);
     } finally {
@@ -270,6 +271,13 @@ test('Setup and Check, in both projects, ask for that restart until it is done',
     await page.getByText(/SETUP COMPLETE/).waitFor();
     await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
   }
+}, { serial: true });
+
+// On Edge KPI has a gateway of its own, and its own restart to do.
+if (process.env.LP_ONE === 'KPI') test('KPI: after that restart the gateway is ready', async () => {
+  docker('restart', t.CONTAINER);
+  await t.until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
+  await becomes('everything in place', async () => { const r = await route('KPI', 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);
 }, { serial: true });
 
 test('OEE: after that restart the gateway is ready and counts each unit once', async () => {

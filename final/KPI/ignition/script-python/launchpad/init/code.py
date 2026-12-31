@@ -253,8 +253,8 @@ def _coverBack(drvIds, startMs):
 		if first <= startMs:
 			break
 		begin = system.date.addMonths(system.date.fromMillis(first), -1)
-		# The middle of the month names it, whichever zone its first moment was taken in.
-		made = "%s_%s" % (name.rsplit("_", 2)[0], system.date.format(system.date.addDays(begin, 14), "yyyy_MM"))
+		stem, year, month = name.rsplit("_", 2)
+		made = "%s_%04d_%02d" % ((stem, int(year), int(month) - 1) if int(month) > 1 else (stem, int(year) - 1, 12))
 		tx = system.db.beginTransaction(database=db())
 		try:
 			for (sql,) in system.db.runPrepQuery(
@@ -555,6 +555,12 @@ def backfill(hours=48, step=15, force=False):
 					args.extend([tid, int(round(v)) if isInt else v, ts])
 				system.db.runPrepUpdate(sql, args, database=db())
 				total += len(part)
+		# The historian passes over a tag for any time before it was made, so it is made as old as its seed;
+		# not where an earlier tag of the same path holds that time.
+		system.db.runPrepUpdate(
+			"UPDATE sqlth_te SET created = ? WHERE id = ? AND created > ? AND NOT EXISTS "
+			"(SELECT 1 FROM sqlth_te old WHERE old.tagpath = sqlth_te.tagpath AND old.id <> sqlth_te.id AND old.retired > ?)",
+			[startMs, tagid, startMs, startMs], database=db())
 	out = {"rows": total, "gateway": sysName, "tags": len(tags),
 	       "partitions": sorted(buckets.keys()),
 	       "tagsSeeded": len(tags) - skipped, "tagsSkipped": skipped,
