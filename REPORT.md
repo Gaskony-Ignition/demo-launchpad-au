@@ -47,7 +47,15 @@ Also fixed on the way: deleting a rate straight after another could delete the w
 
 - Step 1 done, at 74bdeda: standard upgrade from the published v3.4.1, all six suites, 117 of 117 (`install` 5, `setup` 22, `oee` 22, `kpi` 24, `dashboard` 7, `screens` 37). The shifts, rate, multiplier, notes, dashboard and history set on v3.4.1 are all kept.
 - Step 2 done: `unit7.js` for 8 minutes, 0 lost of 994.
-- Step 3 running: the light ink is caught (22 contrast findings in the light theme). The others follow.
+- Step 3 done: every missing break is caught (old roster, reseeded history, the restart request, Trending's saved path on Edge, the light ink, the self-heal guard at midnight).
+- Step 4 done: seven new pictures. Taking them showed a fault, fixed in 1503fdf with a test in `oee` and `kpi`: after going to a page by its address and back by a header button, the button of the page before stayed lit.
+- c3f6416: `LP_CLOCK=23 tests/run.sh ...` runs across a midnight. The upgrade test's count of yesterday's KPI samples was always 1, so it proved nothing; it counts properly now.
+- Running: the four suites on a clock that goes from 23:00 to 01:00, at c3f6416. Then the whole matrix at the same commit, steps 6 and 7.
+
+### Small faults for the next version
+
+- A KPI chart is empty when the whole range picked ends before the projects were installed, though Setup seeded history for it. The historian passes over a tag for any time before it was made. A range up to today shows it.
+- KPI Overview at about 1600x1000: the hour labels under the bar chart touch each other.
 
 ## How gateways and suites run here
 
