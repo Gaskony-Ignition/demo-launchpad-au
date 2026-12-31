@@ -1,6 +1,6 @@
 // OEE: every control on its four pages and their popups.
 const t = require('./lib');
-const { test, ok, same, becomes, tag, setTag, sql, choose, type, button } = t;
+const { test, ok, same, becomes, tag, setTag, sql, choose, type, fill, button } = t;
 
 const drops = (page) => page.locator('.ia_dropdown:visible');
 const box = (page) => page.locator('.ia_popup').last();
@@ -283,13 +283,13 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   const said = (what) => box(page).getByText(what, { exact: true }).waitFor();
   const before = await rates();
   await button(box(page), 'Save New Rate').click(); await said('Give the rate a name.');
-  await input(0).fill('   '); await input(0).blur(); await button(box(page), 'Save New Rate').click(); await said('Give the rate a name.');
-  await input(0).fill('default'); await input(0).blur(); await button(box(page), 'Save New Rate').click(); await said('There is already a rate called default.');
-  await input(0).fill('Fast'); await input(0).blur(); await type(page, input(1), 0); await button(box(page), 'Save New Rate').click(); await said('The rate has to be above 0.');
+  await fill(page, input(0), '   '); await button(box(page), 'Save New Rate').click(); await said('Give the rate a name.');
+  await fill(page, input(0), 'default'); await button(box(page), 'Save New Rate').click(); await said('There is already a rate called default.');
+  await fill(page, input(0), 'Fast'); await type(page, input(1), 0); await button(box(page), 'Save New Rate').click(); await said('The rate has to be above 0.');
   same(await rates(), before, 'the rates after four that were refused');
   await said('Ideal number of units per hour');
   await type(page, input(1), 1200);
-  await input(2).fill('cartons'); await input(2).blur();
+  await fill(page, input(2), 'cartons');
   await button(box(page), 'Save New Rate').click();
   await becomes('the new rate stored', async () => (await rates()).find((r) => r[0] === 'Fast'), ['Fast', 'cartons', 1200, 'hour']);
 
@@ -301,8 +301,8 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await button(page, 'Manage Rates').click();
   await row('Fast').click();
   await becomes('the rate in the form', () => input(1).inputValue(), (v) => num(v) === 1200);
-  await input(0).fill('default'); await input(0).blur(); await button(box(page), 'Save Changes').click(); await said('There is already a rate called default.');
-  await input(0).fill('Fast'); await input(0).blur();
+  await fill(page, input(0), 'default'); await button(box(page), 'Save Changes').click(); await said('There is already a rate called default.');
+  await fill(page, input(0), 'Fast');
   await type(page, input(1), 18);
   await choose(page, box(page).locator('.ia_dropdown'), '/minute');
   await said('Ideal number of units per minute');
@@ -355,7 +355,7 @@ test('Settings: what is typed as soon as the rate form opens is what is stored',
   for (const [name, first] of [['Quick 1', 0], ['Quick 2', 2], ['Quick 3', 0], ['Quick 4', 2]]) {
     await button(page, 'Add New Rate').click();
     const typed = { 0: name, 2: 'cartons' };
-    for (const n of [first, 2 - first]) { await input(n).fill(typed[n]); await input(n).blur(); }
+    for (const n of [first, 2 - first]) { await fill(page, input(n), typed[n]); }
     await button(box(page), 'Save New Rate').click();
     await becomes(`${name} stored`, async () => (await rates()).find((r) => r[0] === name), [name, 'cartons', 1, 'hour']);
     await becomes('the form closed', () => button(box(page), 'Save New Rate').isVisible(), false);

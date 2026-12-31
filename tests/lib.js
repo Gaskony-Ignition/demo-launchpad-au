@@ -81,6 +81,22 @@ async function pickDay(page, input, date) {
   await cal.locator('.iaDayTile:not(.filler)').getByText(String(date.getDate()), { exact: true }).click();
   await page.keyboard.press('Escape');
 }
+// Type in a text field, leave it, and wait for the gateway's answer to it. Two fields left within some 20 ms of each other,
+// as only a test can, now and then leave Ignition's answer to the second unsent until the session does something else, and
+// the browser holds the next click until it has that answer.
+async function fill(page, field, value) {
+  const { sent } = page.answers;
+  await field.fill(value); await field.blur();
+  await gw.until(`the gateway's answer to "${value}"`, async () => page.answers.sent > sent && page.answers.had.has(page.answers.sent), 20000, 5);
+}
+function watchAnswers(page) {
+  page.answers = { sent: 0, had: new Set() };
+  page.on('websocket', (ws) => {
+    Object.assign(page.answers, { sent: 0, had: new Set() });
+    ws.on('framesent', (f) => { const m = /^sync:\{"sync":(\d+)/.exec(String(f.payload)); if (m) page.answers.sent = Number(m[1]); });
+    ws.on('framereceived', (f) => { const m = /"sync":\[([\d,]+)\]/.exec(String(f.payload)); if (m) m[1].split(',').forEach((n) => page.answers.had.add(Number(n))); });
+  });
+}
 // A numeric entry field takes typing only after a double click.
 async function type(page, field, value) {
   await field.dblclick();
@@ -106,6 +122,7 @@ async function run() {
     const ctx = await browser.newContext({ viewport: t.size || { width: 1366, height: 640 }, userAgent: gw.UA, locale: 'en-AU', acceptDownloads: true });
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
+    watchAnswers(page);
     const failed = [];  // a request the page makes on its own shows only in the browser's console
     ctx.on('response', (r) => { if (r.status() === 500) { failed.push(r.url()); if (process.env.LP_DBG) console.log(new Date().toISOString(), page.url(), r.url()); } });
     const started = Date.now();
@@ -138,4 +155,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, isoDay, same, ok, becomes, choose, pickDay, type, button, chosen, ownSettings };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, isoDay, same, ok, becomes, choose, pickDay, type, fill, button, chosen, ownSettings };
