@@ -1,8 +1,8 @@
-REVIEWFIX: PAUSED 74bdedab6faf90f400632cf88a9dd009aec5bdea
+REVIEWFIX: IN PROGRESS
 
 # Resume here
 
-30/12/2026, 03:55 UTC. This section is for a session that has seen none of the work.
+Taken up again on 31/12/2026, 11:50 UTC, at step 1 of "What is left"; nothing has changed on `cloud/finish` yet. This section is for a session that has seen none of the work.
 
 - **The work:** branch `cloud/finish`, commit `74bdedab6faf90f400632cf88a9dd009aec5bdea`. Its commits since the review are marked `wip`.
 - **Not run on it:** the full matrix, the round across midnight, the release build and its gates, and anything on new zips. No new candidate exists. `cloud/rc-3.5.0` (0723db3) is still the one that failed review; its text is `REVIEW.md` on `cloud/rc-3.5.0-review`.
