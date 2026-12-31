@@ -1,0 +1,4 @@
+FAIL  header: the current page stands out after going to one by its address and back by a button
+      Overview stands out: still ["Settings"], want ["Overview"]
+      /tmp/lp-shots/header-the-current-page-stands-out-after-going-to-one-by-its-address-and-back-by.png
+oee.js: 0 of 1 passed

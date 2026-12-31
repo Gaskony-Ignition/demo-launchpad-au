@@ -1,0 +1,7 @@
+a11y-check, light theme: 22 findings, all colour contrast
+  OEE/ color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  OEE/ color-contrast: #14181a on #0e6794 2.88:1 (10.5pt (14px))
+  OEE/line-view color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  KPI/ color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  KPI/alarming color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  KPI/dashboard color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))

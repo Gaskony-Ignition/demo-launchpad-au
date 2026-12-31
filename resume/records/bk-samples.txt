@@ -1,0 +1,10 @@
+ok    the older release is installed, set up and used (40.8 s)
+ok    the zips install, and every file they hold is on the gateway (4.9 s)
+ok    Setup completes, and a page opened before it comes right on its own (62.8 s)
+ok    Setup left no error in the log and no resource unsigned (4.9 s)
+FAIL  the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties
+      yesterday's hours, shifts and samples, and their production: got {"hour":[168,134558],"shift":[21,107767],"samples":97}, want {"hour":[168,134558],"shift":[21,107767],"samples":96}
+      /tmp/lp-work/bk/samples/shots/the-upgrade-kept-the-notes-shifts-rates-dashboards-and-history-and-brought-the-s.png
+install.js: 4 of 5 passed
+logs: /tmp/lp-work/bk/samples
+FAILED

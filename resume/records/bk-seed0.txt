@@ -1,0 +1,7 @@
+== OEE on Edge
+ok    the zips install, and every file they hold is on the gateway (9.5 s)
+ok    Setup completes, and a page opened before it comes right on its own (64.0 s)
+ok    Setup left no error in the log and no resource unsigned (3.0 s)
+install.js: 3 of 3 passed
+logs: /tmp/lp-work/bk/seed
+ALL PASSED

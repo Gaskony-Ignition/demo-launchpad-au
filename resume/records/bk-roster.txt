@@ -1,0 +1,10 @@
+ok    the older release is installed, set up and used (40.5 s)
+ok    the zips install, and every file they hold is on the gateway (4.2 s)
+ok    Setup completes, and a page opened before it comes right on its own (61.2 s)
+ok    Setup left no error in the log and no resource unsigned (5.4 s)
+FAIL  the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties
+      the user's settings after the upgrade, Setup and the restart: got {"Line 4/Schedule/2/StartTime":600,"Line 4/Schedule/1/StopTime":600,"Line 5/Schedule/3/ShiftEnabled":true,"Line 6/Schedule/1/ShiftEnabled":true,"Line 6/Schedule/2/ShiftEnabled":true,"Line 6/Schedule/3/ShiftEnabled":true,"Line 3/Config/TargetRate":12,"Line 3/Config/OutfeedFactor":2}, want {"Line 4/Schedule/2/StartTime":630,"Line 4/Schedule/1/StopTime":630,"Line 5/Schedule/3/ShiftEnabled":false,"Line 6/Schedule/1/ShiftEnabled":false,"Line 6/Schedule/2/ShiftEnabled":false,"Line 6/Schedule/3/ShiftEnabled":false,"Line 3/Config/TargetRate":12,"Line 3/Config/OutfeedFactor":2}
+      /tmp/lp-work/bk/roster/shots/the-upgrade-kept-the-notes-shifts-rates-dashboards-and-history-and-brought-the-s.png
+install.js: 4 of 5 passed
+logs: /tmp/lp-work/bk/roster
+FAILED

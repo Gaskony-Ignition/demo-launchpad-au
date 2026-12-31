@@ -1,0 +1,17 @@
+ok    the zips install, and every file they hold is on the gateway (7.5 s)
+ok    Setup stops at a connection of the same name that is not SQLite, and creates nothing (4.4 s)
+ok    Setup completes, and a page opened before it comes right on its own (107.7 s)
+ok    Setup left no error in the log and no resource unsigned (1.5 s)
+install.js: 4 of 4 passed
+ok    before: every line has a row for the hour and the shift in progress, and a wrong anchor and old rows are planted (0.1 s)
+ok    every five minutes: the self-heal puts a wrong anchor right (219.8 s)
+ok    a shift change closes the row of the old shift and opens one for the new, on every line (180.3 s)
+FAIL  midnight closes the last hour with its production, opens the first, and starts the day again
+      rows of 23:00 without their figures: got [{"line_name":"Line 1","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 2","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 3","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 4","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 5","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 6","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 7","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0}], want []
+      /tmp/lp-work/bk/guard/shots/midnight-closes-the-last-hour-with-its-production-opens-the-first-and-starts-the.png
+ok    the pages can read the live hours beside the seeded ones (0.0 s)
+ok    midnight purges rows older than 335 days and keeps the rest (0.0 s)
+ok    no script failed on the way (0.0 s)
+rollover.js: 6 of 7 passed
+logs: /tmp/lp-work/bk/guard
+FAILED

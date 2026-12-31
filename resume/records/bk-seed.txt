@@ -1,0 +1,7 @@
+cat: /usr/local/bin/ignition/data/launchpad-oee/hour/2026-12-30.json: No such file or directory
+FAIL  OEE route: initTables leaves existing tables alone; seedHistory replaces the history
+      Command failed: docker exec launchpad-install-test cat /usr/local/bin/ignition/data/launchpad-oee/hour/2026-12-30.json
+      cat: /usr/local/bin/ignition/data/launchpad-oee/hour/2026-12-30.json: No such file or directory
+      
+      /tmp/lp-shots/OEE-route-initTables-leaves-existing-tables-alone-seedHistory-replaces-the-histo.png
+setup.js: 0 of 1 passed

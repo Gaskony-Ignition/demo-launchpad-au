@@ -1,0 +1,7 @@
+ok    the zips install, and every file they hold is on the gateway (7.6 s)
+ok    Setup stops at a connection of the same name that is not SQLite, and creates nothing (4.9 s)
+ok    Setup completes, and a page opened before it comes right on its own (105.3 s)
+ok    Setup left no error in the log and no resource unsigned (3.8 s)
+install.js: 4 of 4 passed
+logs: /tmp/lp-work/bk/restart
+ALL PASSED

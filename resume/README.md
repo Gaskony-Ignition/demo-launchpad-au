@@ -17,3 +17,8 @@ author's workspace, which holds the shared build script), `TOOLKIT` (the shared 
 | `mkbreaks.py` | Writes `breaks.md` from `records/` |
 | `unit7.js <seconds>` | Fills the rate form as it opens, over and over, and counts what is lost |
 | `records/` | What the break demos printed; `breaks.md` is the text for `gate/breaks.md` |
+| `env.sh` | What the others need set |
+| `pics.js <folder>` | The README's seven pictures |
+| `mkzips.py <name>` | Copies of the four zips with one thing broken, for the breaks that need an install |
+| `midnight.sh` | The four suites, again and again, on a clock from 23:00 to 01:00. Start it as an hour begins |
+| `release-notes-draft.md` | The notes for the release |

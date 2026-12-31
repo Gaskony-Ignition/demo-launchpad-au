@@ -54,6 +54,9 @@ Also fixed on the way: deleting a rate straight after another could delete the w
   - On the first two days of a month, Setup seeded KPI history for the days since the month began and dropped the rest, and still said it was complete (v3.4.1 does the same). It seeds all 48 hours now, and they show. The same fix fills a chart whose range ends before the install.
   - Tests: Line View prints one date, not two, when the last 24 hours fall on one day. On Edge, KPI's tests never did the restart that Update tags asks for, so two screens failed at any hour.
 
+- The round also caught, once, an upgrade that put every line's rate and multipliers back to stock. Setup took the gateway for a new one because the simulator's counters read nothing at that moment. Fixed in b51e17c; the new test in `setup` shows exactly that loss on the old build.
+- The round starts again at 15:00 UTC on b51e17c. Then the matrix, the release build, the release zips and the candidate.
+
 ### Small faults for the next version
 
 - KPI Overview at about 1600x1000: the hour labels under the bar chart touch each other.

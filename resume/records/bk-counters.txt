@@ -1,0 +1,4 @@
+FAIL  OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again
+      the user's settings after Setup: got {"Line 4/Schedule/2/StartTime":630,"Line 4/Schedule/1/StopTime":630,"Line 5/Schedule/3/ShiftEnabled":false,"Line 6/Schedule/1/ShiftEnabled":false,"Line 6/Schedule/2/ShiftEnabled":false,"Line 6/Schedule/3/ShiftEnabled":false,"Line 3/Config/TargetRate":15,"Line 3/Config/OutfeedFactor":1}, want {"Line 4/Schedule/2/StartTime":630,"Line 4/Schedule/1/StopTime":630,"Line 5/Schedule/3/ShiftEnabled":false,"Line 6/Schedule/1/ShiftEnabled":false,"Line 6/Schedule/2/ShiftEnabled":false,"Line 6/Schedule/3/ShiftEnabled":false,"Line 3/Config/TargetRate":12,"Line 3/Config/OutfeedFactor":2}
+      /tmp/lp-shots/OEE-Setup-leaves-the-rates-and-shifts-alone-while-the-counters-read-nothing-as-t.png
+setup.js: 0 of 1 passed

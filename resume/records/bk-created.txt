@@ -1,0 +1,4 @@
+FAIL  KPI: on the first days of a month, history is seeded for the days before it as well
+      0 samples from before the month, want 91
+      /tmp/lp-shots/KPI-on-the-first-days-of-a-month-history-is-seeded-for-the-days-before-it-as-wel.png
+setup.js: 0 of 1 passed
