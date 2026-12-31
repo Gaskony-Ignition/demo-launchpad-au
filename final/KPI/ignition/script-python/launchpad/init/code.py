@@ -243,6 +243,38 @@ def _partitions(drvIds):
 	return [(r["pname"], r["start_time"], r["end_time"])
 		for r in rows if r["drvid"] in drvIds]
 
+def _coverBack(drvIds, startMs):
+	"""Return the partitions, after making those of earlier months that reach back to startMs."""
+	# The historian makes a month's partition when it first records in it, so on the first days of a month
+	# the seeded days before have none. The new one is a copy of the oldest, structure and row.
+	parts = _partitions(drvIds)
+	while parts:
+		name, first, _ = min(parts, key=lambda part: part[1])
+		if first <= startMs:
+			break
+		begin = system.date.addMonths(system.date.fromMillis(first), -1)
+		# The middle of the month names it, whichever zone its first moment was taken in.
+		made = "%s_%s" % (name.rsplit("_", 2)[0], system.date.format(system.date.addDays(begin, 14), "yyyy_MM"))
+		tx = system.db.beginTransaction(database=db())
+		try:
+			for (sql,) in system.db.runPrepQuery(
+					"SELECT sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL ORDER BY type DESC", [name], tx=tx):
+				system.db.runUpdateQuery(sql.replace(name, made), tx=tx)
+			row = system.db.runPrepQuery("SELECT * FROM sqlth_partitions WHERE pname = ?", [name], tx=tx)
+			values = {"pname": made, "start_time": system.date.toMillis(begin), "end_time": first}
+			columns = list(row.getColumnNames())
+			system.db.runPrepUpdate("INSERT INTO sqlth_partitions (%s) VALUES (%s)" % (
+				", ".join(columns), ", ".join(["?"] * len(columns))),
+				[values.get(column, row.getValueAt(0, column)) for column in columns], tx=tx)
+			system.db.commitTransaction(tx)
+		except:
+			system.db.rollbackTransaction(tx)
+			raise
+		finally:
+			system.db.closeTransaction(tx)
+		parts = _partitions(drvIds)
+	return parts
+
 def _partitionFor(tsMs, parts):
 	"""Return the name of the partition covering tsMs, or None."""
 	for name, start, end in parts:
@@ -430,12 +462,12 @@ def backfill(hours=48, step=15, force=False):
 	random.seed(7)
 	sysName, drvIds = _driverIds()
 	tags = _liveTagIds(drvIds)
-	parts = _partitions(drvIds)
 	now = system.date.now()
 	nowMs = system.date.toMillis(now)
 	stepMs = step * 60 * 1000
 	count = hours * 60 / step
 	startMs = nowMs - count * stepMs
+	parts = _coverBack(drvIds, startMs)
 
 	# Samples can only go where a partition exists; count the ones outside any.
 	buckets = {}
@@ -532,17 +564,17 @@ def backfill(hours=48, step=15, force=False):
 	return out
 
 def repairBackfill():
-	"""Move integer tags' samples from floatvalue into intvalue in the current partition."""
+	"""Move integer tags' samples from floatvalue into intvalue, in every partition."""
 	if not launchpad.edition.hasDatabase():
 		# system.historian picks the column itself.
 		return {"rowsRepaired": 0, "note": "not applicable on this edition"}
-	drvIds = _driverIds()[1]
-	nowMs = system.date.toMillis(system.date.now())
-	p = _partitionFor(nowMs, _partitions(drvIds))
-	if p is None:
-		return {"rowsRepaired": 0, "error": "no current history partition"}
-	n = system.db.runUpdateQuery(
-		"UPDATE %s SET intvalue = CAST(floatvalue AS INTEGER), floatvalue = NULL "
-		"WHERE floatvalue IS NOT NULL "
-		"AND tagid IN (SELECT id FROM sqlth_te WHERE datatype = 0)" % p, database=db())
-	return {"rowsRepaired": n, "partition": p}
+	parts = _partitions(_driverIds()[1])
+	if not parts:
+		return {"rowsRepaired": 0, "error": "no history partition"}
+	n = 0
+	for p, _, _ in parts:
+		n += system.db.runUpdateQuery(
+			"UPDATE %s SET intvalue = CAST(floatvalue AS INTEGER), floatvalue = NULL "
+			"WHERE floatvalue IS NOT NULL "
+			"AND tagid IN (SELECT id FROM sqlth_te WHERE datatype = 0)" % p, database=db())
+	return {"rowsRepaired": n, "partitions": [p for p, _, _ in parts]}

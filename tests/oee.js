@@ -165,8 +165,13 @@ test('Line View: the line dropdown shows that line, and Refresh reloads the list
 test('Line View: realtime intervals and history redraw the charts', async ({ page, go }) => {
   await go('OEE', '/line-view');
   const range = () => page.locator('.time-range-display').first().innerText();
-  // In hours, not in dates: around midnight the last 24 hours that are complete can fall on one date.
-  const span = async () => { const m = [...(await range()).matchAll(/(\d\d)\/(\d\d)\/(\d{4})\s*(\d\d):(\d\d)/g)].map((x) => new Date(x[3], x[2] - 1, x[1], x[4], x[5])); return (m[1] - m[0]) / 3600e3; };
+  // In hours, not in dates: around midnight the last 24 hours that are complete fall on one date, and the chart prints it once.
+  const span = async () => {
+    const said = await range(); const all = (re) => [...said.matchAll(re)].map((x) => x.slice(1).map(Number));
+    const days = all(/(\d\d)\/(\d\d)\/(\d{4})/g); const times = all(/(\d\d):(\d\d):\d\d/g);
+    const at = (d, c) => new Date(d[2], d[1] - 1, d[0], c[0], c[1]);
+    return days.length && times.length === 2 ? (at(days[days.length - 1], times[1]) - at(days[0], times[0])) / 3600e3 : said;
+  };
   const ticks = () => page.locator('.ia_timeAxis:visible').first().locator('text').allTextContents();
   const clock = (v) => v.length > 3 && v.every((x) => /^\d\d:\d\d$/.test(x)); const dates = (v) => v.length > 3 && v.every((x) => /^\d\d\/\d\d$/.test(x));
   await becomes('hours across a day', span, (h) => h >= 20 && h <= 24);

@@ -140,6 +140,26 @@ test('KPI route: backfill leaves seeded history alone, and with force writes it 
 }, { serial: true });
 
 if (!EDGE) {
+  test('KPI: on the first days of a month, history is seeded for the days before it as well', async () => {
+    // A month that began a day ago: the historian's oldest partition is made to start there.
+    const parts = () => sql('KPI', 'SELECT pname, start_time, end_time FROM sqlth_partitions ORDER BY start_time');
+    const had = await parts(); const [name, start, end] = had[0];
+    const began = Math.min(Date.now() - 86400e3, end - 3600e3);
+    const put = (text, args = []) => ask({ update: text, args, db: 'KPI' });
+    await put('UPDATE sqlth_partitions SET start_time = ? WHERE pname = ?', [began, name]);
+    try {
+      const r = await act('KPI', 'backfill', '&force=1');
+      ok(!r.samplesOutsideAnyPartition, `samples with nowhere to go: ${JSON.stringify(r).slice(0, 300)}`);
+      const n = await ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: Date.now() - 47 * 3600e3, to: began - 1 });
+      const want = Math.floor((began - Date.now() + 47 * 3600e3) / 900e3);
+      ok(n >= want - 2, `${n} samples from before the month, want ${want}`);
+    } finally {
+      for (const [made] of (await parts()).filter((p) => !had.some((h) => h[0] === p[0]))) {
+        await put(`INSERT INTO ${name} SELECT * FROM ${made}`); await put(`DROP TABLE ${made}`); await put('DELETE FROM sqlth_partitions WHERE pname = ?', [made]);
+      }
+      await put('UPDATE sqlth_partitions SET start_time = ? WHERE pname = ?', [start, name]);
+    }
+  }, { serial: true });
   test('KPI: a chart draws what the history holds now, not what it held a minute ago', async ({ page, ctx, go }) => {
     const top = (p) => p.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)));
     await go('KPI', '/');
@@ -157,7 +177,9 @@ if (!EDGE) {
 
 const misfile = async () => {  // put one integer tag's samples in the wrong column, as an old seed did
   const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/dailyproduction' AND retired IS NULL");
-  const [[p]] = await sql('KPI', 'SELECT pname FROM sqlth_partitions ORDER BY start_time DESC LIMIT 1');
+  // The partition that holds the most of it: on the first days of a month that is the month before.
+  const held = await Promise.all((await sql('KPI', 'SELECT pname FROM sqlth_partitions')).map(async ([name]) => [await one('KPI', `SELECT COUNT(*) FROM ${name} WHERE tagid = ?`, [id]), name]));
+  const [[, p]] = held.sort((a, b) => b[0] - a[0]);
   const bad = () => one('KPI', `SELECT COUNT(*) FROM ${p} WHERE tagid = ? AND floatvalue IS NOT NULL`, [id]);
   await ask({ update: `UPDATE ${p} SET floatvalue = intvalue, intvalue = NULL WHERE tagid = ? AND intvalue IS NOT NULL`, args: [id], db: 'KPI' });
   const n = await bad();

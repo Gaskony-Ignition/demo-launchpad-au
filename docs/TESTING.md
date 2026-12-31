@@ -124,6 +124,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | `initTables`, `seedHistory` | WebDev `lp_init` | `tests/setup.js` initTables leaves existing tables alone; seedHistory replaces the history | standard, edge |
 | `status`, `initDashboard` | WebDev `kpi_init` | `tests/setup.js` status and initDashboard find the dashboards already there | standard, edge |
 | `backfill` | WebDev `kpi_init` | `tests/setup.js` backfill leaves seeded history alone, and with force writes it again | standard, edge |
+| Set up this gateway, or Re-seed history, on the first days of a month | KPI | `tests/setup.js` KPI: on the first days of a month, history is seeded for the days before it as well | standard |
 | A chart after its history is seeded or re-seeded | KPI, every chart | `tests/setup.js` a chart draws what the history holds now, not what it held a minute ago | standard |
 | `repairBackfill` | WebDev `kpi_init` | `tests/setup.js` repairBackfill moves misfiled samples to their column | standard, edge |
 | A config scan of the gateway | Gateway | `tests/setup.js` a config scan disturbs nothing: no tag restarts and no script fails | standard, edge |
