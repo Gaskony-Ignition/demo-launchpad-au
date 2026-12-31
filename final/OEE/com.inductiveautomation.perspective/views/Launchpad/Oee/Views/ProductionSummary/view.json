@@ -11605,17 +11605,6 @@
         "type": "ia.container.breakpt"
       }
     ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"ProductionSummary\")"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    },
     "meta": {
       "name": "root"
     },

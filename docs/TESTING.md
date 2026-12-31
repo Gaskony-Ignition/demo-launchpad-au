@@ -13,6 +13,7 @@ tests/run.sh standard dist                     # a gateway that has never seen t
 tests/run.sh standard dist v3.4.1              # the published release, set up and used, then these zips over it
 tests/run.sh edge dist                         # each Edge zip on an Edge gateway of its own
 tests/run.sh standard dist install rollover    # a gateway whose midnight is twelve minutes away
+LP_CLOCK=23 tests/run.sh standard dist         # a gateway, browser and tests whose clock starts between 23:00 and 23:59
 ```
 
 `tests/run.sh` starts the gateway, installs the zips as the README says, runs the suites in order and removes the
@@ -63,7 +64,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Repair columns | KPI Settings | `tests/setup.js` Repair columns and Re-seed history do what their routes do | standard, edge |
 | Appearance: choose a theme | OEE Settings | `tests/oee.js` Settings: each theme repaints the session | standard, edge |
 | Appearance: choose a theme | KPI Settings | `tests/kpi.js` Settings: each theme repaints the session | standard, edge |
-| Header buttons: Overview, Line View, Production Summary, Settings | OEE, every page | `tests/oee.js` header: the button of each page | standard, edge |
+| Header buttons: Overview, Line View, Production Summary, Settings | OEE, every page | `tests/oee.js` header: the button of each page; the current page stands out after going to one by its address and back by a button | standard, edge |
 | Header icons of a narrow window, by click and by key | OEE, every page | `tests/oee.js` header: the four icons of a narrow window, by click and by key | standard, edge |
 | Open a line from its card, by click and by key | OEE Overview | `tests/oee.js` Overview: a line card opens that line, by click and by key | standard, edge |
 | Write the note; lock and unlock it | OEE Overview | `tests/oee.js` Overview: a note lands in its tag, and the pencil locks and unlocks it | standard, edge |
@@ -83,7 +84,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Project Settings: the target slider | OEE Settings popup | `tests/oee.js` Settings: the target slider decides which lines read as good | standard, edge |
 | Project Settings: read the database and tag folder | OEE Settings popup | `tests/oee.js` Settings: the project settings show the database and the tag folder in use, to read only | standard, edge |
 | Close a popup | OEE and KPI | `tests/oee.js` Settings: the shift schedule popup; `tests/kpi.js` the history popup of Daily Production fits the window and its close button works | standard, edge |
-| Header buttons: Overview, Dashboard, Trending, Alarming, Settings | KPI, every page | `tests/kpi.js` header: the button of each page | standard, edge |
+| Header buttons: Overview, Dashboard, Trending, Alarming, Settings | KPI, every page | `tests/kpi.js` header: the button of each page; the current page stands out after going to one by its address and back by a button | standard, edge |
 | Header icons of a narrow window, by click and by key | KPI, every page | `tests/kpi.js` header: the five icons of a narrow window, by click and by key | standard, edge |
 | Unlock, write and lock the note | KPI Overview | `tests/kpi.js` Overview: the pencil unlocks the note, and the note lands in its tag | standard, edge |
 | Unlock, write and lock the note | KPI Dashboard | `tests/kpi.js` Dashboard: the pencil unlocks the note, and the note lands in its tag | standard, edge |

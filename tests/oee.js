@@ -35,6 +35,16 @@ for (const [name, route, proof] of [['Overview', '/', 'Downtime'], ['Line View',
   });
 }
 
+test('header: the current page stands out after going to one by its address and back by a button', async ({ page, go }) => {
+  // The gateway still holds the first Overview then, and does not start it a second time.
+  await go('OEE', '/');
+  await go('OEE', '/settings');
+  await becomes('Settings stands out', () => t.chosen(page, HEADER), ['Settings']);
+  await button(page, 'Overview').click();
+  await card(page, 'Line 7').waitFor();
+  await becomes('Overview stands out', () => t.chosen(page, HEADER), ['Overview']);
+});
+
 test('header: the four icons of a narrow window, by click and by key', async ({ page, go }) => {
   await go('OEE', '/');
   const icons = page.locator('svg[class*="oee/header/icon-"]');

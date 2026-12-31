@@ -559,17 +559,6 @@
       }
     ],
     "custom": {},
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"Settings\")\t"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    },
     "meta": {
       "name": "root"
     },
