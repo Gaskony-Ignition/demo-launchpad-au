@@ -762,6 +762,9 @@ def ensureTags(force=False):
 	if tagsPresent() and not force:
 		return "already present"
 	base = os.path.join(_abs(RESOURCES), CORE)
+	# Installed already, and out of sight while the provider loads them again.
+	if not force and all([os.path.exists(os.path.join(base, *rel.split("/"))) for rel in payloadFiles()]) and _waitFor(tagsPresent, 30, 1):
+		return "already present"
 	written = 0
 	for rel, text in payloadFiles().items():
 		dest = os.path.join(base, *rel.split("/"))
@@ -1046,6 +1049,9 @@ def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, force=False):
 
 def _freshHistory(reporter, maxAgeHours=3):
 	"""Re-seed history if it stops short of now, then verify rows exist in the last `maxAgeHours`."""
+	if _isOee() and not _waitFor(lambda: historyRows(maxAgeHours) is not None and drawableHistory() is not None, 30, 1):
+		# "Cannot tell" is not "none": seeding replaces what is there.
+		raise Exception("the history cannot be read just now - press Set up again")
 	existing = historyRows(maxAgeHours)
 	# The live engine opens a row for the current hour; counting those called an empty history current.
 	if existing and drawableHistory():
@@ -1084,15 +1090,15 @@ def _initTables():
 
 
 def _demoInitialised():
-	"""True if the demo is seeded and running; an interval's seconds count only once the engine has ticked."""
-	# Any of the three: a line whose shifts are switched off has no shift in progress, and each is 0 as it begins.
+	"""True if a line has ever been started, or if that cannot be told."""
+	# What follows on False puts every line's rate and multipliers back, so it goes by the stored flag that the end of a
+	# first Setup sets. The counters come from the simulator and hold nothing for a moment whenever the tags load again.
 	try:
-		base = "[%s]OEE/Demo/Line 1" % PROVIDER
-		v = system.tag.readBlocking([base + leaf for leaf in ("/Plc/ProductionCounter", "/DayOee/SecondsElapsed",
-		                                                      "/HourOee/SecondsElapsed", "/ShiftOee/SecondsElapsed")])
-		return (v[0].value or 0) > 0 and any([(q.value or 0) > 0 for q in v[1:]])
+		held = system.tag.readBlocking(["[%s]OEE/Demo/%s/Enabled" % (PROVIDER, ln)
+		                                for ln in launchpad.oee.getLineNames("[%s]OEE/Demo" % PROVIDER)])
+		return not held or any([not v.quality.isGood() or bool(v.value) for v in held])
 	except:
-		return False
+		return True
 
 
 def _shiftStartPublished():

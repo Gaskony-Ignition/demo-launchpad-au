@@ -162,17 +162,32 @@ if (!EDGE) {
     }
   }, { serial: true });
   test('KPI: a chart draws what the history holds now, not what it held a minute ago', async ({ page, ctx, go }) => {
-    const top = (p) => p.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)));
+    // The expected line is level with 1,900 the whole day long. The height of the scale does not tell: the tag records
+    // that value every minute, and one sample after the history is gone is enough for a scale up to 2,000.
+    const drawn = (p) => p.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => {
+      const y = [...e.querySelectorAll('svg text')].filter((x) => /^[\d,]+$/.test(x.textContent)).map((x) => x.getBoundingClientRect()).map((b) => b.top + b.height / 2);
+      const middle = (Math.min(...y) + Math.max(...y)) / 2;
+      const high = (line) => { const at = line.getScreenCTM(); const n = line.getTotalLength(); return [...Array(50).keys()].filter((k) => line.getPointAtLength(n * k / 49).matrixTransform(at).y < middle).length; };
+      return [...e.querySelectorAll('svg path')].filter((l) => l.getBoundingClientRect().width > e.clientWidth / 2 && l.getTotalLength()).some((l) => high(l) > 40);
+    });
     await go('KPI', '/');
-    await becomes('the day drawn', () => top(page), (v) => v >= 1500);
-    for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p}`, db: 'KPI' });
-    const empty = await ctx.newPage();
-    await t.openPage(empty, t.URL, 'KPI', '/');
-    await becomes('an empty chart', () => top(empty), (v) => v < 1500);
-    await act('KPI', 'backfill', '&force=1');
+    await becomes('the day drawn', () => drawn(page), true);
+    try {
+      for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p}`, db: 'KPI' });
+      const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/dailyproductionexpected' AND retired IS NULL");
+      const [[now]] = await sql('KPI', 'SELECT pname FROM sqlth_partitions ORDER BY start_time DESC LIMIT 1');
+      await ask({ update: `INSERT INTO ${now} (tagid, intvalue, dataintegrity, t_stamp) VALUES (?, 1900, 192, ?)`, args: [id, Date.now()], db: 'KPI' });
+      const empty = await ctx.newPage();
+      await t.openPage(empty, t.URL, 'KPI', '/');
+      const top = () => empty.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)));
+      await becomes('a chart that has read its history: the one sample', top, (v) => v >= 1500);
+      ok(!(await drawn(empty)), 'the day is still drawn after its history has gone');
+    } finally {
+      await act('KPI', 'backfill', '&force=1');
+    }
     const full = await ctx.newPage();
     await t.openPage(full, t.URL, 'KPI', '/');
-    await becomes('the day drawn again', () => top(full), (v) => v >= 1500);
+    await becomes('the day drawn again', () => drawn(full), true);
   }, { serial: true });
 }
 
@@ -232,6 +247,23 @@ test('OEE Settings: Set up this gateway, pressed again, leaves the shifts, rate 
   await button(page, 'Check').click();
   await page.getByText(/everything is in place/).waitFor();
   await t.ownSettings.undo();
+}, { serial: true });
+
+test('OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again', async () => {
+  const counter = `${t.TAGS}OEE/Demo/Line 1/Plc/ProductionCounter`;
+  const there = async () => (await ask({ read: [counter] }))[0].good;
+  await t.ownSettings.make();
+  await setTag('OEE/Demo/Line 1/Plc/ProductionCounter.Enabled', false);
+  try {
+    await becomes('the counter reading nothing', there, false);
+    await act('OEE', 'setup');
+    await t.ownSettings.check('after Setup');
+  } finally {
+    await setTag('OEE/Demo/Line 1/Plc/ProductionCounter.Enabled', true);
+  }
+  await becomes('the counter back', there, true);
+  await t.ownSettings.undo();
+  await act('OEE', 'initDemoTags');
 }, { serial: true });
 
 test('OEE: a config scan disturbs nothing: no tag restarts and no script fails', async () => {
