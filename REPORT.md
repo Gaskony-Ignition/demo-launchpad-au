@@ -57,7 +57,8 @@ Also fixed on the way: deleting a rate straight after another could delete the w
 - The round also caught, once, an upgrade that put every line's rate and multipliers back to stock. Setup took the gateway for a new one because the simulator's counters read nothing at that moment. Fixed in b51e17c; the new test in `setup` shows exactly that loss on the old build.
 - The round ran from 23:00 to 00:58 on its clock at a4556a3, over the end of the month and the year: three rounds of the four suites, 12 of 12 passed. A 13th, past 01:00, found the last label of a trend clipped by a digit, as it was in one hour of three. Fixed in the commit after it, with a check that does not depend on the hour.
 - At 5892277 (the last commit of `cloud/finish`): the matrix passed, six suites, 512 of 512. The release build passed all its gates. The four suites on the release zips passed, 491 of 491.
-- From 22:00 UTC: the round across midnight once more, on that commit. If it is clean, the candidate is pushed. Everything for it is ready: `gate/` from the logs, notes included.
+- The round at 5892277 then failed once in 855 tests, on Edge: a rate's Save stored nothing for 20 s. Explained and proven in the commit after it: the test left two fields within 21 ms, and Ignition held its answer to the second until the session did something else. 3 stalls in 355 that way, none in 592 with each field answered first. A test fault; the zips' contents do not change.
+- Running from 23:25 UTC on the last commit of `cloud/finish`: the matrix, the release build, the release zips, then the round across midnight. If all of it is clean, the candidate is pushed.
 
 ### Small faults for the next version
 
