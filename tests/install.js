@@ -73,6 +73,8 @@ let since = '';  // when the gateway was restarted, if it was
 const NOTE = 'kept over the upgrade';
 // What a user has made by hand: Edge keeps it in files, the other editions in the projects' databases.
 const store = (file) => `${DATA}/${file}`;
+// Taken once: the release under test may be read on the other side of a midnight.
+const yesterday = (() => { const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 1); return { from, to: +from + 86400e3 - 1, day: t.isoDay(1) }; })();
 const mine = {
   rates: async () => (EDGE ? t.stored('launchpad-oee/rate.json').filter((r) => r.rate_name === 'Mine').map((r) => [r.uom, r.target_rate, r.interval])
     : sql('OEE', "SELECT uom, target_rate, interval FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'")),
@@ -80,8 +82,7 @@ const mine = {
   edit: (file, change) => { const rows = t.stored(file); change(rows); execFileSync('docker', ['exec', '-i', '-u', 'ignition', t.CONTAINER, 'sh', '-c', `cat > ${store(file)}`], { input: JSON.stringify(rows) }); },
   // The hours and shifts of yesterday, a day that is over; and how many of its samples KPI holds.
   history: async () => {
-    const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 1); const to = +from + 86400e3 - 1; const out = {};
-    const day = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`;
+    const out = {}; const { from, to, day } = yesterday;
     if (PROJECTS.includes('OEE')) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
       const made = EDGE ? t.stored(`launchpad-oee/${table}/${day}.json`).filter((r) => r[key] >= +from && r[key] <= to).map((r) => r[`${table}_production_count`])
         : (await sql('OEE', `SELECT ${table}_production_count FROM ex_launchpad_oee_${table} WHERE ${key} BETWEEN ? AND ?`, [+from, to])).map((r) => r[0]);
@@ -108,7 +109,7 @@ if (UPGRADE) {
       else await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine', row_gutter_size = 9 WHERE id = 2", db: 'KPI' });
     }
     before = await mine.history();
-    ok(Object.values(before).flat().every((n) => n > 0), `history to keep: ${JSON.stringify(before)}`);
+    ok(Object.values(before).flat().every((n) => n > 20), `history to keep: ${JSON.stringify(before)}`);
   }, { serial: true, before: true });
 }
 

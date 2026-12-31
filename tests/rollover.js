@@ -27,7 +27,7 @@ async function rows(table, start, columns) {
     .map((r) => Object.fromEntries(columns.map((c, i) => [c, r[i]])));
 }
 const lines = (rs) => rs.map((r) => r.line_name).sort();
-const plant = { serial: true };
+const plant = { serial: true, across: true };
 let planted = false;  // what the later tests put right was wrong to begin with
 
 test('before: every line has a row for the hour and the shift in progress, and a wrong anchor and old rows are planted', async () => {

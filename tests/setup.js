@@ -106,8 +106,7 @@ test('OEE route: initTables leaves existing tables alone; seedHistory replaces t
   const { result } = await act('OEE', 'seedHistory');
   ok(result.hourRows > 4500 && result.shiftRows > 550, `rows seeded: ${JSON.stringify(result)}`);
   if (EDGE) {
-    const d = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    ok(t.stored(`launchpad-oee/hour/${d}.json`).length >= 7 * 23, 'yesterday has a row for each line and hour');
+    ok(t.stored(`launchpad-oee/hour/${t.isoDay(1)}.json`).length >= 7 * 23, 'yesterday has a row for each line and hour');
   } else {
     same(await one('OEE', `${HOUR} WHERE line_name = 'Old line'`), 0, 'rows from before');
     ok(await one('OEE', HOUR) >= result.hourRows, 'the rows are in the table');

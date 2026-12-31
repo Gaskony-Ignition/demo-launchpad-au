@@ -17,7 +17,7 @@ const project = (name) => (EDGE ? 'Edge' : name);
 const tests = [];
 
 // test(name, fn, {serial: true}): serial tests run one at a time, after the others. {before: true}: runs before the
-// probe is on the gateway.
+// probe is on the gateway. {across: true}: may run across midnight; the others take the day's date once, so they start after it.
 const test = (name, fn, opts = {}) => tests.push({ name, fn, ...opts });
 
 async function http(route, opts = {}) {
@@ -41,6 +41,9 @@ const sql = (db, text, args = []) => ask({ sql: text, args, db });
 const route = (proj, action, extra = '') => http(`/system/webdev/${project(proj)}/${proj === 'OEE' ? 'lp_init' : 'kpi_init'}?action=${action}${extra}`);
 // A file of the Edge store, as rows.
 const stored = (file) => JSON.parse(execFileSync('docker', ['exec', CONTAINER, 'cat', `/usr/local/bin/ignition/data/${file}`], { encoding: 'utf8' }));
+
+// The date so many days ago, as the store names its files.
+const isoDay = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
 const ok = (cond, what) => { if (!cond) throw new Error(what); };
@@ -98,6 +101,8 @@ async function run() {
   const browser = await gw.chromium.launch();
   let bad = 0;
   const one = async (t) => {
+    const midnight = new Date().setHours(24, 0, 0, 0) - Date.now();
+    if (midnight < 90000 && !t.across && !t.before) await new Promise((r) => setTimeout(r, midnight + 1000));
     const ctx = await browser.newContext({ viewport: t.size || { width: 1366, height: 640 }, userAgent: gw.UA, locale: 'en-AU', acceptDownloads: true });
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
@@ -133,4 +138,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, same, ok, becomes, choose, pickDay, type, button, chosen, ownSettings };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, isoDay, same, ok, becomes, choose, pickDay, type, button, chosen, ownSettings };
