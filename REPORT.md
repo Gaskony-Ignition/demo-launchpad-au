@@ -50,11 +50,12 @@ Also fixed on the way: deleting a rate straight after another could delete the w
 - Step 3 done: every missing break is caught (old roster, reseeded history, the restart request, Trending's saved path on Edge, the light ink, the self-heal guard at midnight).
 - Step 4 done: seven new pictures. Taking them showed a fault, fixed in 1503fdf with a test in `oee` and `kpi`: after going to a page by its address and back by a header button, the button of the page before stayed lit.
 - c3f6416: `LP_CLOCK=23 tests/run.sh ...` runs across a midnight. The upgrade test's count of yesterday's KPI samples was always 1, so it proved nothing; it counts properly now.
-- Running: the four suites on a clock that goes from 23:00 to 01:00, at c3f6416. Then the whole matrix at the same commit, steps 6 and 7.
+- The first tries at 23:00 to 01:00 found faults; the round starts over once they are proven fixed:
+  - On the first two days of a month, Setup seeded KPI history for the days since the month began and dropped the rest, and still said it was complete (v3.4.1 does the same). It seeds all 48 hours now, and they show. The same fix fills a chart whose range ends before the install.
+  - Tests: Line View prints one date, not two, when the last 24 hours fall on one day. On Edge, KPI's tests never did the restart that Update tags asks for, so two screens failed at any hour.
 
 ### Small faults for the next version
 
-- A KPI chart is empty when the whole range picked ends before the projects were installed, though Setup seeded history for it. The historian passes over a tag for any time before it was made. A range up to today shows it.
 - KPI Overview at about 1600x1000: the hour labels under the bar chart touch each other.
 
 ## How gateways and suites run here
