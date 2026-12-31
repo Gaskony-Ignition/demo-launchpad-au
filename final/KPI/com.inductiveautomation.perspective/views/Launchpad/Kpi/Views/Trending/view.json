@@ -36,7 +36,6 @@
               ],
               "$ts": 1777949664988
             },
-            "tagBrowserStartPath": "histprov:launchpad:/drv:gateway:launchpad:/tag:kpi",
             "unitOfTime": 90,
             "visibility": {
               "showTagBrowser": true
@@ -55,9 +54,6 @@
             "mode": "xTrace",
             "rangeZoomLevel": 1,
             "xTrace": {
-              "values": [
-                -0.10904886659234485
-              ],
               "infoBox": {
                 "dateFormat": "DD/MM/YYYY",
                 "timeFormat": "HH:mm:ss"
@@ -74,8 +70,7 @@
             {
               "axis": "",
               "data": {
-                "aggregateMode": "default",
-                "source": "histprov:launchpad:/drv:gateway:launchpad:/tag:kpi/dailyproduction"
+                "aggregateMode": "default"
               },
               "display": {
                 "breakLine": true,
@@ -142,8 +137,7 @@
             {
               "axis": "",
               "data": {
-                "aggregateMode": "default",
-                "source": "histprov:launchpad:/drv:gateway:launchpad:/tag:kpi/dailyproductionexpected"
+                "aggregateMode": "default"
               },
               "display": {
                 "breakLine": true,
@@ -286,17 +280,6 @@
         }
       }
     ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"Trending\")\t"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    },
     "meta": {
       "name": "root",
       "tabIndex": 0

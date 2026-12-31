@@ -490,17 +490,6 @@
         "props": {},
         "type": "ia.container.flex"
       }
-    ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"Settings\")"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    }
+    ]
   }
 }

@@ -39,7 +39,7 @@
           "name": "Summary"
         },
         "position": {
-          "basis": "150px",
+          "basis": "130px",
           "shrink": 0
         },
         "propConfig": {
@@ -76,7 +76,7 @@
           "name": "Line"
         },
         "position": {
-          "basis": "150px",
+          "basis": "90px",
           "shrink": 0
         },
         "propConfig": {

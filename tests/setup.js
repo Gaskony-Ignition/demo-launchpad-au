@@ -84,11 +84,14 @@ test('OEE route: heal restarts an interval whose anchor is wrong, and leaves a h
   await act('OEE', 'initDemoTags');
   await act('OEE', 'heal');
   same((await act('OEE', 'heal')).heal.healed, 0, 'healed on a healthy gateway');
-  const at = `${L1}/DayOee/StartCounter`;
+  // An interval in its first two minutes is left to its own rollover: in those of a new day, the shift is the one to break.
+  const now = new Date((await ask({ read: ['[System]Gateway/CurrentDateTime'] }))[0].value);
+  const interval = now.getHours() === 0 && now.getMinutes() < 5 ? 'ShiftOee' : 'DayOee';
+  const at = `${L1}/${interval}/StartCounter`;
   await setTag(at, 9999999);
   await becomes('the wrong anchor', () => tag(at), 9999999);
   const { heal } = await act('OEE', 'heal');
-  ok(heal.healed === 1 && /Line 1 DayOee: anchor/.test(heal.detail[0]), `what it healed: ${JSON.stringify(heal)}`);
+  ok(heal.healed === 1 && new RegExp(`Line 1 ${interval}: anchor`).test(heal.detail[0]), `what it healed: ${JSON.stringify(heal)}`);
   ok(Math.abs(await tag(at) - await tag(`${L1}/Plc/ProductionCounter`)) < 30, 'the anchor is back at the counter');
   await act('OEE', 'initDemoTags');
 }, { serial: true });
@@ -103,8 +106,7 @@ test('OEE route: initTables leaves existing tables alone; seedHistory replaces t
   const { result } = await act('OEE', 'seedHistory');
   ok(result.hourRows > 4500 && result.shiftRows > 550, `rows seeded: ${JSON.stringify(result)}`);
   if (EDGE) {
-    const d = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    ok(t.stored(`launchpad-oee/hour/${d}.json`).length >= 7 * 23, 'yesterday has a row for each line and hour');
+    ok(t.stored(`launchpad-oee/hour/${t.isoDay(1)}.json`).length >= 7 * 23, 'yesterday has a row for each line and hour');
   } else {
     same(await one('OEE', `${HOUR} WHERE line_name = 'Old line'`), 0, 'rows from before');
     ok(await one('OEE', HOUR) >= result.hourRows, 'the rows are in the table');
@@ -138,24 +140,62 @@ test('KPI route: backfill leaves seeded history alone, and with force writes it 
 }, { serial: true });
 
 if (!EDGE) {
+  test('KPI: on the first days of a month, history is seeded for the days before it as well', async () => {
+    // A month that began a day ago: the historian's oldest partition is made to start there.
+    const parts = () => sql('KPI', 'SELECT pname, start_time, end_time FROM sqlth_partitions ORDER BY start_time');
+    const had = await parts(); const [name, start, end] = had[0];
+    const began = Math.min(Date.now() - 86400e3, end - 3600e3);
+    const put = (text, args = []) => ask({ update: text, args, db: 'KPI' });
+    await put('UPDATE sqlth_partitions SET start_time = ? WHERE pname = ?', [began, name]);
+    await put('UPDATE sqlth_te SET created = ? WHERE retired IS NULL', [Date.now() - 3600e3]);  // and its tags an hour ago
+    try {
+      const r = await act('KPI', 'backfill', '&force=1');
+      ok(!r.samplesOutsideAnyPartition, `samples with nowhere to go: ${JSON.stringify(r).slice(0, 300)}`);
+      const n = await ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: Date.now() - 47 * 3600e3, to: began - 1, alone: true });
+      const want = Math.floor((began - Date.now() + 47 * 3600e3) / 900e3);
+      ok(n >= want - 2, `${n} samples from before the month, want ${want}`);
+    } finally {
+      for (const [made] of (await parts()).filter((p) => !had.some((h) => h[0] === p[0]))) {
+        await put(`INSERT INTO ${name} SELECT * FROM ${made}`); await put(`DROP TABLE ${made}`); await put('DELETE FROM sqlth_partitions WHERE pname = ?', [made]);
+      }
+      await put('UPDATE sqlth_partitions SET start_time = ? WHERE pname = ?', [start, name]);
+    }
+  }, { serial: true });
   test('KPI: a chart draws what the history holds now, not what it held a minute ago', async ({ page, ctx, go }) => {
-    const top = (p) => p.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)));
+    // The expected line is level with 1,900 the whole day long. The height of the scale does not tell: the tag records
+    // that value every minute, and one sample after the history is gone is enough for a scale up to 2,000.
+    const drawn = (p) => p.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => {
+      const y = [...e.querySelectorAll('svg text')].filter((x) => /^[\d,]+$/.test(x.textContent)).map((x) => x.getBoundingClientRect()).map((b) => b.top + b.height / 2);
+      const middle = (Math.min(...y) + Math.max(...y)) / 2;
+      const high = (line) => { const at = line.getScreenCTM(); const n = line.getTotalLength(); return [...Array(50).keys()].filter((k) => line.getPointAtLength(n * k / 49).matrixTransform(at).y < middle).length; };
+      return [...e.querySelectorAll('svg path')].filter((l) => l.getBoundingClientRect().width > e.clientWidth / 2 && l.getTotalLength()).some((l) => high(l) > 40);
+    });
     await go('KPI', '/');
-    await becomes('the day drawn', () => top(page), (v) => v >= 1500);
-    for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p}`, db: 'KPI' });
-    const empty = await ctx.newPage();
-    await t.openPage(empty, t.URL, 'KPI', '/');
-    await becomes('an empty chart', () => top(empty), (v) => v < 1500);
-    await act('KPI', 'backfill', '&force=1');
+    await becomes('the day drawn', () => drawn(page), true);
+    try {
+      for (const [p] of await sql('KPI', 'SELECT pname FROM sqlth_partitions')) await ask({ update: `DELETE FROM ${p}`, db: 'KPI' });
+      const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/dailyproductionexpected' AND retired IS NULL");
+      const [[now]] = await sql('KPI', 'SELECT pname FROM sqlth_partitions ORDER BY start_time DESC LIMIT 1');
+      await ask({ update: `INSERT INTO ${now} (tagid, intvalue, dataintegrity, t_stamp) VALUES (?, 1900, 192, ?)`, args: [id, Date.now()], db: 'KPI' });
+      const empty = await ctx.newPage();
+      await t.openPage(empty, t.URL, 'KPI', '/');
+      const top = () => empty.locator('.psc-launchpad\\/kpi\\/fit-line-chart').evaluate((e) => Math.max(0, ...[...e.querySelectorAll('svg text')].map((x) => Number(x.textContent.replace(/,/g, '')) || 0)));
+      await becomes('a chart that has read its history: the one sample', top, (v) => v >= 1500);
+      ok(!(await drawn(empty)), 'the day is still drawn after its history has gone');
+    } finally {
+      await act('KPI', 'backfill', '&force=1');
+    }
     const full = await ctx.newPage();
     await t.openPage(full, t.URL, 'KPI', '/');
-    await becomes('the day drawn again', () => top(full), (v) => v >= 1500);
+    await becomes('the day drawn again', () => drawn(full), true);
   }, { serial: true });
 }
 
 const misfile = async () => {  // put one integer tag's samples in the wrong column, as an old seed did
   const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/dailyproduction' AND retired IS NULL");
-  const [[p]] = await sql('KPI', 'SELECT pname FROM sqlth_partitions ORDER BY start_time DESC LIMIT 1');
+  // The partition that holds the most of it: on the first days of a month that is the month before.
+  const held = await Promise.all((await sql('KPI', 'SELECT pname FROM sqlth_partitions')).map(async ([name]) => [await one('KPI', `SELECT COUNT(*) FROM ${name} WHERE tagid = ?`, [id]), name]));
+  const [[, p]] = held.sort((a, b) => b[0] - a[0]);
   const bad = () => one('KPI', `SELECT COUNT(*) FROM ${p} WHERE tagid = ? AND floatvalue IS NOT NULL`, [id]);
   await ask({ update: `UPDATE ${p} SET floatvalue = intvalue, intvalue = NULL WHERE tagid = ? AND intvalue IS NOT NULL`, args: [id], db: 'KPI' });
   const n = await bad();
@@ -183,15 +223,47 @@ test('KPI Settings: Repair columns and Re-seed history do what their routes do',
 }, { serial: true });
 
 test('OEE Settings: Check names what is missing, and Set up this gateway puts it back', async ({ page, go }) => {
-  for (let n = 1; n <= 7; n++) for (const s of [1, 2, 3]) await setTag(`OEE/Demo/Line ${n}/Schedule/${s}/ShiftEnabled`, false);
+  // The shifts as the tag definition makes them, on lines never started: a gateway whose tags are in and no more.
+  const made = { Enabled: false, 'Schedule/1/ShiftEnabled': false, 'Schedule/1/StartTime': 600, 'Schedule/1/StopTime': 1400, 'Schedule/2/ShiftEnabled': false, 'Schedule/2/StartTime': 1400,
+    'Schedule/2/StopTime': 2200, 'Schedule/3/ShiftEnabled': false, 'Schedule/3/StartTime': 2200, 'Schedule/3/StopTime': 600 };
+  await ask({ write: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((n) => Object.entries(made).map(([leaf, v]) => [`${t.TAGS}OEE/Demo/Line ${n}/${leaf}`, v]))) });
   await go('OEE', '/settings');
   await button(page, 'Check').click();
   await page.getByText(/not ready: shifts/).waitFor();
   await button(page, 'Set up this gateway').click();
   await page.getByText(/SETUP COMPLETE/).waitFor();
-  same(await tag(`${L1}/Schedule/2/ShiftEnabled`), true, 'shift 2 of line 1');
+  for (const n of [1, 7]) same([await tag(`OEE/Demo/Line ${n}/Schedule/2/ShiftEnabled`), await tag(`OEE/Demo/Line ${n}/Schedule/2/StartTime`)], [true, 600], `shift 2 of line ${n}`);
   await button(page, 'Check').click();
   await page.getByText(/everything is in place/).waitFor();
+}, { serial: true });
+
+test('OEE Settings: Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set', async ({ page, go }) => {
+  await t.ownSettings.make();
+  await go('OEE', '/settings');
+  await button(page, 'Set up this gateway').click();
+  await page.getByText(/SETUP COMPLETE/).waitFor();
+  await page.getByText(/writing the shift roster - already there, left as it is/).waitFor();
+  await t.ownSettings.check('after Setup');
+  await button(page, 'Check').click();
+  await page.getByText(/everything is in place/).waitFor();
+  await t.ownSettings.undo();
+}, { serial: true });
+
+test('OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again', async () => {
+  const counter = `${t.TAGS}OEE/Demo/Line 1/Plc/ProductionCounter`;
+  const there = async () => (await ask({ read: [counter] }))[0].good;
+  await t.ownSettings.make();
+  await setTag('OEE/Demo/Line 1/Plc/ProductionCounter.Enabled', false);
+  try {
+    await becomes('the counter reading nothing', there, false);
+    await act('OEE', 'setup');
+    await t.ownSettings.check('after Setup');
+  } finally {
+    await setTag('OEE/Demo/Line 1/Plc/ProductionCounter.Enabled', true);
+  }
+  await becomes('the counter back', there, true);
+  await t.ownSettings.undo();
+  await act('OEE', 'initDemoTags');
 }, { serial: true });
 
 test('OEE: a config scan disturbs nothing: no tag restarts and no script fails', async () => {
@@ -203,7 +275,7 @@ test('OEE: a config scan disturbs nothing: no tag restarts and no script fails',
   same(log.split('\n').filter((l) => /Error processing tag value|Shutting down tag/.test(l)).slice(0, 3), [], 'log lines');
 }, { serial: true });
 
-for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/udts.json', /not ready: tagDefinitions/], ['KPI', 'tag-definition/launchpad/KPI/tags.json', /not ready: tagDefinitions/]]) {
+for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/udts.json', /not ready: .*tagDefinitions/], ['KPI', 'tag-definition/launchpad/KPI/tags.json', /not ready: .*tagDefinitions/]]) {
   test(`${proj} Settings: Update tags puts back a definition that is not this build's`, async ({ page, go }) => {
     const at = `${DATA}/config/resources/core/ignition/${EDGE ? file.replace('/launchpad/', '/edge/') : file}`;
     const read = () => docker('exec', t.CONTAINER, 'cat', at);
@@ -214,11 +286,31 @@ for (const [proj, file, ready] of [['OEE', 'tag-type-definition/launchpad/OEE/ud
     await button(page, 'Check').click();
     await page.getByText(ready).waitFor();
     await button(page, 'Update tags').click();
-    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor({ timeout: 120000 });
+    await page.getByText(/tags: installed \d+ resources/).waitFor({ timeout: 120000 });
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
     ok(!read().includes('an older build'), 'the shipped definition is back');
     ok(!/FAILED/.test(await said(page)), 'no step failed');
   }, { serial: true });
 }
+
+test('Setup and Check, in both projects, ask for that restart until it is done', async ({ page, go }) => {
+  for (const proj of EDGE ? [process.env.LP_ONE] : ['OEE', 'KPI']) {
+    await go(proj, '/settings');
+    await button(page, 'Check').click();
+    await page.getByText(/not ready: restart/).waitFor();
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
+    await button(page, 'Set up this gateway').click();
+    await page.getByText(/SETUP COMPLETE/).waitFor();
+    await page.getByText(/RESTART THE GATEWAY to finish/).waitFor();
+  }
+}, { serial: true });
+
+// On Edge KPI has a gateway of its own, and its own restart to do.
+if (process.env.LP_ONE === 'KPI') test('KPI: after that restart the gateway is ready', async () => {
+  docker('restart', t.CONTAINER);
+  await t.until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
+  await becomes('everything in place', async () => { const r = await route('KPI', 'check'); return r.json ? r.json.check.ok : r.status; }, true, 120000);
+}, { serial: true });
 
 test('OEE: after that restart the gateway is ready and counts each unit once', async () => {
   docker('restart', t.CONTAINER);

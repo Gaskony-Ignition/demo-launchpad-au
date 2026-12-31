@@ -167,7 +167,7 @@ def _allIntervals():
 	return out
 
 def _histCoverage(DB):
-	"""Row counts for a few KPI history tags, from THIS gateway's current partition.
+	"""Row counts for a few KPI history tags, from THIS gateway's partitions.
 
 	The partition name encodes a historian driver id and a month
 	(sqlt_data_<drvid>_<yyyy>_<mm>). Neither is safe to compose: the driver id is not
@@ -181,17 +181,12 @@ def _histCoverage(DB):
 	drvIds = [r["id"] for r in drv]
 	if not drvIds:
 		return [["(no historian driver for %s)" % sysName, "0"]]
-	nowMs = system.date.toMillis(system.date.now())
-	part = None
-	for r in system.db.runQuery(
-			"SELECT pname, drvid, start_time, end_time FROM sqlth_partitions", database=DB):
-		if r["drvid"] in drvIds and r["start_time"] <= nowMs < r["end_time"]:
-			part = r["pname"]; break
-	if part is None:
-		return [["(no history partition covers now)", "0"]]
+	parts = [r["pname"] for r in system.db.runQuery("SELECT pname, drvid FROM sqlth_partitions", database=DB) if r["drvid"] in drvIds]
+	if not parts:
+		return [["(no history partition)", "0"]]
 	rows = system.db.runQuery(
 		"SELECT te.tagpath, COUNT(*) n, MIN(d.t_stamp) mn, MAX(d.t_stamp) mx "
-		"FROM sqlth_te te JOIN %s d ON d.tagid = te.id "
+		"FROM sqlth_te te JOIN (%s) d ON d.tagid = te.id "
 		"WHERE te.tagpath IN ('kpi/dailyproduction','kpi/dailyproductionexpected',"
-		"'kpi/airpressure') GROUP BY te.tagpath" % part, database=DB)
+		"'kpi/airpressure') GROUP BY te.tagpath" % " UNION ALL ".join(["SELECT tagid, t_stamp FROM %s" % p for p in parts]), database=DB)
 	return [[str(c) for c in r] for r in rows]

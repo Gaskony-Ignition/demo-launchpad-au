@@ -144,6 +144,11 @@ new gateway: it draws its band round each tag's present value. On a gateway
 whose history is current, it still fills in any tag that has none behind its
 first recorded sample.
 
+The historian shows nothing for a time before a tag was made, or in a month it
+has no partition for. So in KPI's own database the seeding makes each seeded tag
+as old as its first sample, and in the first days of a month it adds the
+partition of the month before.
+
 ## What it will not do
 
 - **It will not overwrite a database connection it does not recognise.** If a
@@ -155,6 +160,12 @@ first recorded sample.
   install patches `connectURL` and nothing else, so pool settings anyone has
   tuned survive.
 - **It will not claim the gateway scripting project from another project.**
+- **It will not change shifts that are already there.** It writes the 3 × 8 h
+  roster only on a line that has never had one: every shift off, at the times the
+  tag definition starts out with, on a line that has never been started. Once a
+  line is running, its shifts are yours, moved or switched off, all of them
+  included. The `setupShifts` action of the `lp_init` route is the deliberate
+  way back to the standard roster.
 - **It will not scan when nothing was written.** A config scan reloads tag
   definitions, which restamps shift start times and zeroes run counters — so
   scanning on every press would throw away a shift in progress. The scan runs

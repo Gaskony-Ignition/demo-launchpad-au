@@ -13,6 +13,7 @@ const shut = async (page) => {
 };
 const drop = (scope, n) => scope.locator('.ia_dropdown:visible').nth(n);
 
+const HEADER = ['Overview', 'Dashboard', 'Trending', 'Alarming', 'Settings'];
 for (const [name, route, proof] of [['Overview', '/', 'Object KPIs'], ['Dashboard', '/dashboard', 'Coil Temperature'], ['Trending', '/trending', 'Browse Tags'],
   ['Alarming', '/alarming', 'Display Path'], ['Settings', '/settings', 'History maintenance']]) {
   test(`header: ${name} button`, async ({ page, go }) => {
@@ -20,9 +21,19 @@ for (const [name, route, proof] of [['Overview', '/', 'Object KPIs'], ['Dashboar
     await button(page, name).click();
     await page.locator(`:text("${proof}"):visible`).first().waitFor();
     ok(new URL(page.url()).pathname.replace(/\/$/, '').endsWith(`/${t.project('KPI')}${route}`.replace(/\/$/, '')), `the address is ${page.url()}`);
-    await becomes(`${name} is drawn as the current page`, () => button(page, name).getAttribute('class'), (c) => /header\/button-selected/.test(c));
+    await becomes(`${name} stands out as the current page`, () => t.chosen(page, HEADER), [name]);
   });
 }
+
+test('header: the current page stands out after going to one by its address and back by a button', async ({ page, go }) => {
+  // The gateway still holds the first Overview then, and does not start it a second time.
+  await go('KPI', '/');
+  await go('KPI', '/dashboard/dash2');
+  await becomes('Dashboard stands out', () => t.chosen(page, HEADER), ['Dashboard']);
+  await button(page, 'Overview').click();
+  await page.getByText('Object KPIs').waitFor();
+  await becomes('Overview stands out', () => t.chosen(page, HEADER), ['Overview']);
+});
 
 test('header: the five icons of a narrow window, by click and by key', async ({ page, go }) => {
   await go('KPI', '/');
@@ -37,9 +48,11 @@ test('header: the five icons of a narrow window, by click and by key', async ({ 
   await becomes('the page Enter opens', () => new URL(page.url()).pathname.replace(/\/$/, ''), (p) => p.endsWith('/' + t.project('KPI')));
 }, { size: { width: 470, height: 800 } });
 
-test('Overview: the pencil unlocks the note, and the note lands in its tag', async ({ page, go }) => {
+// The first dashboard is made of the same components as Overview: what they do is checked on both pages.
+const BOTH = [['Overview', '/'], ['Dashboard', '/dashboard']];
+for (const [where, route] of BOTH) test(`${where}: the pencil unlocks the note, and the note lands in its tag`, async ({ page, go }) => {
   const before = await tag('KPI/Notepad');
-  await go('KPI', '/');
+  await go('KPI', route);
   const note = page.locator(cls('notepad') + ' textarea');
   const pencil = page.locator(cls('notepad') + ' svg').first();
   ok(await note.isDisabled(), 'the note can be typed in before the pencil is pressed');
@@ -51,7 +64,7 @@ test('Overview: the pencil unlocks the note, and the note lands in its tag', asy
   await pencil.focus(); await page.keyboard.press('Enter');
   await becomes('the note locked by key', () => note.isDisabled(), true);
   await setTag('KPI/Notepad', before);
-});
+}, { serial: true });
 
 // Every value on the page opens its own history: the popup names the tag and tables its samples.
 const history = async (page, name) => {
@@ -70,8 +83,22 @@ test('Overview: each tile opens its own history, by click and by key', async ({ 
   }
 });
 
-test('Overview: a history popup fits the window and its close button works', async ({ page, go }) => {
+test('Overview: every tile draws its day, from its first reading on', async ({ page, go }) => {
+  // A day whose first minutes hold no sample: the step they fall in has no reading, and is not a zero to draw.
+  if (!t.EDGE) {
+    const [[id]] = await t.sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/airpressure' AND retired IS NULL");
+    const edge = Date.now() - 24 * 3600e3;
+    for (const [p] of await t.sql('KPI', 'SELECT pname FROM sqlth_partitions')) await t.ask({ update: `DELETE FROM ${p} WHERE tagid = ? AND t_stamp BETWEEN ? AND ?`, args: [id, edge - 1800e3, edge + 720e3], db: 'KPI' });
+  }
   await go('KPI', '/');
+  for (const name of TILES) {
+    const heights = () => page.locator(cls('tile')).filter({ hasText: name }).locator('svg path').evaluateAll((all) => all.map((e) => [...(e.getAttribute('d') || '').matchAll(/([\d.]+)[ ,]+([\d.]+)/g)].map((m) => Number(m[2]))).find((v) => v.length > 20) || []);
+    await becomes(`${name}: a line that does not start with a leap`, heights, (y) => y.length > 100 && Math.abs(y[0] - y[1]) < (Math.max(...y) - Math.min(...y)) / 2);
+  }
+}, { serial: true });
+
+for (const [where, route] of BOTH) test(`${where}: the history popup of Daily Production fits the window and its close button works`, async ({ page, go }) => {
+  await go('KPI', route);
   await page.locator(cls('daily')).click();
   await history(page, 'Daily Production');
   const b = await box(page).boundingBox();
@@ -91,17 +118,17 @@ test('Overview: the line dropdown changes the six values, and each opens its his
   }
 });
 
-test('Overview: an active power bar opens the history of its line', async ({ page, go }) => {
-  await go('KPI', '/');
+for (const [where, route] of BOTH) test(`${where}: an active power bar opens the history of its line`, async ({ page, go }) => {
+  await go('KPI', route);
   await page.locator(cls('bar')).filter({ hasText: 'Line 4' }).click();
   await box(page).getByText('Historical Data').first().waitFor();
   await becomes('samples of about 3,400 kW', () => box(page).locator('.ia_table').last().innerText(), (s) => /\s[23],\d{3}/.test(s));
   await shut(page);
 });
 
-test('Overview: the trend changes its aggregation without opening, and opens on a click', async ({ page, go }) => {
-  await go('KPI', '/');
-  const trend = page.locator(cls('line-chart'));
+for (const [where, route] of BOTH) test(`${where}: the trend changes its aggregation without opening, and opens on a click`, async ({ page, go }) => {
+  await go('KPI', route);
+  const trend = page.locator(cls('line-chart')).filter({ hasText: 'Hourly Case Analysis' });
   // How low the production line is drawn, on average: the least of each hour of a rising count lies below the most.
   const level = () => trend.locator('svg path').evaluateAll((all) => {
     const y = (d) => [...d.matchAll(/[MLC,]?(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
@@ -112,6 +139,8 @@ test('Overview: the trend changes its aggregation without opening, and opens on 
   let last = null;
   const still = async () => { const v = await level(); const same = v !== null && v === last; last = v; return same ? v : null; };
   const most = await becomes('a line drawn', still, (v) => v !== null);
+  const swatches = await trend.locator('.legend-container rect, .legend-container path').evaluateAll((e) => [...new Set(e.map((x) => getComputedStyle(x).fill))]);
+  ok(swatches.length === 2, `the two lines are drawn in ${swatches.length} colour: ${swatches}`);
   await choose(page, trend.locator('.ia_dropdown'), 'Minimum');
   await becomes('the least of each hour, drawn lower', still, (v) => v > most + 0.8);
   await choose(page, trend.locator('.ia_dropdown'), 'Maximum');
@@ -122,8 +151,8 @@ test('Overview: the trend changes its aggregation without opening, and opens on 
   await shut(page);
 });
 
-test('Overview: the bar chart follows its period, interval, aggregation and dates', async ({ page, go }) => {
-  await go('KPI', '/');
+for (const [where, route] of BOTH) test(`${where}: the bar chart follows its period, interval, aggregation and dates`, async ({ page, go }) => {
+  await go('KPI', route);
   const chart = page.locator(cls('bar-chart'));
 // The chart keeps its spare labels in the page, drawn outside its own frame.
   const axis = () => chart.locator('.chart-wrapper').evaluate((e) => {
@@ -209,12 +238,15 @@ test('Trending: both pens have data, and a tag from the browser becomes a pen', 
 test('Alarming: an alarm can be filtered, acknowledged and shelved', async ({ page, go }) => {
   await go('KPI', '/alarming');
   const table = page.locator('.psc-launchpad\\/kpi\\/alarm-table');
-  await becomes('alarms with DD/MM/YYYY times', () => table.innerText(), (s) => new RegExp(`\\d\\d/\\d\\d/${new Date().getFullYear()} \\d\\d:\\d\\d:\\d\\d`).test(s));
-  const rows = table.locator('.alarmTableBodyRow');
+  // The coils raise an alarm every few minutes, so every time listed is of the last day or two: any other date is misread.
+  const au = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
+  const dates = async () => [...(await table.innerText()).matchAll(/(\d+\/\d+\/\d{4}),? \d\d:\d\d:\d\d/g)].map((m) => m[1]);
+  await becomes('alarms with DD/MM/YYYY times', dates, (v) => v.length > 0 && v.every((d) => [au(0), au(1)].includes(d)));
+  const rows = table.locator('.alarmTableBodyRow').filter({ hasText: 'Unacknowledged' }).filter({ hasText: 'CoilTemperature' });
   // Only an alarm nobody has acknowledged can be; the coils raise one every few minutes.
   await becomes('an alarm to act on', () => rows.count(), (n) => n > 0, 60000);
   const name = (await rows.first().innerText()).match(/KPI\/Lines\/\w+\/CoilTemperature/)[0];
-  const state = async () => (await t.ask({ alarms: t.EDGE ? 'edge' : 'launchpad' })).filter((a) => a[0].includes(name)).map((a) => a[1]);
+  const open = async () => (await t.ask({ alarms: t.EDGE ? 'edge' : 'launchpad' })).filter((a) => a[0].includes(name) && /, Unacknowledged/.test(a[1])).map((a) => a[2]);
   const tab = (what) => table.locator('.tab').filter({ hasText: what }).innerText().then(num);
   await rows.first().locator('.ia_checkbox').click();
   await table.locator('.shelveAlarmsButton').click();
@@ -226,11 +258,12 @@ test('Alarming: an alarm can be filtered, acknowledged and shelved', async ({ pa
   await table.getByText('Unshelve').first().click();
   await becomes('none shelved', () => tab('SHELVED'), 0);
   await table.locator('.tab').filter({ hasText: 'ACTIVE' }).click();
-  // The coil may raise its next alarm meanwhile, and then has two rows.
-  const row = table.locator('.alarmTableBodyRow').filter({ hasText: name }).first();
+  // The coil may have raised several, and may raise its next meanwhile: one of those open now has to go.
+  const row = rows.filter({ hasText: name }).first();
+  const before = await open();
   await row.locator('.ia_checkbox').click();
   await table.locator('.ackAlarmsButton').click();
-  await becomes('acknowledged on the gateway', state, (s) => s.length > 0 && s.some((x) => /, Acknowledged/.test(x)));
+  await becomes('one acknowledged on the gateway', async () => { const now = await open(); return before.filter((id) => !now.includes(id)).length; }, 1);
   await table.getByText('Remove All').click();
   await becomes('every alarm listed without the filters', () => table.innerText(), (s) => !/Priority: Low/.test(s));
 }, { serial: true });

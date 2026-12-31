@@ -5,6 +5,7 @@
 #
 # The zips are <project>-v*.zip or a dev build's <project>.zip. An older release is installed, set up and used first.
 # On Edge, LP_ONLY=OEE or KPI runs one of the two.
+# LP_CLOCK=23 gives the gateway, the browser and the tests a time zone where the hour is now 23, to run across a midnight.
 # KEEP=1 leaves the gateway up. Results go to $LP_OUT (default: a new folder under /tmp), one log a suite.
 set -u
 cd "$(dirname "$0")/.."
@@ -34,6 +35,13 @@ zip_of() {
   [ ${#hit[@]} = 1 ] || { echo "want one $n zip in $1, found ${#hit[@]}" >&2; exit 2; }
   realpath "${hit[0]}"
 }
+# A zone of whole hours. To keep one clock over several runs, set TZ and LP_TIMEZONE to it instead.
+if [ "${LP_CLOCK:-}" ]; then
+  ahead=$(( (10#$LP_CLOCK - 10#$(date -u +%H) + 24) % 24 ))
+  # The names have their sign the wrong way round: Etc/GMT-5 is five hours ahead.
+  if [ $ahead -gt 12 ]; then TZ=Etc/GMT+$((24 - ahead)); else TZ=Etc/GMT-$ahead; fi
+  export TZ LP_TIMEZONE=$TZ
+fi
 # The rollover suite needs a gateway whose midnight comes about twelve minutes after it starts.
 timezone() {
   case " $SUITES " in *" rollover "*) ;; *) return ;; esac

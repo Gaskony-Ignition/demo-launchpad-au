@@ -27,7 +27,8 @@ async function rows(table, start, columns) {
     .map((r) => Object.fromEntries(columns.map((c, i) => [c, r[i]])));
 }
 const lines = (rs) => rs.map((r) => r.line_name).sort();
-const plant = { serial: true };
+const plant = { serial: true, across: true };
+let planted = false;  // what the later tests put right was wrong to begin with
 
 test('before: every line has a row for the hour and the shift in progress, and a wrong anchor and old rows are planted', async () => {
   ok(until(at(23, 55)) > 5000, `too late: the gateway is ${Math.round(until(MIDNIGHT) / 60000)} min from midnight`);
@@ -41,9 +42,11 @@ test('before: every line has a row for the hour and the shift in progress, and a
     if (EDGE) execFileSync('docker', ['exec', '-i', '-u', 'ignition', t.CONTAINER, 'sh', '-c', `cat > ${STORE}/${table}/${day(at)}.json`], { input: JSON.stringify([{ line_name: `${back} days`, tag_folder: 'old', [key]: at }]) });
     else await ask({ update: `INSERT INTO ex_launchpad_oee_${table} (line_name, tag_folder, ${key}) VALUES (?, 'old', ?)`, args: [`${back} days`, at], db: 'OEE' });
   }
+  planted = true;
 }, plant);
 
 test('every five minutes: the self-heal puts a wrong anchor right', async () => {
+  ok(planted, 'no wrong anchor was planted');
   await becomes('the anchor back at the counter', async () => Math.abs(await tag('OEE/Demo/Line 3/DayOee/StartCounter') - await tag('OEE/Demo/Line 3/Plc/ProductionCounter')) < 200, true, until(at(23, 55)) + 20000);
 }, plant);
 
@@ -71,6 +74,7 @@ test('the pages can read the live hours beside the seeded ones', async () => {
 }, plant);
 
 test('midnight purges rows older than 335 days and keeps the rest', async () => {
+  ok(planted, 'no old rows were planted');
   const left = async (table) => (EDGE
     ? execFileSync('docker', ['exec', t.CONTAINER, 'ls', `${STORE}/${table}`], { encoding: 'utf8' }).split('\n').filter((f) => f && f < day(MIDNIGHT - 300 * DAY)).flatMap((f) => t.stored(`launchpad-oee/${table}/${f}`))
     : sql('OEE', `SELECT line_name FROM ex_launchpad_oee_${table} WHERE tag_folder = 'old'`).then((r) => r.map((x) => ({ line_name: x[0] }))));

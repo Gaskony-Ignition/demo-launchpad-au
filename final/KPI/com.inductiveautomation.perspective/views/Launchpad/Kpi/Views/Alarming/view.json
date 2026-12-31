@@ -20,23 +20,24 @@
           "columns": {
             "active": {
               "activeTime": {
-                "width": 100
+                "width": 110
               },
               "displayPath": {
                 "order": 5,
-                "width": 300
+                "width": 260
               },
               "label": {
                 "enabled": true,
                 "order": 4,
-                "width": 150
+                "width": 80
               },
               "name": {
-                "order": 3
+                "order": 3,
+                "width": 130
               },
               "priority": {
                 "order": 1,
-                "width": 100
+                "width": 70
               },
               "source": {
                 "enabled": false,
@@ -44,7 +45,7 @@
               },
               "state": {
                 "order": 2,
-                "width": 100
+                "width": 130
               }
             }
           },
@@ -66,7 +67,8 @@
           "rowStyles": {
             "activeUnacked": {
               "base": {
-                "classes": "launchpad/kpi/alarm-row"
+                "classes": "launchpad/kpi/alarm-row",
+                "color": "var(--neutral-100, #FFFFFF)"
               },
               "priorities": {
                 "critical": {
@@ -93,7 +95,8 @@
             },
             "activeAcked": {
               "base": {
-                "classes": "launchpad/kpi/alarm-row"
+                "classes": "launchpad/kpi/alarm-row",
+                "color": "var(--neutral-100, #FFFFFF)"
               },
               "priorities": {
                 "critical": {
@@ -121,7 +124,7 @@
             "clearUnacked": {
               "base": {
                 "classes": "launchpad/kpi/alarm-row launchpad/kpi/alarm-cleared",
-                "color": "#96A2B1"
+                "color": "var(--neutral-70, #96A2B1)"
               },
               "priorities": {
                 "critical": {
@@ -149,7 +152,7 @@
             "clearAcked": {
               "base": {
                 "classes": "launchpad/kpi/alarm-row launchpad/kpi/alarm-cleared",
-                "color": "#96A2B1"
+                "color": "var(--neutral-70, #96A2B1)"
               },
               "priorities": {
                 "critical": {
@@ -182,17 +185,6 @@
         "type": "ia.display.alarmstatustable"
       }
     ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"Alarming\")"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    },
     "meta": {
       "name": "root"
     },

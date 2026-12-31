@@ -75,17 +75,6 @@
         "type": "ia.display.view"
       }
     ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"Dashboard\")"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    },
     "meta": {
       "name": "root"
     },

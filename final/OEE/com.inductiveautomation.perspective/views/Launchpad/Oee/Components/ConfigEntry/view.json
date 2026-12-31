@@ -180,6 +180,18 @@
                     "tagPath": "{path}"
                   },
                   "type": "tag"
+                },
+                "onChange": {
+                  "enabled": null,
+                  "script": "\t# Its value is here: from now on what is typed cannot be overwritten by it.\n\tif currentValue and currentValue.value is not None:\n\t\tself.custom.ready = True"
+                }
+              },
+              "props.enabled": {
+                "binding": {
+                  "config": {
+                    "path": "this.custom.ready"
+                  },
+                  "type": "property"
                 }
               }
             },
@@ -190,9 +202,13 @@
               "style": {
                 "classes": "launchpad/oee/control/text-entry-dark",
                 "margin": "5px"
-              }
+              },
+              "enabled": false
             },
-            "type": "ia.input.numeric-entry-field"
+            "type": "ia.input.numeric-entry-field",
+            "custom": {
+              "ready": false
+            }
           },
           {
             "meta": {

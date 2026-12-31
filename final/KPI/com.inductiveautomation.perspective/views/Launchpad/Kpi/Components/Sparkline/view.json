@@ -83,9 +83,15 @@
             "type": "INTERVAL"
           },
           "tags": "{view.custom.tags}",
-          "valueFormat": "DOCUMENT"
+          "valueFormat": "DATASET"
         },
-        "type": "tag-history"
+        "type": "tag-history",
+        "transforms": [
+          {
+            "code": "\treturn launchpad.views.sparklineHistory(self, value)",
+            "type": "script"
+          }
+        ]
       },
       "persistent": true
     },

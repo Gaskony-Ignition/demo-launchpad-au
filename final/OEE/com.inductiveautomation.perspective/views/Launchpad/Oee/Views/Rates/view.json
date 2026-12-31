@@ -96,7 +96,7 @@
           "props.selection.data": {
             "onChange": {
               "enabled": null,
-              "script": "\tself.view.custom.rateSelection = currentValue.value if currentValue else []"
+              "script": "\tself.view.custom.rateSelection = currentValue.value if currentValue else []\n\tlaunchpad.views.ratesSelected(self)"
             }
           }
         },
@@ -582,30 +582,11 @@
                   "basis": "400px",
                   "grow": 1
                 },
-                "propConfig": {
-                  "props.text": {
-                    "binding": {
-                      "config": {
-                        "struct": {
-                          "addMode": "{..../AddEdit.custom.addMode}",
-                          "selectionData": "{..../RateTable.props.selection.data}"
-                        },
-                        "waitOnAll": true
-                      },
-                      "transforms": [
-                        {
-                          "code": "\tif value[\"addMode\"]:\n\t\treturn \"new_rate_name\"\n\telse:\n\t\treturn self.parent.parent.parent.getChild(\"RateTable\").props.selection.data[0].rate_name",
-                          "type": "script"
-                        }
-                      ],
-                      "type": "expr-struct"
-                    }
-                  }
-                },
                 "props": {
                   "style": {
                     "classes": "launchpad/oee/control/text-entry-dark"
-                  }
+                  },
+                  "placeholder": "Name, such as Fast"
                 },
                 "type": "ia.input.text-field"
               }
@@ -631,10 +612,9 @@
               "props.text": {
                 "binding": {
                   "config": {
-                    "path": "view.params.header"
+                    "expression": "\"Ideal number of units per \" + {../RateEntry/Interval.props.value}"
                   },
-                  "enabled": false,
-                  "type": "property"
+                  "type": "expr"
                 }
               }
             },
@@ -658,26 +638,6 @@
                 "position": {
                   "basis": "150px"
                 },
-                "propConfig": {
-                  "props.value": {
-                    "binding": {
-                      "config": {
-                        "struct": {
-                          "addMode": "{..../AddEdit.custom.addMode}",
-                          "selectionData": "{..../RateTable.props.selection.data}"
-                        },
-                        "waitOnAll": true
-                      },
-                      "transforms": [
-                        {
-                          "code": "\tif value[\"addMode\"]:\n\t\t\treturn 1\n\telse:\n\t\treturn value[\"selectionData\"][0].target_rate",
-                          "type": "script"
-                        }
-                      ],
-                      "type": "expr-struct"
-                    }
-                  }
-                },
                 "props": {
                   "inputBounds": {
                     "minimum": 0
@@ -696,26 +656,6 @@
                 "position": {
                   "basis": "150px"
                 },
-                "propConfig": {
-                  "props.text": {
-                    "binding": {
-                      "config": {
-                        "struct": {
-                          "addMode": "{..../AddEdit.custom.addMode}",
-                          "selectionData": "{..../RateTable.props.selection.data}"
-                        },
-                        "waitOnAll": true
-                      },
-                      "transforms": [
-                        {
-                          "code": "\tif value[\"addMode\"]:\n\t\t\treturn \"units\"\n\telse:\n\t\treturn value[\"selectionData\"][0].uom",
-                          "type": "script"
-                        }
-                      ],
-                      "type": "expr-struct"
-                    }
-                  }
-                },
                 "props": {
                   "style": {
                     "classes": "launchpad/oee/control/text-entry-dark",
@@ -730,26 +670,6 @@
                 },
                 "position": {
                   "basis": "256px"
-                },
-                "propConfig": {
-                  "props.value": {
-                    "binding": {
-                      "config": {
-                        "struct": {
-                          "addMode": "{..../AddEdit.custom.addMode}",
-                          "selectionData": "{..../RateTable.props.selection.data}"
-                        },
-                        "waitOnAll": true
-                      },
-                      "transforms": [
-                        {
-                          "code": "\tif value[\"addMode\"]:\n\t\t\treturn \"hour\"\n\telse:\n\t\treturn value[\"selectionData\"][0].interval",
-                          "type": "script"
-                        }
-                      ],
-                      "type": "expr-struct"
-                    }
-                  }
                 },
                 "props": {
                   "options": [
@@ -785,6 +705,40 @@
           },
           {
             "children": [
+              {
+                "meta": {
+                  "name": "Message"
+                },
+                "position": {
+                  "basis": "200px",
+                  "grow": 1
+                },
+                "propConfig": {
+                  "position.display": {
+                    "binding": {
+                      "config": {
+                        "expression": "{..../AddEdit.custom.message} != \"\""
+                      },
+                      "type": "expr"
+                    }
+                  },
+                  "props.text": {
+                    "binding": {
+                      "config": {
+                        "path": "..../AddEdit.custom.message"
+                      },
+                      "type": "property"
+                    }
+                  }
+                },
+                "props": {
+                  "style": {
+                    "classes": "launchpad/oee/text/label",
+                    "color": "var(--oee-status-bad)"
+                  }
+                },
+                "type": "ia.display.label"
+              },
               {
                 "events": {
                   "component": {
@@ -925,10 +879,19 @@
                     "props": {
                       "style": {
                         "classes": "launchpad/oee/text/label"
-                      },
-                      "text": "Are you sure?"
+                      }
                     },
-                    "type": "ia.display.label"
+                    "type": "ia.display.label",
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "config": {
+                            "expression": "\"Delete \" + {...../AddEdit.custom.editing} + \"?\""
+                          },
+                          "type": "expr"
+                        }
+                      }
+                    }
                   },
                   {
                     "events": {
@@ -1033,7 +996,11 @@
           }
         ],
         "custom": {
-          "addMode": false
+          "addMode": false,
+          "editing": "",
+          "message": "",
+          "updateMode": false,
+          "row": -1
         },
         "meta": {
           "name": "AddEdit"
@@ -1043,14 +1010,6 @@
           "shrink": 0
         },
         "propConfig": {
-          "custom.updateMode": {
-            "binding": {
-              "config": {
-                "expression": "len({../RateTable.props.selection.data})>0"
-              },
-              "type": "expr"
-            }
-          },
           "position.display": {
             "binding": {
               "config": {

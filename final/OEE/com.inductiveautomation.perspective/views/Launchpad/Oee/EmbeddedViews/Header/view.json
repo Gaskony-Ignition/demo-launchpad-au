@@ -61,25 +61,19 @@
               "grow": 1
             },
             "props": {
-              "path": "material/category",
-              "style": {
-                "classes": "launchpad/oee/header/icon-selected"
-              }
+              "path": "material/category"
             },
-            "scripts": {
-              "customMethods": [],
-              "extensionFunctions": null,
-              "messageHandlers": [
-                {
-                  "messageType": "navigation",
-                  "pageScope": true,
-                  "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-unselected\"",
-                  "sessionScope": false,
-                  "viewScope": false
+            "type": "ia.display.icon",
+            "propConfig": {
+              "props.style.classes": {
+                "binding": {
+                  "config": {
+                    "expression": "if({page.props.path} = \"/\", \"launchpad/oee/header/icon-selected\", \"launchpad/oee/header/icon-unselected\")"
+                  },
+                  "type": "expr"
                 }
-              ]
-            },
-            "type": "ia.display.icon"
+              }
+            }
           },
           {
             "events": {
@@ -112,25 +106,19 @@
               "grow": 1
             },
             "props": {
-              "path": "material/list_alt",
-              "style": {
-                "classes": "launchpad/oee/header/icon-unselected"
-              }
+              "path": "material/list_alt"
             },
-            "scripts": {
-              "customMethods": [],
-              "extensionFunctions": null,
-              "messageHandlers": [
-                {
-                  "messageType": "navigation",
-                  "pageScope": true,
-                  "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-unselected\"",
-                  "sessionScope": false,
-                  "viewScope": false
+            "type": "ia.display.icon",
+            "propConfig": {
+              "props.style.classes": {
+                "binding": {
+                  "config": {
+                    "expression": "if({page.props.path} = \"/line-view\", \"launchpad/oee/header/icon-selected\", \"launchpad/oee/header/icon-unselected\")"
+                  },
+                  "type": "expr"
                 }
-              ]
-            },
-            "type": "ia.display.icon"
+              }
+            }
           },
           {
             "events": {
@@ -163,25 +151,19 @@
               "grow": 1
             },
             "props": {
-              "path": "material/bar_chart",
-              "style": {
-                "classes": "launchpad/oee/header/icon-unselected"
-              }
+              "path": "material/bar_chart"
             },
-            "scripts": {
-              "customMethods": [],
-              "extensionFunctions": null,
-              "messageHandlers": [
-                {
-                  "messageType": "navigation",
-                  "pageScope": true,
-                  "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-unselected\"",
-                  "sessionScope": false,
-                  "viewScope": false
+            "type": "ia.display.icon",
+            "propConfig": {
+              "props.style.classes": {
+                "binding": {
+                  "config": {
+                    "expression": "if({page.props.path} = \"/production-summary\", \"launchpad/oee/header/icon-selected\", \"launchpad/oee/header/icon-unselected\")"
+                  },
+                  "type": "expr"
                 }
-              ]
-            },
-            "type": "ia.display.icon"
+              }
+            }
           },
           {
             "events": {
@@ -214,25 +196,19 @@
               "grow": 1
             },
             "props": {
-              "path": "material/settings",
-              "style": {
-                "classes": "launchpad/oee/header/icon-unselected"
-              }
+              "path": "material/settings"
             },
-            "scripts": {
-              "customMethods": [],
-              "extensionFunctions": null,
-              "messageHandlers": [
-                {
-                  "messageType": "navigation",
-                  "pageScope": true,
-                  "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/icon-unselected\"",
-                  "sessionScope": false,
-                  "viewScope": false
+            "type": "ia.display.icon",
+            "propConfig": {
+              "props.style.classes": {
+                "binding": {
+                  "config": {
+                    "expression": "if({page.props.path} = \"/settings\", \"launchpad/oee/header/icon-selected\", \"launchpad/oee/header/icon-unselected\")"
+                  },
+                  "type": "expr"
                 }
-              ]
-            },
-            "type": "ia.display.icon"
+              }
+            }
           }
         ],
         "meta": {
@@ -542,25 +518,19 @@
                   "shrink": 1
                 },
                 "props": {
-                  "style": {
-                    "classes": "launchpad/oee/header/button-selected"
-                  },
                   "text": "Overview"
                 },
-                "scripts": {
-                  "customMethods": [],
-                  "extensionFunctions": null,
-                  "messageHandlers": [
-                    {
-                      "messageType": "navigation",
-                      "pageScope": true,
-                      "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-unselected\"",
-                      "sessionScope": false,
-                      "viewScope": false
+                "type": "ia.input.button",
+                "propConfig": {
+                  "props.style.classes": {
+                    "binding": {
+                      "config": {
+                        "expression": "if({page.props.path} = \"/\", \"launchpad/oee/header/button-selected\", \"launchpad/oee/header/button-unselected\")"
+                      },
+                      "type": "expr"
                     }
-                  ]
-                },
-                "type": "ia.input.button"
+                  }
+                }
               },
               {
                 "events": {
@@ -582,25 +552,19 @@
                   "shrink": 1
                 },
                 "props": {
-                  "style": {
-                    "classes": "launchpad/oee/header/button-unselected"
-                  },
                   "text": "Line View"
                 },
-                "scripts": {
-                  "customMethods": [],
-                  "extensionFunctions": null,
-                  "messageHandlers": [
-                    {
-                      "messageType": "navigation",
-                      "pageScope": true,
-                      "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-unselected\"",
-                      "sessionScope": false,
-                      "viewScope": false
+                "type": "ia.input.button",
+                "propConfig": {
+                  "props.style.classes": {
+                    "binding": {
+                      "config": {
+                        "expression": "if({page.props.path} = \"/line-view\", \"launchpad/oee/header/button-selected\", \"launchpad/oee/header/button-unselected\")"
+                      },
+                      "type": "expr"
                     }
-                  ]
-                },
-                "type": "ia.input.button"
+                  }
+                }
               },
               {
                 "events": {
@@ -622,25 +586,19 @@
                   "shrink": 1
                 },
                 "props": {
-                  "style": {
-                    "classes": "launchpad/oee/header/button-unselected"
-                  },
                   "text": "Production Summary"
                 },
-                "scripts": {
-                  "customMethods": [],
-                  "extensionFunctions": null,
-                  "messageHandlers": [
-                    {
-                      "messageType": "navigation",
-                      "pageScope": true,
-                      "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-unselected\"",
-                      "sessionScope": false,
-                      "viewScope": false
+                "type": "ia.input.button",
+                "propConfig": {
+                  "props.style.classes": {
+                    "binding": {
+                      "config": {
+                        "expression": "if({page.props.path} = \"/production-summary\", \"launchpad/oee/header/button-selected\", \"launchpad/oee/header/button-unselected\")"
+                      },
+                      "type": "expr"
                     }
-                  ]
-                },
-                "type": "ia.input.button"
+                  }
+                }
               },
               {
                 "events": {
@@ -662,25 +620,19 @@
                   "shrink": 1
                 },
                 "props": {
-                  "style": {
-                    "classes": "launchpad/oee/header/button-unselected"
-                  },
                   "text": "Settings"
                 },
-                "scripts": {
-                  "customMethods": [],
-                  "extensionFunctions": null,
-                  "messageHandlers": [
-                    {
-                      "messageType": "navigation",
-                      "pageScope": true,
-                      "script": "\tif payload == self.meta.name:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-selected\"\n\telse:\n\t\tself.props.style.classes = \"launchpad/oee/header/button-unselected\"",
-                      "sessionScope": false,
-                      "viewScope": false
+                "type": "ia.input.button",
+                "propConfig": {
+                  "props.style.classes": {
+                    "binding": {
+                      "config": {
+                        "expression": "if({page.props.path} = \"/settings\", \"launchpad/oee/header/button-selected\", \"launchpad/oee/header/button-unselected\")"
+                      },
+                      "type": "expr"
                     }
-                  ]
-                },
-                "type": "ia.input.button"
+                  }
+                }
               }
             ],
             "meta": {

@@ -71,16 +71,47 @@ const broken = (page) => page.evaluate(() => ({
 }));
 let since = '';  // when the gateway was restarted, if it was
 const NOTE = 'kept over the upgrade';
+// What a user has made by hand: Edge keeps it in files, the other editions in the projects' databases.
+const store = (file) => `${DATA}/${file}`;
+// Taken once: the release under test may be read on the other side of a midnight.
+const yesterday = (() => { const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 1); return { from, to: +from + 86400e3 - 1, day: t.isoDay(1) }; })();
+// Releases before 3.5.0 seeded no KPI history for the month before the one they were set up in.
+const OLD_MONTH = yesterday.from.getMonth() !== new Date().getMonth();
+const mine = {
+  rates: async () => (EDGE ? t.stored('launchpad-oee/rate.json').filter((r) => r.rate_name === 'Mine').map((r) => [r.uom, r.target_rate, r.interval])
+    : sql('OEE', "SELECT uom, target_rate, interval FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'")),
+  board: async () => (EDGE ? t.stored('launchpad-kpi/ex_lp_dashboards.json').filter((b) => b.id === 2).map((b) => [b.name, b.row_gutter_size]) : sql('KPI', 'SELECT name, row_gutter_size FROM ex_lp_dashboards WHERE id = 2')),
+  edit: (file, change) => { const rows = t.stored(file); change(rows); execFileSync('docker', ['exec', '-i', '-u', 'ignition', t.CONTAINER, 'sh', '-c', `cat > ${store(file)}`], { input: JSON.stringify(rows) }); },
+  // The hours and shifts of yesterday, a day that is over; and how many of its samples KPI holds.
+  history: async () => {
+    const out = {}; const { from, to, day } = yesterday;
+    if (PROJECTS.includes('OEE')) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
+      const made = EDGE ? t.stored(`launchpad-oee/${table}/${day}.json`).filter((r) => r[key] >= +from && r[key] <= to).map((r) => r[`${table}_production_count`])
+        : (await sql('OEE', `SELECT ${table}_production_count FROM ex_launchpad_oee_${table} WHERE ${key} BETWEEN ? AND ?`, [+from, to])).map((r) => r[0]);
+      out[table] = [made.length, Math.round(made.reduce((a, b) => a + b, 0))];
+    }
+    if (PROJECTS.includes('KPI')) out.samples = await ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: +from, to });
+    return out;
+  },
+};
+let before;
 
 if (UPGRADE) {
   test('the older release is installed, set up and used', async ({ ctx }) => {
     await install(ctx, true);
     for (const p of PROJECTS) ok(/SETUP COMPLETE|"ok": ?true/.test(await setUp(ctx, p)), `${p} set up`);
     for (const p of PROJECTS) await setTag(`${p}/Notepad`, NOTE);
-    if (!EDGE) {
-      await ask({ update: "INSERT INTO ex_launchpad_oee_rate (rate_name, uom, target_rate, interval) VALUES ('Mine', 'cases', 12, 'minute')", db: 'OEE' });
-      await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine' WHERE id = 2", db: 'KPI' });
+    if (PROJECTS.includes('OEE')) {
+      await t.ownSettings.make();
+      if (EDGE) mine.edit('launchpad-oee/rate.json', (rows) => rows.push({ rate_name: 'Mine', uom: 'cases', target_rate: 12, interval: 'minute' }));
+      else await ask({ update: "INSERT INTO ex_launchpad_oee_rate (rate_name, uom, target_rate, interval) VALUES ('Mine', 'cases', 12, 'minute')", db: 'OEE' });
     }
+    if (PROJECTS.includes('KPI')) {
+      if (EDGE) mine.edit('launchpad-kpi/ex_lp_dashboards.json', (rows) => Object.assign(rows.find((b) => b.id === 2), { name: 'Mine', row_gutter_size: 9 }));
+      else await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine', row_gutter_size = 9 WHERE id = 2", db: 'KPI' });
+    }
+    before = await mine.history();
+    ok([...(before.hour || []), ...(before.shift || [])].every((n) => n > 0) && (OLD_MONTH || !(before.samples < 50)), `history to keep: ${JSON.stringify(before)}`);
   }, { serial: true, before: true });
 }
 
@@ -126,13 +157,13 @@ test('Setup completes, and a page opened before it comes right on its own', asyn
       early.push([p + r, page]);
     }
   }
-  let restart = false;
   for (const p of PROJECTS) {
     const said = await setUp(ctx, p);
-    restart = restart || /RESTART THE GATEWAY ONCE/.test(said);
     if (!EDGE) ok(/SETUP COMPLETE/.test(said) && !/\[(FAILED|!!)\]|FAILED/.test(said), said);
     const { json } = await t.route(p, 'check');
-    ok(json.check.ok, `check: ${JSON.stringify(json.check)}`);
+    // Tags set up by an older release are left running twice; both projects ask for the restart that ends it, until it is done.
+    same(/RESTART THE GATEWAY ONCE/.test(said), UPGRADE, `${p}: Setup asks for a gateway restart`);
+    same(Object.keys(json.check).filter((k) => json.check[k].ok === false), UPGRADE ? ['restart'] : [], `${p}: what Check finds not ready: ${JSON.stringify(json.check)}`);
   }
   if (!EDGE && !UPGRADE) {
     const page = await ctx.newPage();
@@ -145,9 +176,7 @@ test('Setup completes, and a page opened before it comes right on its own', asyn
     await becomes(`${what} with values, in the session opened before Setup`, async () => ({ ...await broken(page), line: /Line 1\b|Dashboard 1/.test(await page.evaluate(() => document.body.innerText)) }),
       (s) => !s.nulls && !s.overlays && !s.undrawn && !s.flat && s.line, 90000);
   }
-  // Tags set up by an older release are left running twice; Setup asks for the restart that ends it.
-  same(restart, UPGRADE, 'Setup asks for a gateway restart');
-  if (restart) {
+  if (UPGRADE) {
     execFileSync('docker', ['restart', t.CONTAINER], { stdio: 'ignore' });
     since = new Date().toISOString();
     await until('the gateway running', async () => { const r = await fetch(`${t.URL}/StatusPing`).catch(() => null); return r && /"RUNNING"/.test(await r.text()); }, 180000);
@@ -166,16 +195,25 @@ test('Setup left no error in the log and no resource unsigned', async () => {
 }, { serial: true, before: true });
 
 if (UPGRADE) {
-  test('the upgrade kept the notes, rates and dashboards, and brought the stock project properties', async () => {
+  test('the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties', async () => {
     for (const p of PROJECTS) {
       same(await tag(`${p}/Notepad`), NOTE, `${p} note`);
       same(inside('md5sum', `${DATA}/projects/${t.project(p)}/ignition/global-props/data.bin`).slice(0, 32), '09d72c9db67fa5bcc763dab27816d0c8', `${p} global-props`);
     }
-    if (!EDGE) {
-      same((await sql('OEE', "SELECT target_rate FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'")).length, 1, 'the rate');
-      same((await sql('KPI', 'SELECT name FROM ex_lp_dashboards WHERE id = 2'))[0][0], 'Mine', 'the dashboard');
-      await ask({ update: "DELETE FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'", db: 'OEE' });
-      await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Dashboard 2' WHERE id = 2", db: 'KPI' });
+    const now = await mine.history();
+    if (OLD_MONTH && before.samples < 50) { ok(now.samples >= 90, `yesterday's samples, which only this release can seed: ${now.samples}`); now.samples = before.samples; }
+    same(now, before, "yesterday's hours, shifts and samples, and their production");
+    if (PROJECTS.includes('OEE')) {
+      await t.ownSettings.check('after the upgrade, Setup and the restart');
+      same(await mine.rates(), [['cases', 12, 'minute']], 'the rate');
+      await t.ownSettings.undo();
+      if (EDGE) mine.edit('launchpad-oee/rate.json', (rows) => rows.splice(rows.findIndex((r) => r.rate_name === 'Mine'), 1));
+      else await ask({ update: "DELETE FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'", db: 'OEE' });
+    }
+    if (PROJECTS.includes('KPI')) {
+      same(await mine.board(), [['Mine', 9]], 'the dashboard');
+      if (EDGE) mine.edit('launchpad-kpi/ex_lp_dashboards.json', (rows) => Object.assign(rows.find((b) => b.id === 2), { name: 'Dashboard 2', row_gutter_size: 6 }));
+      else await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Dashboard 2', row_gutter_size = 6 WHERE id = 2", db: 'KPI' });
     }
     for (const p of PROJECTS) await setTag(`${p}/Notepad`, '');
   }, { serial: true, before: true });

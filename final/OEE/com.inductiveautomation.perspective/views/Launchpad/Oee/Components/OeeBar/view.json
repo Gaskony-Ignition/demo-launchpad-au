@@ -101,7 +101,8 @@
             "fontSize": "14px",
             "fontWeight": "bold",
             "padding": 7,
-            "textAlign": "start"
+            "textAlign": "start",
+            "classes": "launchpad/oee/bar-text"
           }
         },
         "type": "ia.display.label"

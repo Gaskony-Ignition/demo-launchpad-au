@@ -16,13 +16,20 @@ def doPost(request, session):
 			out = system.db.runPrepUpdate(ask["update"], ask.get("args", []), database=ask["db"])
 		elif "historyRows" in ask:
 			now = system.date.now()
-			out = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=system.date.addHours(now, -ask["hours"]),
-				endDate=now, returnSize=-1).getRowCount()
+			start = system.date.fromMillis(ask["from"]) if "from" in ask else system.date.addHours(now, -ask["hours"])
+			# Counted up to "to" and asked up to now, unless "alone": a range that ends before the tag was made can find nothing.
+			end = system.date.fromMillis(ask["to"]) if ask.get("alone") else now
+			rows = system.tag.queryTagHistory(paths=[ask["historyRows"]], startDate=start, endDate=end, returnSize=-1)
+			out = len([r for r in range(rows.getRowCount()) if start.getTime() <= rows.getValueAt(r, 0).getTime() <= ask.get("to", now.getTime())])
 		elif "alarms" in ask:
-			out = [[str(a.getSource()), str(a.getState())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
+			out = [[str(a.getSource()), str(a.getState()), str(a.getId())] for a in system.alarm.queryStatus(provider=[ask["alarms"]])]
 		elif "closeSessions" in ask:
+			from java.lang import IllegalArgumentException
 			for s in system.perspective.getSessionInfo():
-				system.perspective.closeSession("", s["id"])
+				try:
+					system.perspective.closeSession("", s["id"])
+				except IllegalArgumentException:
+					pass  # it ended on its own meanwhile
 			out = len(system.perspective.getSessionInfo())
 		elif "scan" in ask:
 			from com.inductiveautomation.ignition.gateway import IgnitionGateway

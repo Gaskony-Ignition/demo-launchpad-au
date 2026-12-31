@@ -808,15 +808,21 @@
                               "props.timeAxis.tick.label.format": {
                                 "binding": {
                                   "config": {
-                                    "path": "session.custom.launchpad.oee.display.interval"
+                                    "struct": {
+                                      "interval": "{session.custom.launchpad.oee.display.interval}",
+                                      "mode": "{session.custom.launchpad.oee.display.mode}",
+                                      "start": "{session.custom.launchpad.oee.display.startTime}",
+                                      "stop": "{session.custom.launchpad.oee.display.stopTime}"
+                                    },
+                                    "waitOnAll": true
                                   },
                                   "transforms": [
                                     {
-                                      "code": "\tif value == 'Day':\n\t\treturn 'DD/MM'\n\tif value == 'Shift':\n\t\treturn 'DD/MM HH:mm'\n\treturn 'HH:mm'",
+                                      "code": "\treturn launchpad.views.timeAxisFormat(self, value)",
                                       "type": "script"
                                     }
                                   ],
-                                  "type": "property"
+                                  "type": "expr-struct"
                                 }
                               }
                             },
@@ -913,15 +919,21 @@
                               "props.timeAxis.tick.label.format": {
                                 "binding": {
                                   "config": {
-                                    "path": "session.custom.launchpad.oee.display.interval"
+                                    "struct": {
+                                      "interval": "{session.custom.launchpad.oee.display.interval}",
+                                      "mode": "{session.custom.launchpad.oee.display.mode}",
+                                      "start": "{session.custom.launchpad.oee.display.startTime}",
+                                      "stop": "{session.custom.launchpad.oee.display.stopTime}"
+                                    },
+                                    "waitOnAll": true
                                   },
                                   "transforms": [
                                     {
-                                      "code": "\tif value == 'Day':\n\t\treturn 'DD/MM'\n\tif value == 'Shift':\n\t\treturn 'DD/MM HH:mm'\n\treturn 'HH:mm'",
+                                      "code": "\treturn launchpad.views.timeAxisFormat(self, value)",
                                       "type": "script"
                                     }
                                   ],
-                                  "type": "property"
+                                  "type": "expr-struct"
                                 }
                               }
                             },
@@ -1192,15 +1204,21 @@
                           "props.timeAxis.tick.label.format": {
                             "binding": {
                               "config": {
-                                "path": "session.custom.launchpad.oee.display.interval"
+                                "struct": {
+                                  "interval": "{session.custom.launchpad.oee.display.interval}",
+                                  "mode": "{session.custom.launchpad.oee.display.mode}",
+                                  "start": "{session.custom.launchpad.oee.display.startTime}",
+                                  "stop": "{session.custom.launchpad.oee.display.stopTime}"
+                                },
+                                "waitOnAll": true
                               },
                               "transforms": [
                                 {
-                                  "code": "\tif value == 'Day':\n\t\treturn 'DD/MM'\n\tif value == 'Shift':\n\t\treturn 'DD/MM HH:mm'\n\treturn 'HH:mm'",
+                                  "code": "\treturn launchpad.views.timeAxisFormat(self, value)",
                                   "type": "script"
                                 }
                               ],
-                              "type": "property"
+                              "type": "expr-struct"
                             }
                           }
                         },
@@ -1299,15 +1317,21 @@
                           "props.timeAxis.tick.label.format": {
                             "binding": {
                               "config": {
-                                "path": "session.custom.launchpad.oee.display.interval"
+                                "struct": {
+                                  "interval": "{session.custom.launchpad.oee.display.interval}",
+                                  "mode": "{session.custom.launchpad.oee.display.mode}",
+                                  "start": "{session.custom.launchpad.oee.display.startTime}",
+                                  "stop": "{session.custom.launchpad.oee.display.stopTime}"
+                                },
+                                "waitOnAll": true
                               },
                               "transforms": [
                                 {
-                                  "code": "\tif value == 'Day':\n\t\treturn 'DD/MM'\n\tif value == 'Shift':\n\t\treturn 'DD/MM HH:mm'\n\treturn 'HH:mm'",
+                                  "code": "\treturn launchpad.views.timeAxisFormat(self, value)",
                                   "type": "script"
                                 }
                               ],
-                              "type": "property"
+                              "type": "expr-struct"
                             }
                           }
                         },
@@ -1404,17 +1428,6 @@
         "type": "ia.container.breakpt"
       }
     ],
-    "events": {
-      "system": {
-        "onStartup": {
-          "config": {
-            "script": "\tsystem.perspective.sendMessage(\"navigation\", \"LineView\")"
-          },
-          "scope": "G",
-          "type": "script"
-        }
-      }
-    },
     "meta": {
       "name": "root"
     },
