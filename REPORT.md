@@ -1,14 +1,53 @@
-REVIEWFIX: IN PROGRESS
+REVIEWFIX: DONE 0cc25708bfe0ca014fd2c29be44eb447bf0531e8
 
-**Status, 01/01/2027 02:58 UTC:** the last check is running, the four suites across midnight at d0cc4fa: 6 suite runs passed, none failed, about 6 left. It should end by 04:15 UTC; the candidate and the DONE line follow by about 04:25 UTC if it stays clean. Everything else has passed.
+# Release candidate 3.5.0
 
-# Resume here
+01/01/2027. The candidate is `cloud/rc-3.5.0`, at the commit above. It is the tested commit, d0cc4fae7e757e52509aef93c4afd6696fc170bf (`cloud/finish`), plus the `gate/` folder: `GATE.md`, `RELEASE-NOTES.md` (a draft), the four zips, `SHA256SUMS`, `breaks.md` and the logs. Nothing was tagged, released or merged, and no pull request was opened.
 
-Taken up again on 31/12/2026, 11:50 UTC, at step 1 of "What is left"; nothing has changed on `cloud/finish` yet. This section is for a session that has seen none of the work.
+## What passed, all at that commit
 
-- **The work:** branch `cloud/finish`, commit `74bdedab6faf90f400632cf88a9dd009aec5bdea`. Its commits since the review are marked `wip`.
-- **Not run on it:** the full matrix, the round across midnight, the release build and its gates, and anything on new zips. No new candidate exists. `cloud/rc-3.5.0` (0723db3) is still the one that failed review; its text is `REVIEW.md` on `cloud/rc-3.5.0-review`.
-- **What has passed:** on a standard gateway at this code, `setup` 22 of 22, `oee` 22 of 22, `kpi` 24 of 24, `screens` 37 of 37. A little earlier, on Edge: the KPI upgrade (`install` 5 of 5) with `kpi` 24 of 24, and the OEE upgrade with `setup` 14 of 14 and `screens` 19 of 19. The accessibility check gives 0 findings on all 9 pages in all six themes. Lint: 0 new.
+| Run | Result |
+| --- | ------ |
+| The matrix, six suites | 512 of 512 |
+| The release build: README, lint, accessibility in six themes, page scroll, test inventory | all pass; 84 actions, 84 covered |
+| The four suites on the release zips | 491 of 491 |
+| The four suites with the clock going from 23:00 to 01:00 | 14 runs, 1,714 of 1,714 |
+
+## The review
+
+Every point of `REVIEW.md` is fixed and has a test, 17 (`GATE.md`) with this candidate. The table in the last section says where.
+
+## Found and fixed since the review
+
+- **An upgrade could put line rates and multipliers back to stock**, now and then. Setup took a running gateway for a new one when the simulator's counters read nothing for a moment. v3.4.1 judges the same way.
+- **On the first two days of a month Setup left out the KPI history of the month before**, and said it was complete. v3.4.1 does the same.
+- **The header could light the wrong button** after going to a page by its address.
+- **A trend's last hour lost a digit** in one hour of three.
+- Tests that were wrong, each explained in its commit: the count of yesterday's KPI samples, the restart on Edge, the date range around midnight, the emptied chart, two fields left at once.
+
+## Small faults for the next version
+
+- KPI Overview at about 1600x1000: the hour labels under the bar chart touch each other.
+
+## Not proven
+
+- Any Ignition version but 8.3.10; an upgrade from before v3.4.1; custom themes; the Designer.
+- The rollover suites ran on the build of the commit, not on the release zips, which differ in `project.json` only.
+- The upgrade fault was met once by chance and then reproduced on purpose. The upgrade was repeated 10 times on the build with that fix, and has passed in every run since.
+
+## Needs a person
+
+- The release itself: approval, tag, notes and assets. The notes say what they have to: one restart after v3.4.1, Project Properties reset by an overwrite import, 8.3.10 only.
+- Commits of earlier sessions on `cloud/finish` and `cloud/rc-3.5.0` have working links in their messages. `main` has none: squash the release onto it and it stays so.
+- An independent review of this candidate has not been done.
+
+# Resume
+
+Nothing is left to run. To run anything again: the sections "How gateways and suites run here" and "Traps" below, and `resume/README.md`.
+
+# The work as it went
+
+What follows is the earlier report, kept for its detail. Where it says something is still to do, it has been done.
 
 ## The review, point by point
 
