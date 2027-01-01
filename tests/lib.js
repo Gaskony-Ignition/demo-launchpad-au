@@ -112,22 +112,25 @@ async function pickDay(page, input, date) {
   await cal.locator('.iaDayTile:not(.filler)').getByText(String(date.getDate()), { exact: true }).click();
   await page.keyboard.press('Escape');
 }
-// Type in a text field, leave it, and wait for the gateway's answer to it. Two fields left within some 20 ms of each other,
-// as only a test can, now and then leave Ignition's answer to the second unsent until the session does something else, and
-// the browser holds the next click until it has that answer.
-async function fill(page, field, value) {
-  const { sent } = page.answers;
-  await field.fill(value); await field.blur();
-  await gw.until(`the gateway's answer to "${value}"`, async () => page.answers.sent > sent && page.answers.had.has(page.answers.sent), 20000, 5);
-}
+// One step at a time, as a person works: each waits until the gateway has answered what the page sent it before. Two things
+// sent within some 20 ms of each other, as only a test can, now and then leave Ignition's answer to the second unsent until
+// the session does something else, and the browser holds every later click until then. A view that is being drawn sends on
+// its own a few ms after an answer, so the page has to have been quiet for a moment as well.
 function watchAnswers(page) {
-  page.answers = { sent: 0, had: new Set() };
+  const a = page.answers = { sent: 0, had: new Set(), last: 0 };
   page.on('websocket', (ws) => {
-    Object.assign(page.answers, { sent: 0, had: new Set() });
-    ws.on('framesent', (f) => { const m = /^sync:\{"sync":(\d+)/.exec(String(f.payload)); if (m) page.answers.sent = Number(m[1]); });
-    ws.on('framereceived', (f) => { const m = /"sync":\[([\d,]+)\]/.exec(String(f.payload)); if (m) m[1].split(',').forEach((n) => page.answers.had.add(Number(n))); });
+    Object.assign(a, { sent: 0, had: new Set() });
+    ws.on('framesent', (f) => { const m = /^sync:\{"sync":(\d+)/.exec(String(f.payload)); if (m) a.sent = Number(m[1]); a.last = Date.now(); });
+    ws.on('framereceived', (f) => { const m = /"sync":\[([\d,]+)\]/.exec(String(f.payload)); if (m) { m[1].split(',').forEach((n) => a.had.add(Number(n))); a.last = Date.now(); } });
   });
+  const answered = async () => { for (const end = Date.now() + 2000; ((a.sent && !a.had.has(a.sent)) || Date.now() - a.last < 60) && Date.now() < end;) await new Promise((r) => setTimeout(r, 5)); };
+  const paced = (o, names) => { for (const n of names) { const was = o[n]; o[n] = async function (...args) { await (this.page ? this.page().paceAnswers : answered)?.(); return was.apply(this, args); }; } };
+  page.paceAnswers = answered;
+  paced(page.mouse, ['down', 'click']); paced(page.keyboard, ['press', 'type']);
+  const proto = Object.getPrototypeOf(page.locator('body'));
+  if (!proto.paced) { proto.paced = true; paced(proto, ['click', 'dblclick', 'fill', 'focus', 'blur', 'press', 'pressSequentially']); }
 }
+const fill = async (page, field, value) => { await field.fill(value); await field.blur(); };
 // A numeric entry field takes typing only after a double click.
 async function type(page, field, value) {
   await field.dblclick();
@@ -151,9 +154,9 @@ async function run() {
     const midnight = new Date().setHours(24, 0, 0, 0) - Date.now();
     if (midnight < 90000 && !t.across && !t.before) await new Promise((r) => setTimeout(r, midnight + 1000));
     const ctx = await browser.newContext({ viewport: t.size || { width: 1366, height: 640 }, userAgent: gw.UA, locale: 'en-AU', acceptDownloads: true });
+    ctx.on('page', watchAnswers);
     const page = await ctx.newPage();
     page.setDefaultTimeout(20000);
-    watchAnswers(page);
     const failed = [];  // a request the page makes on its own shows only in the browser's console
     ctx.on('response', (r) => { if (r.status() === 500) { failed.push(r.url()); if (process.env.LP_DBG) console.log(new Date().toISOString(), page.url(), r.url()); } });
     const started = Date.now();
@@ -187,4 +190,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, hasStored, storedDays, editStore, addRates, dropRates, setHours, isoDay, same, ok, becomes, choose, pickDay, type, fill, button, chosen, ownSettings };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, hasStored, storedDays, editStore, addRates, dropRates, setHours, isoDay, same, ok, becomes, choose, pickDay, type, fill, watchAnswers, button, chosen, ownSettings };
