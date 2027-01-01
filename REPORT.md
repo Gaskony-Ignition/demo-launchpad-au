@@ -33,7 +33,7 @@ Every point of `REVIEW.md` is fixed and has a test, 17 (`GATE.md`) with this can
 
 - Any Ignition version but 8.3.10; an upgrade from before v3.4.1; custom themes; the Designer.
 - The rollover suites ran on the build of the commit, not on the release zips, which differ in `project.json` only.
-- The upgrade fault was met once by chance and then reproduced on purpose. The upgrade was repeated 10 times on the build with that fix, and has passed in every run since.
+- The upgrade fault was met once by chance and then reproduced on purpose. The upgrade was repeated 10 times on the build with that fix, and the rates were kept in every run since.
 
 ## Needs a person
 
