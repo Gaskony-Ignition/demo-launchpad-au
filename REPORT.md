@@ -1,6 +1,12 @@
 REVIEWFIX: IN PROGRESS
 
-**01/01/2027:** the independent review of 0cc2570 found one fault that holds the release: a rate with decimals is cut to a whole number where a list begins with a whole one. It is being fixed on `cloud/finish`; the new candidate will be `cloud/rc-3.5.0-b`. What follows describes the candidate that was reviewed.
+**01/01/2027, 10:00 UTC.** The independent review of 0cc2570 found one fault that held the release. Where things stand, on `cloud/finish` at d3fe136:
+
+- **Decimals cut to whole numbers:** reproduced through the page. The database driver gives a whole column the type of its first row that is not empty, so 7.5 after 100 comes back as 7. It reached further than the review saw: counts and rejects too, on Production Summary as well as Line View. Every OEE query reads its numbers AS REAL now, which also mends a database v3.4.1 made. KPI has no query that reads such a number. Edge keeps its rates in files and was right.
+- **History replaced by Setup:** confirmed, and it was lost work. With nothing recorded for three hours Setup deleted every hour and shift row, and KPI's samples, and wrote demo data. It fills the gap now and deletes nothing, on both editions.
+- **Setup within two seconds of an import:** that is v3.4.1's own code still running, so a new release cannot stop it. The notes and the README say how to see that the page has changed over, which it does by itself about a second after the import.
+- New tests for all of it, each seen to fail on the build without the fix.
+- **Running now:** the six suites, two at a time; the release build; the four suites on the zips; one pass across midnight. Then `cloud/rc-3.5.0-b`. About two hours if nothing is found.
 
 Reviewed candidate: 0cc25708bfe0ca014fd2c29be44eb447bf0531e8
 

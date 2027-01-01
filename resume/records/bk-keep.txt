@@ -1,0 +1,8 @@
+FAIL  OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it
+      hour rows lost: got ["Line 1 1796083200000 829","Line 1 1796086800000 817","Line 1 1796090400000 798"], want []
+      /tmp/lp-shots/OEE-Setup-after-hours-with-the-gateway-off-fills-the-gap-and-leaves-every-hour-a.png
+setup.js: 0 of 1 passed
+FAIL  KPI: Setup after days with the gateway off fills the gap, and leaves every sample recorded before it
+      samples from before, and the air pressure they add up to: got [4320,44278.8827191653], want [4380,56739.25]
+      /tmp/lp-shots/KPI-Setup-after-days-with-the-gateway-off-fills-the-gap-and-leaves-every-sample-.png
+setup.js: 0 of 1 passed

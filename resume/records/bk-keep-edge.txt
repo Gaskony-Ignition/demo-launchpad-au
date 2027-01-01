@@ -1,0 +1,4 @@
+FAIL  OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it
+      hour rows lost: got ["Line 1 1796083200000 826","Line 1 1796086800000 808","Line 1 1796090400000 797"], want []
+      /tmp/lp-shots/OEE-Setup-after-hours-with-the-gateway-off-fills-the-gap-and-leaves-every-hour-a.png
+setup.js: 0 of 1 passed

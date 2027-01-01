@@ -1,0 +1,4 @@
+FAIL  Line View and Production Summary show figures with decimals, worked out by hand
+      Top Production: three hours of 90.58 against 100 after the four of 899 against 900: still [0,0], want [4,3]
+      /tmp/lp-shots/Line-View-and-Production-Summary-show-figures-with-decimals-worked-out-by-hand.png
+oee.js: 0 of 1 passed

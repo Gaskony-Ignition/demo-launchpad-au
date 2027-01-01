@@ -1,0 +1,14 @@
+FAIL  Settings: a rate with decimals, listed after a whole one, stays as typed when only its unit is changed
+      both in the list as typed: still ["100","7"], want ["100","7.5"]
+      /tmp/lp-shots/Settings-a-rate-with-decimals-listed-after-a-whole-one-stays-as-typed-when-only-.png
+FAIL  Settings: a rate with decimals, listed before a whole one, stays as typed when only its unit is changed
+      locator.click: Timeout 20000ms exceeded.
+      Call log:
+      [2m  - waiting for locator('.ia_dropdown__option').filter({ hasText: /^Bolt: 100 units \/hour$/ }).first()[22m
+      
+      /tmp/lp-shots/Settings-a-rate-with-decimals-listed-before-a-whole-one-stays-as-typed-when-only.png
+oee.js: 0 of 2 passed
+FAIL  Line View and Production Summary show figures with decimals, worked out by hand
+      the summary of line 6: made and rejected: still ["5,407","54"], want ["5,408","55"]
+      /tmp/lp-shots/Line-View-and-Production-Summary-show-figures-with-decimals-worked-out-by-hand.png
+oee.js: 0 of 1 passed
