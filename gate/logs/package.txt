@@ -1,10 +1,81 @@
 [readme] Mandatory sections present and in order
 [readme] README embeds 7 local image(s)
-[readme] No previous tag to compare against — skipping staleness checks
+[readme] Comparing against v3.4.1
+[readme] README.md was updated in this release
 [readme] Every tracked image is referenced by a doc
 [readme] No narrated history in README/CLAUDE.md/docs
 [readme] README gate passed
 a11y-gate: perspective OEE (theme dark-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme dark)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme dark-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme light)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme light-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme light-warm)
 a11y-check: / 0 finding(s)
 a11y-check: /line-view 0 finding(s)
 a11y-check: /production-summary 0 finding(s)
@@ -36,62 +107,109 @@ KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
        excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
 routes skipped (need a parameter): /dashboard/:dashboard
 5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme dark)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme dark-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme light)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme light-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme light-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
 a11y-gate: pass
 lint-gate: 67 views
 lint-gate: 17 script-library modules
 final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Icon/view.json:125: BadComponentReferenceRule root.root.children[0].Row.children[2].Search.events.dom.onClick: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead. (warning)
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/Components/Notepad/view.json:37: BadComponentReferenceRule root.root.children[0].Header.children[1].EditIcon.events.dom.onClick: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: EditIcon sits in Header under the view root, so parent.parent is the root and getChild('Notes') is its direct child (checked against the view tree). It toggles Notes.props.enabled, a component prop with no view-level home to bind through]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/Components/Notepad/view.json:44: BadComponentReferenceRule root.root.children[0].Header.children[1].EditIcon.events.dom.onKeyDown: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: EditIcon sits in Header under the view root, so parent.parent is the root and getChild('Notes') is its direct child (checked against the view tree). It toggles Notes.props.enabled, a component prop with no view-level home to bind through]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Details/view.json:1: BadComponentReferenceRule root.root.children[0].DashDetails.children[4].CellSize.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {../Grid/Grid/Grid.props.controlValue} from CellSize reaches DashDetails/Grid/Grid/Grid, which exists; shows the cell-size control only for the matching grid mode]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Icon/view.json:81: BadComponentReferenceRule root.root.children[0].Row.children[0].Sample.propConfig.props.path: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {../Field.props.text} is the sibling Field text field in the same Row; the sample icon previews what is typed]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Icon/view.json:132: BadComponentReferenceRule root.root.children[0].Row.children[2].Search.events.dom.onKeyDown: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: getChild('root').getChild('Row').getChild('Field') matches root/Row/Field; reads the typed icon name to seed the picker popup]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:1: BadComponentReferenceRule root.root.propConfig.custom.searchIcons: Expression contains './' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {./SearchContainer/SearchText.props.text} is root/SearchContainer/SearchText, which exists; the search box is the only source of the filter text]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:123: BadComponentReferenceRule root.root.children[3].PreviewContainer.children[2].Preview.propConfig.props.path: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {../IconName.props.text} is the sibling IconName in PreviewContainer; the preview icon follows the name label]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:151: BadComponentReferenceRule root.root.children[2].PageContainer.children[0].Beg.events.dom.onClick: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: self.view.getChild('root') is the view root, whose custom.page/pages the pager buttons step; getChild on the view root is the only way a script reaches a component's own custom props from an event]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:151: BadComponentReferenceRule root.root.children[2].PageContainer.children[1].Back.events.dom.onClick: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: self.view.getChild('root') is the view root, whose custom.page/pages the pager buttons step; getChild on the view root is the only way a script reaches a component's own custom props from an event]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:151: BadComponentReferenceRule root.root.children[2].PageContainer.children[3].Forward.events.dom.onClick: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: self.view.getChild('root') is the view root, whose custom.page/pages the pager buttons step; getChild on the view root is the only way a script reaches a component's own custom props from an event]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:151: BadComponentReferenceRule root.root.children[2].PageContainer.children[4].End.events.dom.onClick: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: self.view.getChild('root') is the view root, whose custom.page/pages the pager buttons step; getChild on the view root is the only way a script reaches a component's own custom props from an event]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:158: BadComponentReferenceRule root.root.children[2].PageContainer.children[0].Beg.events.dom.onKeyDown: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: self.view.getChild('root') is the view root, whose custom.page/pages the pager buttons step; getChild on the view root is the only way a script reaches a component's own custom props from an event]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Popups/Icon Picker/view.json:158: BadComponentReferenceRule root.root.children[2].PageContainer.children[4].End.events.dom.onKeyDown: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: self.view.getChild('root') is the view root, whose custom.page/pages the pager buttons step; getChild on the view root is the only way a script reaches a component's own custom props from an event]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Widget Edit Wrapper/view.json:4: UnusedCustomPropertiesRule params.configuring: view parameter 'configuring' is defined but never referenced   [excepted: drives its own onChange handler, which opens the Widget Edit popup when toggled true; the linter only checks for reads of view.params.X, not onChange triggers on the param itself]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Widget Edit Wrapper/view.json:10: UnusedCustomPropertiesRule params.widgetId: view parameter 'widgetId' is defined but never referenced   [excepted: launchpad.dashboard.code.py passes this in each widget instance's viewParams (lines 113, 214) and reads it back as row.viewParams.widgetId (line 421) when saving the edited dashboard - live state for the controller script, not something the view itself reads]
-final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Widget Edit Wrapper/view.json:11: UnusedCustomPropertiesRule params.widgetName: view parameter 'widgetName' is defined but never referenced   [excepted: same as widgetId - passed in by dashboard/code.py (lines 113, 214) and read back as row.viewParams.widgetName (line 421) when saving the edited dashboard]
-final/KPI/ignition/script-python/launchpad/init/code.py:544: S6 runUpdateQuery with a built SQL string in repairBackfill   [excepted: the table is the historian's current partition, read from its own sqlth_partitions table, and a table name cannot be a bound parameter]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Components/Notepad/view.json:37: BadComponentReferenceRule root.root.children[0].Header.children[1].EditIcon.events.dom.onClick: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: same as the KPI Notepad - EditIcon in Header, parent.parent is the root, Notes is its direct child; the toggle flips a component prop]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Components/Notepad/view.json:44: BadComponentReferenceRule root.root.children[0].Header.children[1].EditIcon.events.dom.onKeyDown: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: same as the KPI Notepad - EditIcon in Header, parent.parent is the root, Notes is its direct child; the toggle flips a component prop]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Components/TimePicker/view.json:40: BadComponentReferenceRule root.root.children[0].Hours.events.component.onActionPerformed: Script contains '.getSibling(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: Hours and Minutes are siblings under the view root; each handler combines its own value with the other's (HHMM) into view.custom.value]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Components/TimePicker/view.json:40: BadComponentReferenceRule root.root.children[1].Minutes.events.component.onActionPerformed: Script contains '.getSibling(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: Hours and Minutes are siblings under the view root; each handler combines its own value with the other's (HHMM) into view.custom.value]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/EmbeddedViews/LineDisplayOptions/view.json:217: BadComponentReferenceRule root.root.children[3].HistoricalOptions.children[2].StartDate.propConfig.props.value.onChange: Script contains '.getSibling(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: getSibling('RangeDropdown') is a sibling of StartDate/StopDate in HistoricalOptions; the handler clears the dropdown when the user types a custom date]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/EmbeddedViews/LineDisplayOptions/view.json:217: BadComponentReferenceRule root.root.children[3].HistoricalOptions.children[4].StopDate.propConfig.props.value.onChange: Script contains '.getSibling(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: getSibling('RangeDropdown') is a sibling of StartDate/StopDate in HistoricalOptions; the handler clears the dropdown when the user types a custom date]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/EmbeddedViews/Popups/LineRates/view.json:88: BadComponentReferenceRule root.root.children[2].CurrentRateValue.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ./CurrentRate, ../CurrentRate/CurrentRate (from root/CurrentRateValue) and ../CurrentRate (from RateLabel) all reach root/CurrentRate/CurrentRate, which exists; the label and display flag track the rate entry]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/EmbeddedViews/Popups/LineRates/view.json:334: BadComponentReferenceRule root.root.children[3].CurrentRate.children[0].RateLabel.propConfig.props.text: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ./CurrentRate, ../CurrentRate/CurrentRate (from root/CurrentRateValue) and ../CurrentRate (from RateLabel) all reach root/CurrentRate/CurrentRate, which exists; the label and display flag track the rate entry]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/EmbeddedViews/ReportDisplayOptions/view.json:133: BadComponentReferenceRule root.root.children[2].HistoricalOptions.children[2].StartDate.propConfig.props.value.onChange: Script contains '.getSibling(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: getSibling('RangeDropdown') is a sibling of StartDate/StopDate in HistoricalOptions; the handler clears the dropdown when the user types a custom date]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/EmbeddedViews/ReportDisplayOptions/view.json:133: BadComponentReferenceRule root.root.children[2].HistoricalOptions.children[4].StopDate.propConfig.props.value.onChange: Script contains '.getSibling(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: getSibling('RangeDropdown') is a sibling of StartDate/StopDate in HistoricalOptions; the handler clears the dropdown when the user types a custom date]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/ProductionSummary/view.json:1: BadComponentReferenceRule root.root.children[0].Layout.children[0].Large.children[1].Data.children[0].LineByHour.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {.../TimeSelection/Interval/RangeDropdown.props.value} climbs two levels from Data/<chart> to Large|Small, where TimeSelection/Interval/RangeDropdown exists in both layouts; each chart shows only for its interval]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/ProductionSummary/view.json:1: BadComponentReferenceRule root.root.children[0].Layout.children[0].Large.children[1].Data.children[2].LineByDay.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {.../TimeSelection/Interval/RangeDropdown.props.value} climbs two levels from Data/<chart> to Large|Small, where TimeSelection/Interval/RangeDropdown exists in both layouts; each chart shows only for its interval]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/ProductionSummary/view.json:1: BadComponentReferenceRule root.root.children[0].Layout.children[0].Large.children[1].Data.children[3].LineByShift.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {.../TimeSelection/Interval/RangeDropdown.props.value} climbs two levels from Data/<chart> to Large|Small, where TimeSelection/Interval/RangeDropdown exists in both layouts; each chart shows only for its interval]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/ProductionSummary/view.json:1: BadComponentReferenceRule root.root.children[0].Layout.children[1].Small.children[1].Data.children[0].LineByHour.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {.../TimeSelection/Interval/RangeDropdown.props.value} climbs two levels from Data/<chart> to Large|Small, where TimeSelection/Interval/RangeDropdown exists in both layouts; each chart shows only for its interval]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/ProductionSummary/view.json:1: BadComponentReferenceRule root.root.children[0].Layout.children[1].Small.children[1].Data.children[2].LineByDay.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {.../TimeSelection/Interval/RangeDropdown.props.value} climbs two levels from Data/<chart> to Large|Small, where TimeSelection/Interval/RangeDropdown exists in both layouts; each chart shows only for its interval]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/ProductionSummary/view.json:1: BadComponentReferenceRule root.root.children[0].Layout.children[1].Small.children[1].Data.children[3].LineByShift.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: {.../TimeSelection/Interval/RangeDropdown.props.value} climbs two levels from Data/<chart> to Large|Small, where TimeSelection/Interval/RangeDropdown exists in both layouts; each chart shows only for its interval]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:1: BadComponentReferenceRule root.root.children[3].AddEdit.children[5].Actions.children[0].Delete.propConfig.position.display: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:1: BadComponentReferenceRule root.root.children[3].AddEdit.propConfig.custom.updateMode: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:25: BadComponentReferenceRule root.root.children[3].AddEdit.children[2].NameEntry.children[0].TextEntry.propConfig.props.text: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:25: BadComponentReferenceRule root.root.children[3].AddEdit.children[4].RateEntry.children[1].UnitsEntry.propConfig.props.text: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:25: BadComponentReferenceRule root.root.children[3].AddEdit.children[5].Actions.children[2].Save.propConfig.props.text: Property Binding contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:34: BadComponentReferenceRule root.root.children[3].AddEdit.children[5].Actions.children[0].Delete.events.component.onActionPerformed: Script contains 'self.parent.' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:34: BadComponentReferenceRule root.root.children[3].AddEdit.children[5].Actions.children[1].Cancel.events.component.onActionPerformed: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:34: BadComponentReferenceRule root.root.children[3].AddEdit.children[5].Actions.children[3].DeleteConfirm.children[1].Cancel.events.component.onActionPerformed: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:125: BadComponentReferenceRule root.root.children[3].AddEdit.children[4].RateEntry.children[0].RateValue.propConfig.props.value: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:125: BadComponentReferenceRule root.root.children[3].AddEdit.children[4].RateEntry.children[2].Interval.propConfig.props.value: Expression contains '../' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-final/OEE/com.inductiveautomation.perspective/views/Launchpad/Oee/Views/Rates/view.json:536: BadComponentReferenceRule root.root.children[3].AddEdit.children[2].NameEntry.children[0].TextEntry.propConfig.props.text.binding.transforms[0]: Script contains '.getChild(' and 1 other object traversal pattern(s) which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead.   [excepted: resolves: ../RateTable and ..../RateTable climb to the root, where RateTable and AddEdit are direct children; the self.parent chains in Delete/Cancel/DeleteConfirm reach Actions, AddEdit and the root, and the getChild names exist at each stop (all checked against the view tree). The form fields follow the table selection and add mode]
-lint-gate: pass - 0 new, 0 baseline, 44 excepted, 1 warnings
-[test-gate] ok: edge passed for 3ac10f0e0c1f (2026-12-29T21:25:13+00:00)
-[test-gate] ok: edge-rollover passed for 3ac10f0e0c1f (2026-12-29T22:08:06+00:00)
-[test-gate] ok: edge-upgrade passed for 3ac10f0e0c1f (2026-12-29T21:44:44+00:00)
-[test-gate] ok: rollover passed for 3ac10f0e0c1f (2026-12-29T21:56:08+00:00)
-[test-gate] ok: standard passed for 3ac10f0e0c1f (2026-12-29T21:14:13+00:00)
-[test-gate] ok: upgrade passed for 3ac10f0e0c1f (2026-12-29T21:33:35+00:00)
-[test-gate] PASS: 75 actions covered, suites passed for 3ac10f0e0c1f
+lint-gate: pass - 0 new, 0 baseline, 42 excepted, 1 warnings
+[test-gate] ok: edge passed for d0cc4fae7e75 (2026-12-31T23:38:38+00:00)
+[test-gate] ok: edge-rollover passed for d0cc4fae7e75 (2027-01-01T00:22:06+00:00)
+[test-gate] ok: edge-upgrade passed for d0cc4fae7e75 (2026-12-31T23:58:07+00:00)
+[test-gate] ok: rollover passed for d0cc4fae7e75 (2027-01-01T00:10:04+00:00)
+[test-gate] ok: standard passed for d0cc4fae7e75 (2026-12-31T23:28:22+00:00)
+[test-gate] ok: upgrade passed for d0cc4fae7e75 (2026-12-31T23:46:08+00:00)
+[test-gate] PASS: 84 actions covered, suites passed for d0cc4fae7e75
+package: no catalogue of projects here; card title check skipped
 resource check passed: every resource folder matches its manifest
 column check passed: every record function matches its column list
 kpi seed check passed: ex_lp_dashboard_widget_parameters=66, ex_lp_dashboard_widgets=41, ex_lp_dashboards=2, ex_lp_widget_parameter_types=4, ex_lp_widget_parameters=16, ex_lp_widgets=10
@@ -110,17 +228,18 @@ page-scroll check passed at 1366x640: no page scrolls
 
 page-scroll check passed at 1366x640: no page scrolls
 package: dist/OEE-v3.5.0.zip (177 files, 532K): Launchpad OEE (AU) v3.5.0
-97f246d1d81b040de95fcd39c2de823dc7c91a135a2f7e311684529778a57cd6
+befb2a7bb30ba9a95035c99462f2ec8395027eb4a6aab3af78c933bcea50bdc5
 package: dist/OEE_Edge-v3.5.0.zip (177 files, 532K): Launchpad OEE (AU) (Edge) v3.5.0
-8006be6c1350563d2f8d9ab8f080e264dd3c78373bcef0d7e3ef473208a5a18b
-[test-gate] ok: edge passed for 3ac10f0e0c1f (2026-12-29T21:25:13+00:00)
-[test-gate] ok: edge-rollover passed for 3ac10f0e0c1f (2026-12-29T22:08:06+00:00)
-[test-gate] ok: edge-upgrade passed for 3ac10f0e0c1f (2026-12-29T21:44:44+00:00)
-[test-gate] ok: rollover passed for 3ac10f0e0c1f (2026-12-29T21:56:08+00:00)
-[test-gate] ok: standard passed for 3ac10f0e0c1f (2026-12-29T21:14:13+00:00)
-[test-gate] ok: upgrade passed for 3ac10f0e0c1f (2026-12-29T21:33:35+00:00)
-[test-gate] PASS: 75 actions covered, suites passed for 3ac10f0e0c1f
+162ae980443f35f2e7830da18f23ee02f1a3e43c541148b5c130f855cace750c
+[test-gate] ok: edge passed for d0cc4fae7e75 (2026-12-31T23:38:38+00:00)
+[test-gate] ok: edge-rollover passed for d0cc4fae7e75 (2027-01-01T00:22:06+00:00)
+[test-gate] ok: edge-upgrade passed for d0cc4fae7e75 (2026-12-31T23:58:07+00:00)
+[test-gate] ok: rollover passed for d0cc4fae7e75 (2027-01-01T00:10:04+00:00)
+[test-gate] ok: standard passed for d0cc4fae7e75 (2026-12-31T23:28:22+00:00)
+[test-gate] ok: upgrade passed for d0cc4fae7e75 (2026-12-31T23:46:08+00:00)
+[test-gate] PASS: 84 actions covered, suites passed for d0cc4fae7e75
+package: no catalogue of projects here; card title check skipped
 package: dist/KPI-v3.5.0.zip (236 files, 736K): Launchpad KPI (AU) v3.5.0
-0735cfb3ee43834366d22717bbeb47478786dd3a31579ff7b7a0274c5edcbdd8
+dea83da1d7c6c09a65d189fe9ada58c06e6c4d6788e5e867eae99d8b4d7dc3ba
 package: dist/KPI_Edge-v3.5.0.zip (236 files, 736K): Launchpad KPI (AU) (Edge) v3.5.0
-88fa06309fa6b9a5460f2803df671a003ee984d2d77de36b06ef9056f99787d4
+0887f7a19fe65f38ff0311a01e66098bf637160a9eabac549be78e1ffd9b96e5

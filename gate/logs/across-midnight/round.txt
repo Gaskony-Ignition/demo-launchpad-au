@@ -1,0 +1,16 @@
+zone Etc/GMT+3, starts 31/12/2026 23:00
+round 1 standard: 23:00 to 23:07 passed
+round 1 upgrade: 23:07 to 23:14 passed
+round 1 edge: 23:14 to 23:25 passed
+round 1 edge-upgrade: 23:25 to 23:36 passed
+round 2 standard: 23:36 to 23:43 passed
+round 2 upgrade: 23:43 to 23:51 passed
+round 2 edge: 23:51 to 00:02 passed
+round 2 edge-upgrade: 00:02 to 00:14 passed
+round 3 standard: 00:14 to 00:22 passed
+round 3 upgrade: 00:22 to 00:29 passed
+round 3 edge: 00:29 to 00:40 passed
+round 3 edge-upgrade: 00:40 to 00:51 passed
+round 4 standard: 00:51 to 00:59 passed
+round 4 upgrade: 00:59 to 01:07 passed
+MIDNIGHT DONE bad=0

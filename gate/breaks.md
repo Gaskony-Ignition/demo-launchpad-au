@@ -6,6 +6,27 @@ files put back.
 
 ## tests/install.js
 
+**Setup writes the stock roster on every line, over an upgrade**
+
+```
+FAIL  the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties
+      the user's settings after the upgrade, Setup and the restart: got {"Line 4/Schedule/2/StartTime":600,"Line 4/Schedule/1/StopTime":600,"Line 5/Schedule/3/ShiftEnabled":true,"Line 6/Schedule/1/ShiftEnabled":true,"Line 6/Schedule/2/Shift
+```
+
+**Setup seeds the OEE history again, over an upgrade**
+
+```
+FAIL  the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties
+      yesterday's hours, shifts and samples, and their production: got {"hour":[168,134249],"shift":[21,106813],"samples":1}, want {"hour":[168,135238],"shift":[21,111962],"samples":1}
+```
+
+**KPI samples older than 23 hours are lost in an upgrade**
+
+```
+FAIL  the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties
+      yesterday's hours, shifts and samples, and their production: got {"hour":[168,134558],"shift":[21,107767],"samples":97}, want {"hour":[168,134558],"shift":[21,107767],"samples":96}
+```
+
 **An undeclared file in a view folder; no signing; the hourly chart no longer looks for its tag again**
 
 ```
@@ -163,7 +184,7 @@ FAIL  OEE route: check and setup find everything in place and change nothing
 
 ```
 FAIL  KPI: a chart draws what the history holds now, not what it held a minute ago
-      an empty chart: still 2000
+      the day is still drawn after its history has gone
 ```
 
 **Every line counts three times too fast**
@@ -171,6 +192,64 @@ FAIL  KPI: a chart draws what the history holds now, not what it held a minute a
 ```
 FAIL  OEE: after that restart the gateway is ready and counts each unit once
       40.3 units a minute from each line
+```
+
+**Setup writes the roster on every line**
+
+```
+FAIL  OEE Settings: Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set
+      locator.waitFor: Timeout 20000ms exceeded.
+```
+
+**Setup judges by the counters whether the demo was ever started**
+
+```
+FAIL  OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again
+      the user's settings after Setup: got {"Line 4/Schedule/2/StartTime":630,"Line 4/Schedule/1/StopTime":630,"Line 5/Schedule/3/ShiftEnabled":false,"Line 6/Schedule/1/ShiftEnabled":false,"Line 6/Schedule/2/ShiftEnabled":false,"Line 6/Sche
+```
+
+**The restart is asked for once, not until it is done**
+
+```
+FAIL  OEE Settings: Update tags puts back a definition that is not this build's
+      locator.waitFor: Timeout 20000ms exceeded.
+```
+
+**The restart is asked for once: the next Setup and Check**
+
+```
+FAIL  Setup and Check, in both projects, ask for that restart until it is done
+      locator.waitFor: Timeout 20000ms exceeded.
+```
+
+**Seeded history of the month before has nowhere to go (on a clock at 00:xx on the 1st)**
+
+```
+FAIL  OEE route: status, stats, intervals and diag read what the tags and tables hold
+      history of three KPI tags: [["kpi/airpressure","4","1798722605347","1798724403386"],["kpi/dailyproduction","4","1798722605347","1798724393089"],["kpi/dailyproductionexpected","3","1798722605347","1798724403092"]]
+FAIL  KPI route: backfill leaves seeded history alone, and with force writes it again
+      Setup seeded 0 samples of the air pressure older than an hour
+FAIL  KPI: on the first days of a month, history is seeded for the days before it as well
+      samples with nowhere to go: {"partitions":["sqlt_data_1_2027_01"],"tagsSeeded":60,"tagsSkippedPaths":["kpi/notepad"],"action":"backfill","tagsSkipped":1,"rows":5760,"ok":true,"gateway":"Ignition-45492b9284ca","tags":61,"samplesOutside
+FAIL  KPI route: repairBackfill moves misfiled samples to their column
+      2 samples misfiled
+FAIL  KPI Settings: Repair columns and Re-seed history do what their routes do
+      2 samples misfiled
+```
+
+**A seeded tag stays as young as the install**
+
+```
+FAIL  KPI: on the first days of a month, history is seeded for the days before it as well
+      0 samples from before the month, want 91
+```
+
+**The Edge store loses yesterday when it is seeded**
+
+```
+FAIL  OEE route: initTables leaves existing tables alone; seedHistory replaces the history
+      Command failed: docker exec launchpad-install-test cat /usr/local/bin/ignition/data/launchpad-oee/hour/2026-12-30.json
+      cat: /usr/local/bin/ignition/data/launchpad-oee/hour/2026-12-30.json: No such file or directory
 ```
 
 **The tag provider's signature removed**
@@ -229,7 +308,7 @@ FAIL  Overview and Production Summary: dates picked in the calendars set the ran
 
 ```
 FAIL  Line View: realtime intervals and history redraw the charts
-      shifts across a week: still 1
+      shifts across a week: still 22
 ```
 
 **The line chosen is not used**
@@ -309,11 +388,53 @@ FAIL  Production Summary: each period sets the dates
       Last Week: the dates: still ["21/12/2026","26/12/2026"], want ["20/12/2026","26/12/2026"]
 ```
 
-**The timer script keeps the rate it read, over the one just set**
+**A blank name and a used name are accepted**
 
 ```
 FAIL  Settings: rates can be added, changed, set on a line and deleted
-      every interval at it again after a write on top: still [15,15,15], want [24,24,24]
+      locator.waitFor: Timeout 20000ms exceeded.
+```
+
+**Every button is painted as the chosen one**
+
+```
+FAIL  Overview: Historical adds up the stored hours of the period or the dates picked
+      Realtime stands out: still ["Realtime","Historical"], want ["Realtime"]
+```
+
+**Every button is painted as the chosen one**
+
+```
+FAIL  Production Summary: Line shows the chosen line by hour, shift and day
+      Line Summary stands out: still ["Line Summary","Line"], want ["Line Summary"]
+```
+
+**Every button is painted as the chosen one**
+
+```
+FAIL  header: Line View button
+      Line View stands out as the current page: still ["Overview","Line View","Production Summary","Settings"], want ["Line View"]
+```
+
+**The axis of the past follows the hidden Realtime interval**
+
+```
+FAIL  Line View: realtime intervals and history redraw the charts
+      hours on the axis of one day, though Realtime was left on Day: still ["29/12","29/12","29/12","29/12","29/12","29/12","29/12","29/12"]
+```
+
+**Yes deletes another rate than the question names**
+
+```
+FAIL  Settings: what is typed as soon as the rate form opens is what is stored
+      Quick 1 gone, and only that: still ["Quick 1","Quick 2","Quick 4","default"], want ["Quick 2","Quick 3","Quick 4","default"]
+```
+
+**The header waits for a message from the page**
+
+```
+FAIL  header: the current page stands out after going to one by its address and back by a button
+      Overview stands out: still ["Settings"], want ["Overview"]
 ```
 
 **The rate set again after it was edited uses the figures it had when it was chosen**
@@ -431,6 +552,43 @@ FAIL  TagSetup: Export PDS downloads the simulator programme, and Point OPC to P
 ```
 FAIL  Overview: the trend changes its aggregation without opening, and opens on a click
       the least of each hour, drawn lower: still 27.74310416666667
+```
+
+**A step with no reading is drawn as zero**
+
+```
+FAIL  Overview: every tile draws its day, from its first reading on
+      Ambient Temperature: a line that does not start with a leap: still [22.66,1.1,1.08,1.45,1.62,1.33,1.35,1.35,1.26,1.46,1.25,0.35,0.17,0.46,1.14,1.01,0.65,0.31,0.64,0.71,0.18,0.01,0,0.12,0.36,0.43,0.21,0.21,0.54,1.21,1.06,1.07,1.6,1.56,
+```
+
+**Every button is painted as the chosen one**
+
+```
+FAIL  header: Trending button
+      Trending stands out as the current page: still ["Overview","Dashboard","Trending","Alarming","Settings"], want ["Trending"]
+```
+
+**Both lines of a trend have one colour**
+
+```
+FAIL  Overview: the trend changes its aggregation without opening, and opens on a click
+      the two lines are drawn in 1 colour: rgb(34, 154, 214)
+```
+
+**The header waits for a message from the page**
+
+```
+FAIL  header: the current page stands out after going to one by its address and back by a button
+      Overview stands out: still ["Dashboard"], want ["Overview"]
+```
+
+**Trending is saved with a history provider Edge does not have**
+
+```
+FAIL  header: Trending button
+      requests the gateway answered with an error: got ["http://localhost:8091/data/perspective/fetch/Edge/99df2841-8b05-4d75-97a7-210f11d8c98c"], want []
+FAIL  Trending: both pens have data, and a tag from the browser becomes a pen
+      requests the gateway answered with an error: got ["http://localhost:8091/data/perspective/fetch/Edge/d6902478-f0f5-4fbb-8bf0-943e9c052283"], want []
 ```
 
 **Point OPC to PDS rewrites type definitions as well**
@@ -595,6 +753,45 @@ FAIL  1920x1080 KPI settings with the Check and Setup transcripts
       a clean Check result: still ["scrolls: ia.container.flex \"Overview Dashboard Trending Alarming Set\" 1920x1316 in 1920x51","scrolls: ia.container.flex \"Gateway setup Creates the KPI database, \" 1880x10604 in 1880x988","off the wind
 ```
 
+**The Performance column is 80 px wide**
+
+```
+FAIL  1366x640 OEE historical and line summary
+      a clean summary of one line: still ["cut off: ia.display.table \"Performance\" \"Performance\""]
+```
+
+**The plot clips its last label**
+
+```
+FAIL  1366x640 KPI/dashboard
+      a clean page: still ["cut off: ia.chart.timeseries \"\" \"06:00\"","cut off: ia.chart.timeseries \"\" \"09:00\"","cut off: ia.chart.timeseries \"\" \"12:00\"","cut off: ia.chart.timeseries \"\" \"15:00\"","cut off: ia.chart.timeseries
+```
+
+**A chart may outgrow its room**
+
+```
+FAIL  1366x640 KPI/dashboard
+      a clean page: still ["cut off: ia.chart.timeseries \"\" \"06:00\"","cut off: ia.chart.timeseries \"\" \"09:00\"","cut off: ia.chart.timeseries \"\" \"12:00\"","cut off: ia.chart.timeseries \"\" \"15:00\"","cut off: ia.chart.timeseries
+```
+
+**The state and name columns are narrow**
+
+```
+FAIL  1366x640 KPI/alarming
+      a clean page: still ["cut short: ia.display.alarmstatustable \"Cleared, Unacknowledged\" \"Cleared, Unacknowledged\"","cut off: ia.display.alarmstatustable \"Cleared, Unacknowledged\" \"Cleared, Unacknowledged\"","cut short: ia.displa
+```
+
+**A trend has no room for its last label**
+
+```
+FAIL  1366x640 OEE/line-view
+      a clean page: still ["cut off: ia.chart.timeseries \"\" \"18:00\"","no room for the last label: ia.chart.timeseries \"21:00 00:00 03:00 06:00 09:00 12:00 15:0\""]
+FAIL  1366x640 KPI/dashboard/dash2
+      a clean page: still ["no room for the last label: ia.chart.timeseries \"21:00 00:00 03:00 06:00 09:00 12:00 15:0\""]
+FAIL  1366x640 KPI/dashboard
+      a clean page: still ["cut off: ia.chart.timeseries \"\" \"18:00\"","no room for the last label: ia.chart.timeseries \"21:00 00:00 03:00 06:00 09:00 12:00 15:0\""]
+```
+
 **US dates and 12-hour times in the date fields**
 
 ```
@@ -610,6 +807,13 @@ FAIL  1366x640 KPI dashboard editor, its details and a widget's settings
 ```
 
 ## tests/rollover.js
+
+**The self-heal does not leave an interval alone in its first two minutes**
+
+```
+FAIL  midnight closes the last hour with its production, opens the first, and starts the day again
+      rows of 23:00 without their figures: got [{"line_name":"Line 1","hour_seconds_elapsed":0,"hour_production_count":0,"hour_oee":1,"target_production_count":0},{"line_name":"Line 2","hour_seconds_elapsed":0,"hour_production_count":0,"hou
+```
 
 **Setup opens no row for the hour in progress**
 
@@ -646,3 +850,16 @@ FAIL  midnight purges rows older than 335 days and keeps the rest
 FAIL  no script failed on the way
       log lines: got ["jvm 1    | 2026/12/29 11:30:00 | E [t.e.dispatcher                ] [00:00:00.081]: ([launchpad]OEE/Demo/Line 4/HourOee/CurrentInterval, valueChanged) Error executing tag event script: Traceback (most recent call last
 ```
+
+## The accessibility check
+
+**The ink of the dark themes on the light themes' buttons**
+
+```
+a11y-check, light theme: 22 findings, all colour contrast
+  OEE/ color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  OEE/ color-contrast: #14181a on #0e6794 2.88:1 (10.5pt (14px))
+  OEE/line-view color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  KPI/ color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  KPI/alarming color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))
+  KPI/dashboard color-contrast: #14181a on #0e6794 2.88:1 (10.1pt (13.5px))```
