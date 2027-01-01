@@ -262,7 +262,7 @@ test('Settings: the shift schedule popup writes the roster tags of the chosen li
 });
 
 const rates = async () => (t.EDGE ? t.stored('launchpad-oee/rate.json').map((r) => [r.rate_name, r.uom, r.target_rate, r.interval])
-  : sql('OEE', 'SELECT rate_name, uom, target_rate, interval FROM ex_launchpad_oee_rate ORDER BY rate_name'));
+  : sql('OEE', 'SELECT rate_name, uom, CAST(target_rate AS REAL), interval FROM ex_launchpad_oee_rate ORDER BY rate_name'));
 
 // The rates are one list for the whole project, so the two tests that change it run one after the other.
 test('Settings: rates can be added, changed, set on a line and deleted', async ({ page, go }) => {
@@ -344,6 +344,84 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await becomes('the rate gone and the others kept', async () => (await rates()).map((r) => r[0]), ['default']);
   await t.ask({ write: { [`${t.TAGS}OEE/Demo/Line 6/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 6/Config/RateName`]: 'Default' } });
 }, { serial: true });
+
+// A column of numbers once took the type of its first row, so a decimal after a whole number lost its decimals: both orders.
+for (const [order, decimal, whole] of [['after', 'Beta', 'Alpha'], ['before', 'Ampere', 'Bolt']]) {
+  test(`Settings: a rate with decimals, listed ${order} a whole one, stays as typed when only its unit is changed`, async ({ page, go }) => {
+    await go('OEE', '/settings');
+    await button(page, 'Line Rates...').click();
+    await button(page, 'Manage Rates').click();
+    const list = page.locator('#popup-oee-manage-rates-popup .ia_table');
+    await list.getByText('default', { exact: true }).waitFor();
+    const input = (n) => box(page).locator('input.ia_inputField:visible').nth(n);
+    try {
+      for (const [name, rate, interval] of [[whole, 100, 'hour'], [decimal, 7.5, 'minute']]) {
+        await button(page, 'Add New Rate').click();
+        await fill(page, input(0), name);
+        await type(page, input(1), rate);
+        await choose(page, box(page).locator('.ia_dropdown'), `/${interval}`);
+        await button(box(page), 'Save New Rate').click();
+        await becomes(`${name} stored`, async () => (await rates()).find((r) => r[0] === name), [name, 'units', rate, interval]);
+        await becomes('the form closed', () => button(box(page), 'Save New Rate').isVisible(), false);
+      }
+      const row = async (name) => ((await list.innerText()).replace(/\s+/g, ' ').match(new RegExp(`${name} ([\\d.,]+) `)) || [])[1];
+      await becomes('both in the list as typed', async () => [await row(whole), await row(decimal)], ['100', '7.5']);
+      await list.getByText(decimal, { exact: true }).click();
+      await becomes('the rate in the form', () => input(1).inputValue(), '7.5');
+      await fill(page, input(2), 'boxes');
+      await button(box(page), 'Save Changes').click();
+      await becomes('only the unit changed', async () => (await rates()).filter((r) => r[0] !== 'default').sort(), [[whole, 'units', 100, 'hour'], [decimal, 'boxes', 7.5, 'minute']].sort());
+      await page.locator('#popup-oee-manage-rates-popup [class*="close" i]').first().click();
+      await choose(page, box(page).locator('.ia_dropdown'), `${whole}: 100 units /hour`);
+      await choose(page, box(page).locator('.ia_dropdown'), `${decimal}: 7.5 boxes /minute`);
+      await button(box(page), 'Set').click();
+      await becomes('the line at the rate', () => tag('OEE/Demo/Line 1/Config/TargetRate'), 7.5);
+    } finally {
+      await t.dropRates([whole, decimal]);
+      await t.ask({ write: { [`${t.TAGS}OEE/Demo/Line 1/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 1/Config/RateName`]: 'Default' } });
+    }
+  }, { serial: true });
+}
+
+test('Line View and Production Summary show figures with decimals, worked out by hand', async ({ page, go }) => {
+  // Line 6, three days ago: four hours at 15 a minute that made 899 and rejected 1, twenty at 100 an hour that made 90.58 and rejected 2.53.
+  // Made: 4 x 899 + 20 x 90.58 = 5407.6. Rejected: 4 x 1 + 20 x 2.53 = 54.6. Targets: 900 an hour, then 100.
+  const day3 = day(3);
+  const had = await t.setHours('Line 6', day3, [...Array(24).keys()].map((h) => (h < 4 ? { target_rate: 15, hour_production_count: 899, hour_reject_count: 1 }
+    : { target_rate: 100 / 60, hour_production_count: 90.58, hour_reject_count: 2.53 })));
+  const pick = async () => {
+    const input = (n) => page.locator('.ia_dateTimeInputComponent:visible input').nth(n);
+    await becomes("yesterday's dates in the fields", async () => [await input(0).inputValue(), await input(1).inputValue()], [au(day(1)), au(day(1))]);
+    await t.pickDay(page, input(0), day3); await t.pickDay(page, input(1), day3);
+  };
+  try {
+    await go('OEE', '/production-summary');
+    await pick();
+    const row = async () => (await table(page).innerText()).replace(/\s+/g, ' ').match(/Line 6 ([\d,.]+) ([\d,.]+) /);
+    await becomes('the summary of line 6: made and rejected', async () => ((await row()) || []).slice(1, 3), ['5,408', '55']);
+    await button(page, 'Line').click();
+    await choose(page, drops(page).nth(2), 'Line 6');
+    await choose(page, drops(page).nth(1), 'Hour');
+    await becomes('an hour of it', async () => (await table(page).innerText()).includes('90.58') || (await table(page).innerText()).split(/\s+/).filter((x) => x === '91').length, (v) => v === true || v > 0);
+    await go('OEE', '/line-view');
+    await choose(page, drops(page).first(), 'Line 6');
+    await button(page, 'Historical').click();
+    await pick();
+    const top = async () => (await page.locator('.psc-launchpad\\/oee\\/fit-data').innerText()).replace(/\s+/g, ' ');
+    await becomes('Top Production: three hours of 90.58 against 100 after the four of 899 against 900', async () => [((await top()).match(/\b899 900\b/g) || []).length, ((await top()).match(/\b90\.58 100\b/g) || []).length], [4, 3]);
+    // What the lines are drawn at, read off the chart's own scale: the target ends at 100, above the 90.58 that was made.
+    const ends = () => page.locator('.time-series-chart-component').nth(1).evaluate((e) => {
+      const marks = [...e.querySelectorAll('svg text')].filter((x) => /^[\d,]+$/.test(x.textContent)).map((x) => { const b = x.getBoundingClientRect(); return [Number(x.textContent.replace(/,/g, '')), b.top + b.height / 2]; }).sort((a, b) => a[0] - b[0]);
+      if (marks.length < 2) return [];
+      const [lo, hi] = [marks[0], marks[marks.length - 1]]; const value = (y) => lo[0] + (y - lo[1]) * (hi[0] - lo[0]) / (hi[1] - lo[1]);
+      return [...e.querySelectorAll('svg path')].filter((l) => l.getBoundingClientRect().width > e.clientWidth / 2 && l.getTotalLength()).map((l) => { const at = l.getScreenCTM(); const p = (n) => value(l.getPointAtLength(n).matrixTransform(at).y); return [Math.round(p(0)), Math.round(p(l.getTotalLength()))]; })
+        .filter(([from]) => from > 800).map(([, to]) => to).filter((v, i, all) => all.indexOf(v) === i).sort((a, b) => b - a);  // the chart draws each line twice
+    });
+    await becomes('the target line and the line of what was made, at the end of the day', ends, (v) => v.length === 2 && Math.abs(v[0] - 100) <= 5 && Math.abs(v[1] - 90.58) <= 5);
+  } finally {
+    await t.setHours('Line 6', day3, had);
+  }
+}, { serial: true, size: { width: 1920, height: 1080 } });
 
 test('Settings: what is typed as soon as the rate form opens is what is stored', async ({ page, go }) => {
   // The form's defaults once came after the form did, and landed on what had been typed meanwhile.

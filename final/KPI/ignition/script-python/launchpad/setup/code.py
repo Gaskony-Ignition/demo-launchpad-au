@@ -1016,18 +1016,17 @@ def _awaitRegistration(reporter):
 	_waitFor(recording, 180, 2, report=reporter, what="waiting for this project's %d tags to start recording" % len(paths))
 
 
-def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, force=False):
+def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, fill=False):
 	"""Seed KPI history once the historian has a partition and has registered this project's tags."""
 	# A zero-row result counts as not ready, not as success.
 	from java.lang import Thread
 
-	if not force:
-		_awaitRegistration(reporter)
+	_awaitRegistration(reporter)
 
 	result = None
 	for attempt in range(attempts):
 		try:
-			result = launchpad.init.backfill(force=force)
+			result = launchpad.init.backfill(fill=fill)
 			if not result.get("error") and result.get("rows"):
 				return result
 			if result.get("error"):
@@ -1048,7 +1047,7 @@ def _backfillWhenReady(reporter, attempts=16, waitSeconds=15, force=False):
 
 
 def _freshHistory(reporter, maxAgeHours=3):
-	"""Re-seed history if it stops short of now, then verify rows exist in the last `maxAgeHours`."""
+	"""Seed history, or fill the gap since the gateway was last on, then verify rows exist in the last `maxAgeHours`."""
 	if _isOee() and not _waitFor(lambda: historyRows(maxAgeHours) is not None and drawableHistory() is not None, 30, 1):
 		# "Cannot tell" is not "none": seeding replaces what is there.
 		raise Exception("the history cannot be read just now - press Set up again")
@@ -1064,12 +1063,12 @@ def _freshHistory(reporter, maxAgeHours=3):
 		    existing, maxAgeHours, (", %d rows added" % late) if late else "")
 	stale = historyRows(24 * 365)
 	if stale:
-		reporter.waiting("history stops short of now - regenerating it", 0)
+		reporter.waiting("history stops short of now - filling the gap", 0)
 	if _isOee():
-		result = launchpad.oee.seedHistory()
+		# What is there may be the user's own production: only the gap is filled. Replacing it all is the seedHistory route's.
+		result = launchpad.oee.fillHistory() if drawableHistory() else launchpad.oee.seedHistory()
 	else:
-		# force: the window has moved on, so a non-forced pass leaves the recent end empty.
-		result = _backfillWhenReady(reporter, force=bool(stale))
+		result = _backfillWhenReady(reporter, fill=bool(stale))
 	if not historyRows(maxAgeHours):
 		raise Exception("history still has no rows inside the last %d hours after "
 		                "seeding" % maxAgeHours)

@@ -373,19 +373,24 @@ def historyRowsSince(since):
 	return total
 
 
-def _firstSample(path, sinceMs):
-	"""Return the time in ms of the first sample Edge's historian holds from sinceMs on, or None."""
+def _sampleTimes(path, sinceMs):
+	"""Return the times in ms of the samples Edge's historian holds from sinceMs on."""
 	try:
 		points = system.historian.queryRawPoints(paths=[path], startTime=system.date.fromMillis(int(sinceMs)),
 		                                         endTime=system.date.now())
-		stamps = [system.date.toMillis(points.getValueAt(r, 0)) for r in range(points.getRowCount())]
-		return min(stamps) if stamps else None
+		return [system.date.toMillis(points.getValueAt(r, 0)) for r in range(points.getRowCount())]
 	except:
-		return None
+		return []
 
 
-def backfillEdge(hours=48, step=15, force=False):
-	"""Seed KPI tag history through system.historian on a gateway with no database."""
+def _offStamps(stamps, stepMs, heldMs):
+	"""Return the stamps round which no tag at all has a sample: the gateway was off."""
+	minutes = set([long(ms) // 60000 for ms in heldMs])
+	return [ts for ts in stamps if not any([m in minutes for m in range((ts - stepMs / 2) // 60000, (ts + stepMs / 2) // 60000 + 1)])]
+
+
+def backfillEdge(hours=48, step=15, force=False, fill=False):
+	"""Seed KPI tag history through system.historian on a gateway with no database; fill: also the time it was off."""
 	# system.tag.storeTagHistory accepts the call against Edge's historian but stores nothing.
 	import random
 	random.seed(7)
@@ -409,15 +414,18 @@ def backfillEdge(hours=48, step=15, force=False):
 			break
 		time.sleep(2)
 
+	held = {} if force else dict([(path, _sampleTimes(path, startMs)) for path, _ in tags])
+	off = _offStamps(stamps, stepMs, [ms for times in held.values() for ms in times]) if fill else []
 	for path, isInt in tags:
 		# Up to the tag's first recorded sample; a tag with samples at the old end is seeded already.
 		before = nowMs
-		if not force:
-			first = _firstSample(path, startMs)
-			if first is not None and first <= startMs + 2 * stepMs:
-				skipped += 1
-				continue
-			before = first or nowMs
+		if not force and held[path]:
+			before = min(held[path])
+			if before <= startMs + 2 * stepMs:
+				before = 0
+				if not off:
+					skipped += 1
+					continue
 		leaf = path.split("]")[-1].lower()
 		shape = _SHAPES.get(leaf)
 		base = baseValue(path, shape, attempts=(10 if shape else 1))
@@ -436,7 +444,7 @@ def backfillEdge(hours=48, step=15, force=False):
 				shape = None
 
 		values, quals, times = [], [], []
-		for ts in [ts for ts in stamps if ts < before]:
+		for ts in [ts for ts in stamps if ts < before or ts in off]:
 			v = sampleValue(path, base, engHigh, ts, amp, shape)
 			values.append(int(round(v)) if isInt else v)
 			quals.append(192)
@@ -454,11 +462,11 @@ def backfillEdge(hours=48, step=15, force=False):
 	return out
 
 
-def backfill(hours=48, step=15, force=False):
-	"""Seed KPI tag history into the historian's partition tables; returns a summary dict."""
+def backfill(hours=48, step=15, force=False, fill=False):
+	"""Seed KPI tag history into the historian's partition tables; fill: also the time the gateway was off; returns a summary dict."""
 	import math, random
 	if not launchpad.edition.hasDatabase():
-		return backfillEdge(hours, step, force)
+		return backfillEdge(hours, step, force, fill)
 	random.seed(7)
 	sysName, drvIds = _driverIds()
 	tags = _liveTagIds(drvIds)
@@ -492,6 +500,14 @@ def backfill(hours=48, step=15, force=False):
 			for p in buckets:
 				system.db.runPrepUpdate(
 					"DELETE FROM %s WHERE tagid IN (%s)" % (p, marks), ids, database=db())
+
+	off = []
+	if fill:
+		held = []
+		for p in buckets:
+			held += [r[0] * 60000 for r in system.db.runPrepQuery("SELECT DISTINCT t_stamp / 60000 FROM %s WHERE t_stamp >= ? AND tagid IN (%s)" % (
+				p, ",".join([str(t[0]) for t in tags])), [startMs - stepMs], database=db())]
+		off = _offStamps([ts for stamps in buckets.values() for ts in stamps], stepMs, held)
 
 	total = 0
 	skipped = 0
@@ -527,14 +543,16 @@ def backfill(hours=48, step=15, force=False):
 					[tagid], database=db())
 				if v is not None and (oldest is None or v < oldest):
 					oldest = v
-			if oldest is not None and oldest <= startMs + stepMs:
-				skipped += 1
-				continue
 			before = oldest or nowMs
+			if before <= startMs + stepMs:
+				before = 0
+				if not off:
+					skipped += 1
+					continue
 		col = "intvalue" if isInt else "floatvalue"
 		for p, stamps in buckets.items():
 			vals = []
-			for ts in [ts for ts in stamps if ts < before]:
+			for ts in [ts for ts in stamps if ts < before or ts in off]:
 				if shape == "ramp":
 					midnight = system.date.toMillis(
 						system.date.midnight(system.date.fromMillis(ts)))

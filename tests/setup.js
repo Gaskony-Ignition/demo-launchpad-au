@@ -266,6 +266,59 @@ test('OEE: Setup leaves the rates and shifts alone while the counters read nothi
   await act('OEE', 'initDemoTags');
 }, { serial: true });
 
+// What a gateway that was off for some hours comes back to: nothing recorded lately, and a history that is the user's own.
+test('OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it', async () => {
+  const since = new Date(); since.setHours(since.getHours() - 6, 0, 0, 0);
+  const days = [0, 1, 2].map((n) => t.isoDay(n));
+  const mark = new Date(); mark.setDate(mark.getDate() - 2); mark.setHours(0, 0, 0, 0);
+  const figures = [{ hour_production_count: 123.5 }];
+  const had = await t.setHours('Line 2', mark, figures);
+  // Every row from before the gap, as one line of text each, and how many hours the gap has.
+  const older = async (table, key) => {
+    const made = `${table}_production_count`;
+    const rows = EDGE ? t.storedDays(table).filter((r) => r[key] < +since).map((r) => [r.line_name, r[key], r[made]])
+      : await sql('OEE', `SELECT line_name, ${key}, CAST(${made} AS REAL) FROM ex_launchpad_oee_${table} WHERE ${key} < ?`, [+since]);
+    return rows.map((r) => r.join(' ')).sort();
+  };
+  const gap = async () => (EDGE ? t.storedDays('hour').filter((r) => r.hour_timestamp >= +since).length : one('OEE', `${HOUR} WHERE hour_timestamp >= ?`, [+since]));
+  if (EDGE) for (const d of days) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
+    if (t.hasStored(`launchpad-oee/${table}/${d}.json`)) t.editStore(`launchpad-oee/${table}/${d}.json`, (rows) => rows.filter((r) => r[key] < +since));
+  } else for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) await ask({ update: `DELETE FROM ex_launchpad_oee_${table} WHERE ${key} >= ?`, args: [+since], db: 'OEE' });
+  same(await gap(), 0, 'hours recorded in the gap');
+  const before = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
+  ok(before.hour.length > 4500 && before.hour.some((r) => / 123\.5$/.test(r)), `${before.hour.length} hours to keep, the marked one among them`);
+  await act('OEE', 'setup');
+  const now = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
+  for (const table of ['hour', 'shift']) same(before[table].filter((r) => !now[table].includes(r)).slice(0, 3), [], `${table} rows lost`);
+  ok(await gap() >= 7 * 6, `${await gap()} hours in the gap, want 6 on each of 7 lines`);
+  await t.setHours('Line 2', mark, had);
+}, { serial: true });
+
+test('KPI: Setup after days with the gateway off fills the gap, and leaves every sample recorded before it', async () => {
+  if (EDGE) {
+    // Its historian takes no deletions, so nothing can be made to look lost: Setup adds nothing to a history that is whole.
+    const held = () => ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: Date.now() - 40 * 3600e3, to: Date.now() - 2 * 3600e3 });
+    const n = await held(); await act('KPI', 'setup');
+    return ok(Math.abs(await held() - n) <= 1, `${await held()} samples of 38 hours, were ${n}`);
+  }
+  // Off for the last 30 hours, and back on just now.
+  const off = Date.now() - 30 * 3600e3;
+  const parts = (await sql('KPI', 'SELECT pname FROM sqlth_partitions')).map(([p]) => p);
+  const [[id]] = await sql('KPI', "SELECT id FROM sqlth_te WHERE tagpath = 'kpi/airpressure' AND retired IS NULL");
+  const all = async (from, to, col = 'COUNT(*)') => { let n = 0; for (const p of parts) n += await one('KPI', `SELECT COALESCE(${col}, 0) FROM ${p} WHERE t_stamp >= ? AND t_stamp < ?`, [from, to]); return n; };
+  for (const p of parts) {
+    await ask({ update: `DELETE FROM ${p} WHERE t_stamp >= ?`, args: [off], db: 'KPI' });
+    await ask({ update: `UPDATE ${p} SET floatvalue = 777.25 WHERE tagid = ?`, args: [id], db: 'KPI' });
+  }
+  const before = [await all(0, off), await all(0, off, `SUM(CASE WHEN tagid = ${id} THEN floatvalue END)`)];
+  ok(before[0] > 1000 && before[1] > 777, `samples to keep: ${before}`);
+  await act('KPI', 'setup');
+  same([await all(0, off), await all(0, off, `SUM(CASE WHEN tagid = ${id} THEN floatvalue END)`)], before, 'samples from before, and the air pressure they add up to');
+  const filled = await ask({ historyRows: `${t.TAGS}KPI/AirPressure`, from: off, to: Date.now() - 3600e3 });
+  ok(filled >= 110, `${filled} samples of the air pressure in the 29 hours of the gap, want 116`);
+  await act('KPI', 'backfill', '&force=1');
+}, { serial: true });
+
 test('OEE: a config scan disturbs nothing: no tag restarts and no script fails', async () => {
   await ask({ scan: 'config' });
   const from = new Date().toISOString();

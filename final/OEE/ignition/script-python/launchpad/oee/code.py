@@ -564,12 +564,13 @@ def openCurrentRows():
 			launchpad.store.delete(launchpad.store.SHIFT,
 			                       [("line_name", launchpad.store.EQ, lineName),
 			                        ("shift", launchpad.store.EQ, shift),
-			                        ("shift_end", launchpad.store.ISNULL, None)])
+			                        ("shift_end", launchpad.store.ISNULL, None),
+			                        ("shift_start", launchpad.store.FROM, shiftStart)])
 			recordShiftStart(shift, lineName, lineValue, shiftStart)
 
 
-def makeHistory(lineName, tx=None):
-	"""Insert 31 days of generated shift rows for the line, then its hourly history."""
+def makeHistory(lineName, tx=None, wanted=None):
+	"""Insert 31 days of generated shift rows for the line, then its hourly history; only where wanted(table, start), if given."""
 	from random import randrange
 
 	now = system.date.now()
@@ -623,14 +624,14 @@ def makeHistory(lineName, tx=None):
 			params.extend([1,1,15,"default"])
 			params.extend([a, p, q, a*p*q])
 			params.extend(["default",stopTime])
-			if stopTime:
+			if stopTime and (wanted is None or wanted(launchpad.store.SHIFT, startTime)):
 				launchpad.store.insert(launchpad.store.SHIFT,
 				                       SHIFT_HISTORY_COLUMNS, params, tx)
 			startProductionCount += shiftProduction
 			startRejectCount += shiftReject
-	makeHourlyHistory(lineName, tx)
+	makeHourlyHistory(lineName, tx, wanted)
 	
-def makeHourlyHistory(lineName, tx=None):
+def makeHourlyHistory(lineName, tx=None, wanted=None):
 	"""Insert 32 days of generated hour rows for the line, excluding the hour in progress."""
 	from random import randrange
 	tagFolder = BASE_TAG_FOLDER
@@ -647,7 +648,7 @@ def makeHourlyHistory(lineName, tx=None):
 
 
 			hourStartTime = system.date.setTime(hourStartTime, hour,0,0)
-			if hourStartTime < currentHourStart:
+			if hourStartTime < currentHourStart and (wanted is None or wanted(launchpad.store.HOUR, hourStartTime)):
 				dayTimestamp = system.date.setTime(hourStartTime, 0, 0, 0)
 	
 				targetRate = 15
@@ -884,6 +885,36 @@ def seedHistory():
 		launchpad.store.seedClose(tx)
 	openCurrentRows()
 	return {"lines": lines, "shiftRows": shiftRows, "hourRows": hourRows}
+
+
+def fillHistory():
+	"""Add generated rows for the time since each line's last hour row, when the gateway was off; nothing held is touched."""
+	now = system.date.now()
+	since = system.date.addDays(system.date.midnight(now), -33)
+	held = dict([(table, launchpad.store.starts(table, since)) for table in (launchpad.store.HOUR, launchpad.store.SHIFT)])
+	added = {launchpad.store.HOUR: 0, launchpad.store.SHIFT: 0}
+	tx = launchpad.store.addBegin()
+	try:
+		for ln in launchpad.oee.getLineNames(BASE_TAG_FOLDER):
+			last = max(held[launchpad.store.HOUR].get(ln) or [0])
+			def wanted(table, start):
+				start = long(system.date.toMillis(start)) // 1000 * 1000
+				if start <= last or start in held[table].get(ln, ()):
+					return False
+				added[table] += 1
+				return True
+			launchpad.oee.makeHistory(ln, tx, wanted)
+		if tx is not None:
+			system.db.commitTransaction(tx)
+	except:
+		if tx is not None:
+			system.db.rollbackTransaction(tx)
+		raise
+	finally:
+		if tx is not None:
+			system.db.closeTransaction(tx)
+	openCurrentRows()
+	return {"shiftRows": added[launchpad.store.SHIFT], "hourRows": added[launchpad.store.HOUR]}
 
 
 def healAnchors(logger=None):

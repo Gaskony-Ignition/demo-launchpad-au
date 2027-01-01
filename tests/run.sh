@@ -6,10 +6,12 @@
 # The zips are <project>-v*.zip or a dev build's <project>.zip. An older release is installed, set up and used first.
 # On Edge, LP_ONLY=OEE or KPI runs one of the two.
 # LP_CLOCK=23 gives the gateway, the browser and the tests a time zone where the hour is now 23, to run across a midnight.
+# LP_PORT (default 8091) gives the gateway its port and its names, so that two runs can go on side by side.
 # KEEP=1 leaves the gateway up. Results go to $LP_OUT (default: a new folder under /tmp), one log a suite.
 set -u
 cd "$(dirname "$0")/.."
-export LP_EDITION=$1 LP_URL=${LP_URL:-http://localhost:8091} LP_CONTAINER=launchpad-install-test
+export LP_EDITION=$1 LP_PORT=${LP_PORT:-8091}
+export LP_URL=http://localhost:$LP_PORT LP_CONTAINER=launchpad-install-test-$LP_PORT
 ZIPS=$2; shift 2
 OLD=""
 if [ -d "${1:-}" ]; then OLD=$1; shift
@@ -49,7 +51,7 @@ timezone() {
   [ $ahead -gt 720 ] && { ahead=$((1440 - ahead)); sign=-; }
   export LP_TIMEZONE=$(printf 'GMT%s%02d:%02d' $sign $((ahead / 60)) $((ahead % 60)))
 }
-compose() { docker compose -f testbed/docker-compose.yml "$@"; }
+compose() { docker compose -p launchpad-$LP_PORT -f testbed/docker-compose.yml "$@"; }
 gateway() {
   compose down -v > /dev/null 2>&1
   compose up -d > "$LP_OUT/compose.log" 2>&1 || { cat "$LP_OUT/compose.log"; exit 2; }

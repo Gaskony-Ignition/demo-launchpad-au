@@ -79,7 +79,7 @@ const yesterday = (() => { const from = new Date(); from.setHours(0, 0, 0, 0); f
 const OLD_MONTH = yesterday.from.getMonth() !== new Date().getMonth();
 const mine = {
   rates: async () => (EDGE ? t.stored('launchpad-oee/rate.json').filter((r) => r.rate_name === 'Mine').map((r) => [r.uom, r.target_rate, r.interval])
-    : sql('OEE', "SELECT uom, target_rate, interval FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'")),
+    : sql('OEE', "SELECT uom, CAST(target_rate AS REAL), interval FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'")),
   board: async () => (EDGE ? t.stored('launchpad-kpi/ex_lp_dashboards.json').filter((b) => b.id === 2).map((b) => [b.name, b.row_gutter_size]) : sql('KPI', 'SELECT name, row_gutter_size FROM ex_lp_dashboards WHERE id = 2')),
   edit: (file, change) => { const rows = t.stored(file); change(rows); execFileSync('docker', ['exec', '-i', '-u', 'ignition', t.CONTAINER, 'sh', '-c', `cat > ${store(file)}`], { input: JSON.stringify(rows) }); },
   // The hours and shifts of yesterday, a day that is over; and how many of its samples KPI holds.
@@ -103,8 +103,7 @@ if (UPGRADE) {
     for (const p of PROJECTS) await setTag(`${p}/Notepad`, NOTE);
     if (PROJECTS.includes('OEE')) {
       await t.ownSettings.make();
-      if (EDGE) mine.edit('launchpad-oee/rate.json', (rows) => rows.push({ rate_name: 'Mine', uom: 'cases', target_rate: 12, interval: 'minute' }));
-      else await ask({ update: "INSERT INTO ex_launchpad_oee_rate (rate_name, uom, target_rate, interval) VALUES ('Mine', 'cases', 12, 'minute')", db: 'OEE' });
+      await t.addRates([['Also', 'cases', 100, 'hour'], ['Mine', 'cases', 7.5, 'minute']]);
     }
     if (PROJECTS.includes('KPI')) {
       if (EDGE) mine.edit('launchpad-kpi/ex_lp_dashboards.json', (rows) => Object.assign(rows.find((b) => b.id === 2), { name: 'Mine', row_gutter_size: 9 }));
@@ -195,7 +194,7 @@ test('Setup left no error in the log and no resource unsigned', async () => {
 }, { serial: true, before: true });
 
 if (UPGRADE) {
-  test('the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties', async () => {
+  test('the upgrade kept the notes, shifts, rates, dashboards and history, and brought the stock project properties', async ({ page }) => {
     for (const p of PROJECTS) {
       same(await tag(`${p}/Notepad`), NOTE, `${p} note`);
       same(inside('md5sum', `${DATA}/projects/${t.project(p)}/ignition/global-props/data.bin`).slice(0, 32), '09d72c9db67fa5bcc763dab27816d0c8', `${p} global-props`);
@@ -205,10 +204,14 @@ if (UPGRADE) {
     same(now, before, "yesterday's hours, shifts and samples, and their production");
     if (PROJECTS.includes('OEE')) {
       await t.ownSettings.check('after the upgrade, Setup and the restart');
-      same(await mine.rates(), [['cases', 12, 'minute']], 'the rate');
+      same(await mine.rates(), [['cases', 7.5, 'minute']], 'the rate');
+      // On the page as well: the older release's table calls the column whole, and the rate before this one is.
+      await t.openPage(page, t.URL, t.project('OEE'), '/settings');
+      await button(page, 'Line Rates...').click();
+      await button(page, 'Manage Rates').click();
+      await becomes('both rates as they were typed', async () => (await page.locator('#popup-oee-manage-rates-popup .ia_table').innerText()).replace(/\s+/g, ' ').match(/Also 100 .*Mine 7\.5 /) !== null, true);
       await t.ownSettings.undo();
-      if (EDGE) mine.edit('launchpad-oee/rate.json', (rows) => rows.splice(rows.findIndex((r) => r.rate_name === 'Mine'), 1));
-      else await ask({ update: "DELETE FROM ex_launchpad_oee_rate WHERE rate_name = 'Mine'", db: 'OEE' });
+      await t.dropRates(['Also', 'Mine']);
     }
     if (PROJECTS.includes('KPI')) {
       same(await mine.board(), [['Mine', 9]], 'the dashboard');

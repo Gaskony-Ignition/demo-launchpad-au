@@ -133,9 +133,12 @@ touched. Two refusals are built in:
 ### 7. Tables and seed history
 
 `_initTables` creates the project's tables in its own SQLite file.
-`_freshHistory` seeds history and then re-seeds it whenever what is there has
-gone stale, because seeded history is a snapshot and a demo gateway that sat
-idle for a few days draws empty charts for "today". It verifies afterwards that
+`_freshHistory` seeds history where there is none. Where nothing was recorded in
+the last three hours, because the gateway was off, it adds generated rows for
+that gap only: a demo gateway that sat idle for a few days would draw empty
+charts for "today". Nothing recorded before is changed or removed. To start the
+demo history afresh, use the `seedHistory` action of the `lp_init` route for OEE
+and **Re-seed history** on KPI's Settings screen. Setup verifies afterwards that
 rows exist inside the recent window rather than assuming the seed worked.
 
 KPI's seeding waits until every tag that records history reads good and is

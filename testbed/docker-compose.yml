@@ -20,9 +20,9 @@ services:
     # LP_EDITION=edge makes the same image an Edge gateway. LP_TIMEZONE moves its clock's
     # midnight, which is how tests/rollover.js meets a day's end without waiting for one.
     image: inductiveautomation/ignition:${IGNITION_VERSION:-8.3.10}
-    container_name: launchpad-install-test
+    container_name: ${LP_CONTAINER:-launchpad-install-test}
     ports:
-      - "8091:8088"
+      - "${LP_PORT:-8091}:8088"
     volumes:
       - launchpad-test-data:/usr/local/bin/ignition/data
     environment:

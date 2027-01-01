@@ -194,13 +194,18 @@ def lineSelectionRefreshLines(self, event):
 		self.session.custom.launchpad.oee.selectedLine = lines[0]
 
 
+def _plain(number):
+	"""Return a number as text the way it was typed: 100, not 100.0, and 7.5."""
+	return ("%.6f" % (number or 0)).rstrip("0").rstrip(".")
+
+
 def lineRatesCurrentRateOptions(self, value):
 	"""Build the rate dropdown options (name: target uom /interval) from the rates dataset."""
 	options = []
 	for row in range(value.rowCount):
 		option = {
 		"value": value.getValueAt(row,"rate_name"),
-		"label": "%s: %s %s /%s" %(value.getValueAt(row,"rate_name"), value.getValueAt(row,"target_rate") ,value.getValueAt(row,"uom"), value.getValueAt(row,"interval"))
+		"label": "%s: %s %s /%s" %(value.getValueAt(row,"rate_name"), _plain(value.getValueAt(row,"target_rate")), value.getValueAt(row,"uom"), value.getValueAt(row,"interval"))
 		}
 		options.append(option)
 	return options
@@ -366,9 +371,9 @@ def lineViewLargeProductionInstances(self, value):
 				"classes": ""
 			},
 			"instancePosition": {},
-			"production": pyData.getValueAt(r, "hour_production_count"),
+			"production": _plain(round(pyData.getValueAt(r, "hour_production_count") or 0, 2)),
 			"label": label,
-			"target": pyData.getValueAt(r, "target_hour")
+			"target": _plain(round(pyData.getValueAt(r, "target_hour") or 0, 2))
 			})
 		
 	return instances
@@ -391,9 +396,9 @@ def lineViewSmallProductionInstances(self, value):
 				"classes": ""
 			},
 			"instancePosition": {},
-			"production": pyData.getValueAt(r, "hour_production_count"),
+			"production": _plain(round(pyData.getValueAt(r, "hour_production_count") or 0, 2)),
 			"label": label,
-			"target": pyData.getValueAt(r, "target_hour")
+			"target": _plain(round(pyData.getValueAt(r, "target_hour") or 0, 2))
 			})
 		
 	return instances

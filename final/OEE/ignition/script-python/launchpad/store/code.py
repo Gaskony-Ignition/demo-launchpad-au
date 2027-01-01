@@ -134,7 +134,7 @@ def _partitionOf(table, row):
 
 
 # A match is a list of (column, operator, value); ISNULL finds the open shift row.
-EQ, ISNULL, NOTNULL = "=", "isnull", "notnull"
+EQ, ISNULL, NOTNULL, FROM = "=", "isnull", "notnull", ">="
 
 
 def _matches(row, match):
@@ -145,6 +145,9 @@ def _matches(row, match):
 				return False
 		elif op == NOTNULL:
 			if have is None:
+				return False
+		elif op == FROM:
+			if have is None or _millis(have) < _millis(value):
 				return False
 		elif _millis(have) != _millis(value):
 			return False
@@ -159,6 +162,9 @@ def _whereSql(match):
 			parts.append("%s IS NULL" % column)
 		elif op == NOTNULL:
 			parts.append("%s IS NOT NULL" % column)
+		elif op == FROM:
+			parts.append("%s >= ?" % column)
+			params.append(value)
 		else:
 			parts.append("%s = ?" % column)
 			params.append(value)
@@ -453,6 +459,25 @@ def count(table, tx=None):
 	return system.db.runScalarQuery(sql, database=launchpad.oee.db())
 
 
+def starts(table, since):
+	"""Return {line name: set of the times in ms at which its hour or shift rows begin}, from `since` on."""
+	column = TABLES[table][1]
+	out = {}
+	if _noDatabase():
+		found = [(r.get("line_name"), r[column]) for r in _rowsBetween(table, _millis(since), long(_millis(system.date.now())))]
+	else:
+		found = [(r[0], r[1]) for r in system.db.runPrepQuery(
+			"SELECT line_name, %s FROM %s WHERE %s >= ?" % (column, sqlName(table), column), [since], database=launchpad.oee.db())]
+	for line, start in found:
+		out.setdefault(line, set()).add(long(_millis(start)))
+	return out
+
+
+def addBegin():
+	"""Start adding many rows to what is there; return the transaction, or None where the store is files."""
+	return None if _noDatabase() else system.db.beginTransaction(database=launchpad.oee.db(), timeout=300000)
+
+
 def seedBegin():
 	"""Start an all-or-nothing rebuild (SQL transaction or staging directory); return its handle."""
 	if not _noDatabase():
@@ -580,6 +605,8 @@ def rowsAsJson(ds):
 
 
 def _named(path, params):
+	# The queries read every number AS REAL. The tables declare many of them INTEGER though they can hold decimals, and the
+	# driver gives a whole column the type of its first row: 7.5 after 100 came back as 7.
 	return system.db.runNamedQuery(path, params)
 
 

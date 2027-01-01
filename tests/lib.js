@@ -10,7 +10,7 @@ const gw = require('../tools/lib/gateway');
 
 const URL = (process.env.LP_URL || 'http://localhost:8091').replace(/\/+$/, '');
 const EDGE = process.env.LP_EDITION === 'edge';
-const CONTAINER = process.env.LP_CONTAINER || 'launchpad-install-test';
+const CONTAINER = process.env.LP_CONTAINER || 'launchpad-install-test-8091';
 const AUTH = 'Basic ' + Buffer.from('admin:password').toString('base64');
 const TAGS = EDGE ? '[edge]' : '[Launchpad]';
 const project = (name) => (EDGE ? 'Edge' : name);
@@ -45,6 +45,10 @@ const stored = (file) => JSON.parse(execFileSync('docker', ['exec', CONTAINER, '
 // The date so many days ago, as the store names its files.
 const isoDay = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+const hasStored = (file) => { try { stored(file); return true; } catch (e) { return false; } };
+// Every row of an Edge store's day files.
+const storedDays = (table) => execFileSync('docker', ['exec', CONTAINER, 'sh', '-c', `cd ${DATA}/launchpad-oee/${table} && for f in *.json; do cat "$f"; printf '\\036'; done`], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\x1e').filter((x) => x.trim()).flatMap((x) => JSON.parse(x));
+
 const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
 const ok = (cond, what) => { if (!cond) throw new Error(what); };
 // Wait for a reading to reach a value; the failure says what it was instead.
@@ -65,6 +69,33 @@ const ownSettings = {
   check: async (when) => same(Object.fromEntries((await ask({ read: Object.keys(OWN).map(own) })).map((r, i) => [Object.keys(OWN)[i], r.value])), Object.fromEntries(Object.entries(OWN).map(([leaf, [mine]]) => [leaf, mine])), `the user's settings ${when}`),
 };
 
+const DATA = '/usr/local/bin/ignition/data';
+// Change a file of the Edge store.
+const editStore = (file, change) => { const rows = stored(file); const now = change(rows) || rows; execFileSync('docker', ['exec', '-i', '-u', 'ignition', CONTAINER, 'sh', '-c', `cat > ${DATA}/${file}`], { input: JSON.stringify(now) }); };
+// Put rates in the project's list, or take them out, behind its back: [name, unit, rate, interval].
+const addRates = async (rows) => {
+  if (EDGE) return editStore('launchpad-oee/rate.json', (all) => { all.push(...rows.map(([rate_name, uom, target_rate, interval]) => ({ rate_name, uom, target_rate, interval }))); });
+  for (const r of rows) await ask({ update: 'INSERT INTO ex_launchpad_oee_rate (rate_name, uom, target_rate, interval) VALUES (?, ?, ?, ?)', args: r, db: 'OEE' });
+};
+const dropRates = async (names) => {
+  if (EDGE) return editStore('launchpad-oee/rate.json', (all) => all.filter((r) => !names.includes(r.rate_name)));
+  for (const n of names) await ask({ update: 'DELETE FROM ex_launchpad_oee_rate WHERE rate_name = ?', args: [n], db: 'OEE' });
+};
+// Give a line's hours of one day, from midnight, the figures given: {target_rate, hour_production_count, hour_reject_count}.
+const setHours = async (line, midnight, figures) => {
+  const at = (h) => new Date(midnight).setHours(h, 0, 0, 0);
+  const had = [];
+  if (EDGE) {
+    const d = new Date(midnight); const file = `launchpad-oee/hour/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    editStore(file, (rows) => { figures.forEach((f, h) => { const r = rows.find((x) => x.line_name === line && x.hour_timestamp === at(h)); had.push(Object.fromEntries(Object.keys(f).map((k) => [k, r[k]]))); Object.assign(r, f); }); });
+  } else for (const [h, f] of figures.entries()) {
+    const keys = Object.keys(f);
+    const [row] = await sql('OEE', `SELECT ${keys.map((k) => `CAST(${k} AS REAL)`).join(', ')} FROM ex_launchpad_oee_hour WHERE line_name = ? AND hour_timestamp = ?`, [line, at(h)]);
+    had.push(Object.fromEntries(keys.map((k, i) => [k, row[i]])));
+    await ask({ update: `UPDATE ex_launchpad_oee_hour SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE line_name = ? AND hour_timestamp = ?`, args: [...Object.values(f), line, at(h)], db: 'OEE' });
+  }
+  return had;
+};
 // Choose an option of a Perspective dropdown the way a user does.
 async function choose(page, dropdown, option) {
   await dropdown.click();
@@ -136,7 +167,8 @@ async function run() {
     } catch (e) {
       bad++;
       const file = path.join(shots, t.name.replace(/[^a-z0-9]+/gi, '-').slice(0, 80) + '.png');
-      await page.screenshot({ path: file }).catch(() => {});
+      // The test's own page, and under -2, -3 any other it opened.
+      for (const [i, p] of ctx.pages().entries()) await p.screenshot({ path: i ? file.replace('.png', `-${i + 1}.png`) : file }).catch(() => {});
       console.log(`FAIL  ${t.name}\n      ${e.message.split('\n').slice(0, 4).join('\n      ')}\n      ${file}`);
     }
     await ctx.close();
@@ -155,4 +187,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, isoDay, same, ok, becomes, choose, pickDay, type, fill, button, chosen, ownSettings };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, hasStored, storedDays, editStore, addRates, dropRates, setHours, isoDay, same, ok, becomes, choose, pickDay, type, fill, button, chosen, ownSettings };

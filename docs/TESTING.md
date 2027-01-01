@@ -4,7 +4,7 @@ Every action a user can take in either project has an automated test that drives
 Ignition gateway and reads the outcome where it lands: the tag, the database row (on Edge, the store's file), the
 gateway's own files, or the page's own state. A toast or a pressed button proves nothing here.
 
-The suites run in Docker, on the stock Ignition image, on port 8091. They need Node with Playwright, `docker`, `zip`
+The suites run in Docker, on the stock Ignition image, on port 8091 or the one in `LP_PORT`. They need Node with Playwright, `docker`, `zip`
 and `unzip`. Nothing else has to exist, and nothing is left behind.
 
 ```
@@ -13,6 +13,7 @@ tests/run.sh standard dist                     # a gateway that has never seen t
 tests/run.sh standard dist v3.4.1              # the published release, set up and used, then these zips over it
 tests/run.sh edge dist                         # each Edge zip on an Edge gateway of its own
 tests/run.sh standard dist install rollover    # a gateway whose midnight is twelve minutes away
+LP_PORT=8092 tests/run.sh edge dist            # a second run beside one on port 8091; two fit a machine of 4 cores and 16 GB
 LP_CLOCK=23 tests/run.sh standard dist         # a gateway, browser and tests whose clock starts between 23:00 and 23:59
 ```
 
@@ -58,6 +59,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Set up this gateway, when something is missing | Settings, both projects | `tests/setup.js` Check names what is missing, and Set up this gateway puts it back | standard, edge |
 | Set up this gateway, after changing shifts, rates and multipliers | Settings, OEE | `tests/setup.js` Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set | standard, edge |
 | Set up this gateway, while the tags are loading again | Settings, OEE | `tests/setup.js` OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again | standard, edge |
+| Set up this gateway, after hours with it off | Settings, both projects | `tests/setup.js` OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it; KPI: Setup after days with the gateway off fills the gap | standard, edge |
 | Set up this gateway, when nothing is missing | Settings, both projects | `tests/screens.js` settings with the Check and Setup transcripts | standard, edge |
 | Check | Settings, both projects | `tests/setup.js` Check names what is missing; Update tags puts back a definition | standard, edge |
 | Update tags, then restart | Settings, both projects | `tests/setup.js` Update tags puts back a definition that is not this build's; Setup and Check, in both projects, ask for that restart until it is done; after that restart the gateway is ready and counts each unit once; on Edge, KPI: after that restart the gateway is ready | standard, edge |
@@ -80,6 +82,8 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Choose the line the settings are for; Refresh the list | OEE Settings | `tests/oee.js` Settings: the shift schedule popup writes the roster tags of the chosen line | standard, edge |
 | Shift Schedule: turn a shift on or off, set its start and stop | OEE Settings popup | `tests/oee.js` Settings: the shift schedule popup writes the roster tags of the chosen line | standard, edge |
 | Line Rates: set a rate on a line, by the minute and by the hour | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted | standard, edge |
+| Manage Rates: a rate with decimals beside whole ones | OEE Settings popup | `tests/oee.js` Settings: a rate with decimals, listed after a whole one (and before one), stays as typed when only its unit is changed; `tests/install.js` the upgrade kept the notes, shifts, rates, dashboards and history | standard, edge, upgrade, edge-upgrade |
+| Read figures with decimals | OEE Line View, Production Summary | `tests/oee.js` Line View and Production Summary show figures with decimals, worked out by hand | standard, edge |
 | Line Rates: outfeed and reject multipliers | OEE Settings popup | `tests/oee.js` Settings: the outfeed and reject multipliers write their tags | standard, edge |
 | Manage Rates: add, change, cancel, delete, change your mind, and what is refused | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted; what is typed as soon as the rate form opens is what is stored | standard, edge |
 | Project Settings: the target slider | OEE Settings popup | `tests/oee.js` Settings: the target slider decides which lines read as good | standard, edge |

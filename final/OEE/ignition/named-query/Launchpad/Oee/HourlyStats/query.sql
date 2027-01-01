@@ -6,14 +6,14 @@ line_name
 ,hour_oee_q as oee_q
 ,hour_oee_u as oee_u
 ,hour_oee as oee
-,target_rate
-,target_production_count * 1.0 as target_production_count
-,hour_production_count as production_count
-,hour_reject_count as reject_count
-,hour_seconds_elapsed as seconds_elapsed
-,hour_seconds_running as seconds_running
-,hour_down_seconds  as down_seconds
-,hour_idle_seconds  as idle_seconds
+,CAST(target_rate AS REAL) as target_rate
+,CAST(target_production_count AS REAL) as target_production_count
+,CAST(hour_production_count AS REAL) as production_count
+,CAST(hour_reject_count AS REAL) as reject_count
+,CAST(hour_seconds_elapsed AS REAL) as seconds_elapsed
+,CAST(hour_seconds_running AS REAL) as seconds_running
+,CAST(hour_down_seconds AS REAL) as down_seconds
+,CAST(hour_idle_seconds AS REAL) as idle_seconds
 ,hour_seconds_elapsed/60.0 as minutes_elapsed
 ,hour_seconds_running/60.0 as minutes_running
 ,hour_down_seconds/60.0  as down_minutes
