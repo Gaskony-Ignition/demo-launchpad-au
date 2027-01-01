@@ -408,7 +408,7 @@ test('Line View and Production Summary show figures with decimals, worked out by
     await button(page, 'Historical').click();
     await pick();
     const top = async () => (await page.locator('.psc-launchpad\\/oee\\/fit-data').innerText()).replace(/\s+/g, ' ');
-    await becomes('Top Production: three hours of 90.58 against 100 after the four of 899 against 900', async () => [((await top()).match(/\b899 900\b/g) || []).length, ((await top()).match(/\b90\.58 100\b/g) || []).length], [4, 3]);
+    await becomes('Top Production: three hours of 90.58 against 100 after the four of 899 against 900', async () => { const shown = await top(); return [/\b99\.9% 899 900\b/g, /\b90\.6% 90\.58 100\b/g].map((re) => (shown.match(re) || []).length); }, [4, 3]);
     // What the lines are drawn at, read off the chart's own scale: the target ends at 100, above the 90.58 that was made.
     const ends = () => page.locator('.time-series-chart-component').nth(1).evaluate((e) => {
       const marks = [...e.querySelectorAll('svg text')].filter((x) => /^[\d,]+$/.test(x.textContent)).map((x) => { const b = x.getBoundingClientRect(); return [Number(x.textContent.replace(/,/g, '')), b.top + b.height / 2]; }).sort((a, b) => a[0] - b[0]);

@@ -354,6 +354,12 @@ def lineViewTopProduction(self, value):
 	return launchpad.store.topProduction(lineName, startTime, endTime)
 
 
+def _tidy(number):
+	"""Return a number for a label: at most two decimals, and a whole one as a whole number."""
+	number = round(number or 0, 2)
+	return int(number) if number == int(number) else number
+
+
 def lineViewLargeProductionInstances(self, value):
 	"""Build up to 7 repeater instances (label, production, target) from the top production rows."""
 	pyData = system.dataset.toPyDataSet(value)
@@ -371,9 +377,9 @@ def lineViewLargeProductionInstances(self, value):
 				"classes": ""
 			},
 			"instancePosition": {},
-			"production": _plain(round(pyData.getValueAt(r, "hour_production_count") or 0, 2)),
+			"production": _tidy(pyData.getValueAt(r, "hour_production_count")),
 			"label": label,
-			"target": _plain(round(pyData.getValueAt(r, "target_hour") or 0, 2))
+			"target": _tidy(pyData.getValueAt(r, "target_hour"))
 			})
 		
 	return instances
@@ -396,9 +402,9 @@ def lineViewSmallProductionInstances(self, value):
 				"classes": ""
 			},
 			"instancePosition": {},
-			"production": _plain(round(pyData.getValueAt(r, "hour_production_count") or 0, 2)),
+			"production": _tidy(pyData.getValueAt(r, "hour_production_count")),
 			"label": label,
-			"target": _plain(round(pyData.getValueAt(r, "target_hour") or 0, 2))
+			"target": _tidy(pyData.getValueAt(r, "target_hour"))
 			})
 		
 	return instances
