@@ -17,8 +17,9 @@ Your notes, shifts, rates, dashboards and history stay.
 
 ## What changed
 
-- **Setup keeps your shifts.** Pressing it again used to put every line back on the stock shift
-  times and turn on shifts you had switched off.
+- **Setup keeps your shifts and rates.** Pressing it again used to put every line back on the stock
+  shift times and turn on shifts you had switched off. Now and then, during an upgrade, it could
+  also put line rates and multipliers back to stock.
 - **The chosen page and mode stand out.** Header buttons and mode buttons no longer all look
   selected.
 - **Manage Rates** refuses a blank name, a name already in use and a rate of zero, and says why.
