@@ -1,12 +1,51 @@
-REVIEWFIX: IN PROGRESS
+REVIEWFIX: DONE a3b797395cdcba71a47e6bb238c495a92834e7e6
 
-**01/01/2027, 10:00 UTC.** The independent review of 0cc2570 found one fault that held the release. Where things stand, on `cloud/finish` at d3fe136:
+# Release candidate 3.5.0, second
 
-- **Decimals cut to whole numbers:** reproduced through the page. The database driver gives a whole column the type of its first row that is not empty, so 7.5 after 100 comes back as 7. It reached further than the review saw: counts and rejects too, on Production Summary as well as Line View. Every OEE query reads its numbers AS REAL now, which also mends a database v3.4.1 made. KPI has no query that reads such a number. Edge keeps its rates in files and was right.
-- **History replaced by Setup:** confirmed, and it was lost work. With nothing recorded for three hours Setup deleted every hour and shift row, and KPI's samples, and wrote demo data. It fills the gap now and deletes nothing, on both editions.
-- **Setup within two seconds of an import:** that is v3.4.1's own code still running, so a new release cannot stop it. The notes and the README say how to see that the page has changed over, which it does by itself about a second after the import.
-- New tests for all of it, each seen to fail on the build without the fix.
-- **Status, 10:40 UTC:** the first matrix was stopped at one failure in the Edge upgrade: a test clicked Save in the same instant as a widget was being drawn, and the click was held. It is Ignition's own: its answer waits until the session does anything at all, such as a mouse movement, and the dashboard was stored at the next click in 5 of 5 cases caught. The tests now work one step at a time, as a person does. That is being proven; then the matrix, the release build, the zips and the candidate, about two hours after that.
+01/01/2027. The candidate is `cloud/rc-3.5.0-b`, at the commit above: the tested commit 7148337329ddc4826934c96329a8297977ad200a (`cloud/finish`) plus the `gate/` folder. `cloud/rc-3.5.0`, the one that was reviewed, is untouched. Nothing was tagged, released or merged, and no pull request was opened.
+
+## What passed, all at that commit
+
+| Run | Result |
+| --- | ------ |
+| The matrix, six suites | 532 of 532 |
+| The release build: README, lint, accessibility in six themes, page scroll, test inventory | all pass; 87 actions, 87 covered |
+| The four suites on the release zips | 511 of 511 |
+| The four suites across midnight, 23:44 to 00:10 | 511 of 511 |
+
+## The review's points
+
+- **Decimals cut to whole numbers.** Reproduced through the page, and the cause is as the reviewer read it: the database driver gives a whole column the type of its first row that is not empty. It went further than the review saw: what was made and rejected is cut too, and Production Summary shows it. Every OEE query reads its numbers AS REAL now, so a database v3.4.1 made is right as well, with nothing to convert. KPI has no query that reads such a number. Edge, whole number first and decimal second, was right before and is tested now. A rate v3.4.1 already saved as 7 stays 7 until it is typed again; the notes say so.
+- **Setup replacing history.** It did, and it was lost work: with nothing recorded for three hours it deleted every hour and shift row, and KPI's samples, and wrote demo data. It fills the gap now and deletes nothing, on both editions. The `seedHistory` route and **Re-seed history** still start afresh, on purpose.
+- **Setup within two seconds of an import.** That is v3.4.1's own code still running, so no new release can stop it. The open page changes over by itself about a second after the import, and then only the current page's header button is coloured. The notes and the README say to wait for that.
+
+Each has tests in the browser, in both orders, against figures worked out by hand, and after an upgrade from v3.4.1. Each was seen to fail on the build without the fix; `gate/breaks.md` has the output.
+
+## Found on the way
+
+- A fault of this round's own, caught by the install test and fixed: Top Production lost its percentages.
+- One failure in the first matrix, on Edge, explained and fixed in the tests. Ignition now and then holds an answer until the session does anything at all. A test pressed Save in the same instant as a widget was being drawn and then did nothing. All 5 cases caught were stored at the next click. With the tests working one step at a time: none in 509, against 5 in some 300.
+
+## Small faults for the next version
+
+- KPI Overview at about 1600x1000: the hour labels under the bar chart touch each other.
+
+## Not proven
+
+- Any Ignition version but 8.3.10; an upgrade from before v3.4.1; custom themes; the Designer.
+- The gap after a gateway was off is made in the tests by taking the rows of those hours away, not by leaving a gateway off. On Edge, KPI's historian takes no deletions, so there the test shows only that a whole history is left alone.
+- The rollover suites ran on the build of the commit, not on the release zips, which differ in `project.json` only.
+
+## Needs a person
+
+- An independent review of this candidate, then the release itself: approval, tag, notes and assets.
+- Commits of earlier sessions on these branches have working links in their messages. `main` has none: squash the release onto it and it stays so.
+
+# Resume
+
+Nothing is left to run. To run anything again: "How gateways and suites run here" and "Traps" below, and `resume/README.md`. `resume/end.sh` is the whole end run, two gateways at a time, and goes on where it stopped.
+
+# The round before
 
 Reviewed candidate: 0cc25708bfe0ca014fd2c29be44eb447bf0531e8
 

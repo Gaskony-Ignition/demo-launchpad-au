@@ -22,3 +22,5 @@ author's workspace, which holds the shared build script), `TOOLKIT` (the shared 
 | `mkzips.py <name>` | Copies of the four zips with one thing broken, for the breaks that need an install |
 | `midnight.sh` | The four suites, again and again, on a clock from 23:00 to 01:00. Start it as an hour begins |
 | `release-notes-draft.md` | The notes for the release |
+| `end.sh` | The whole end run at HEAD: matrix, release build, release zips, midnight. Two gateways at a time; started again, it goes on where it stopped |
+| `up.sh`, `putzip.sh <zip> <project>` | Docker and the workspace mount after a restart of the machine; a zip's files onto the gateway that is up |

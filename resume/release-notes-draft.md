@@ -7,9 +7,10 @@ every action in both projects has an automated test.
 
 - **Restart the gateway once after upgrading from v3.4.1.** Import both projects, press **Set up
   this gateway**, then restart. After the import wait a second or two until the open page has
-  refreshed: only the current page's header button is then coloured. Pressed before that, it is the
-  older release's Setup, which puts every line's shifts back to stock. Until you restart, tag scripts set up by the older release keep running
-  twice. Setup and Check, in both projects, ask for the restart until it is done.
+  refreshed: only the current page's header button is then coloured. Pressed before that, it is
+  the older release's Setup, which puts every line's shifts back to stock. Until you restart, tag
+  scripts set up by the older release keep running twice. Setup and Check, in both projects, ask
+  for the restart until it is done.
 - **Importing with Allow Overwrite resets Project Properties**: identity provider `default`, no
   default database, no default tag provider. Note your own settings first and set them again
   afterwards. Any screen you edited is replaced too.
