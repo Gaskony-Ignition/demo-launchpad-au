@@ -1,0 +1,245 @@
+[readme] Mandatory sections present and in order
+[readme] README embeds 7 local image(s)
+[readme] Comparing against v3.4.1
+[readme] README.md was updated in this release
+[readme] Every tracked image is referenced by a doc
+[readme] No narrated history in README/CLAUDE.md/docs
+[readme] README gate passed
+a11y-gate: perspective OEE (theme dark-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme dark)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme dark-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme light)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme light-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective OEE (theme light-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /line-view 0 finding(s)
+a11y-check: /production-summary 0 finding(s)
+a11y-check: /settings 0 finding(s)
+OEE/  "Launchpad OEE (AU) (dev)"  0 finding(s), 19 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/line-view  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+OEE/production-summary  "Launchpad OEE (AU) (dev)"  0 finding(s), 10 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 1, keyboard:perspective-shell 5, keyboard:unreachable-click-target 12
+OEE/settings  "Launchpad OEE (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): html-has-lang 1, label 2, keyboard:perspective-shell 5
+4 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme dark-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme dark)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme dark-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme light)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme light-cool)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: perspective KPI (theme light-warm)
+a11y-check: / 0 finding(s)
+a11y-check: /alarming 0 finding(s)
+a11y-check: /dashboard 0 finding(s)
+a11y-check: /settings 0 finding(s)
+a11y-check: /trending 0 finding(s)
+KPI/  "Launchpad KPI (AU) (dev)"  0 finding(s), 23 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/alarming  "Launchpad KPI (AU) (dev)"  0 finding(s), 13 tab stops
+       excepted (platform/repo): aria-required-children 2, html-has-lang 1, label 4, keyboard:perspective-shell 5, keyboard:unreachable-click-target 19
+KPI/dashboard  "Launchpad KPI (AU) (dev)"  0 finding(s), 16 tab stops
+       excepted (platform/repo): aria-required-parent 100, html-has-lang 1, label 6, keyboard:perspective-shell 5, focus:no-focus-ring 1
+KPI/settings  "Launchpad KPI (AU) (dev)"  0 finding(s), 11 tab stops
+       excepted (platform/repo): html-has-lang 1, label 1, keyboard:perspective-shell 5
+KPI/trending  "Launchpad KPI (AU) (dev)"  0 finding(s), 6 tab stops
+       excepted (platform/repo): html-has-lang 1, keyboard:perspective-shell 5
+routes skipped (need a parameter): /dashboard/:dashboard
+5 page(s), 0 finding(s), 0 error(s)
+a11y-gate: pass
+lint-gate: 67 views
+lint-gate: 17 script-library modules
+final/KPI/com.inductiveautomation.perspective/views/Launchpad/Kpi/EmbeddedViews/Dashboard/Configuration/Parameter Types/Icon/view.json:125: BadComponentReferenceRule root.root.children[0].Row.children[2].Search.events.dom.onClick: Script contains '.getChild(' which creates brittle view structure dependencies. Consider using view.custom properties or message handling for component communication instead. (warning)
+lint-gate: pass - 0 new, 0 baseline, 42 excepted, 1 warnings
+[test-gate] ok: edge passed for 7148337329dd (2027-01-01T11:38:26+00:00)
+[test-gate] ok: edge-rollover passed for 7148337329dd (2027-01-01T11:51:09+00:00)
+[test-gate] ok: edge-upgrade passed for 7148337329dd (2027-01-01T11:39:53+00:00)
+[test-gate] ok: rollover passed for 7148337329dd (2027-01-01T11:50:07+00:00)
+[test-gate] ok: standard passed for 7148337329dd (2027-01-01T11:25:27+00:00)
+[test-gate] ok: upgrade passed for 7148337329dd (2027-01-01T11:25:17+00:00)
+[test-gate] PASS: 87 actions covered, suites passed for 7148337329dd
+package: no catalogue of projects here; card title check skipped
+resource check passed: every resource folder matches its manifest
+column check passed: every record function matches its column list
+kpi seed check passed: ex_lp_dashboard_widget_parameters=66, ex_lp_dashboard_widgets=41, ex_lp_dashboards=2, ex_lp_widget_parameter_types=4, ex_lp_widget_parameters=16, ex_lp_widgets=10
+check_connections: every query and tag path names its own connection
+  ok   OEE/
+  ok   OEE/line-view
+  ok   OEE/production-summary
+  ok   OEE/settings
+
+page-scroll check passed at 1366x640: no page scrolls
+  ok   KPI/
+  ok   KPI/alarming
+  ok   KPI/dashboard
+  ok   KPI/settings
+  ok   KPI/trending
+
+page-scroll check passed at 1366x640: no page scrolls
+package: dist/OEE-v3.5.0.zip (177 files, 532K): Launchpad OEE (AU) v3.5.0
+0e2bd54d046b9c9c2327fad3dff2e1da57ae81500e8b39e693ddd2b2c49aca8b
+package: dist/OEE_Edge-v3.5.0.zip (177 files, 532K): Launchpad OEE (AU) (Edge) v3.5.0
+cf999d28c978c7ef468a9dae598306bda067540d2653abdb9e260525798fc820
+[test-gate] ok: edge passed for 7148337329dd (2027-01-01T11:38:26+00:00)
+[test-gate] ok: edge-rollover passed for 7148337329dd (2027-01-01T11:51:09+00:00)
+[test-gate] ok: edge-upgrade passed for 7148337329dd (2027-01-01T11:39:53+00:00)
+[test-gate] ok: rollover passed for 7148337329dd (2027-01-01T11:50:07+00:00)
+[test-gate] ok: standard passed for 7148337329dd (2027-01-01T11:25:27+00:00)
+[test-gate] ok: upgrade passed for 7148337329dd (2027-01-01T11:25:17+00:00)
+[test-gate] PASS: 87 actions covered, suites passed for 7148337329dd
+package: no catalogue of projects here; card title check skipped
+package: dist/KPI-v3.5.0.zip (236 files, 736K): Launchpad KPI (AU) v3.5.0
+7b7495c4d889432c7b0d71ccf8d17bfff15f3696dc44438e5310cdca60f42fb9
+package: dist/KPI_Edge-v3.5.0.zip (236 files, 736K): Launchpad KPI (AU) (Edge) v3.5.0
+017b884eebe4cb8cacef5dee3fcee02e0573a141349a74060346a861640103fb
