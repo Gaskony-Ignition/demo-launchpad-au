@@ -1,5 +1,7 @@
 REVIEWFIX: IN PROGRESS
 
+**Status, 01/01/2027 02:58 UTC:** the last check is running, the four suites across midnight at d0cc4fa: 6 suite runs passed, none failed, about 6 left. It should end by 04:15 UTC; the candidate and the DONE line follow by about 04:25 UTC if it stays clean. Everything else has passed.
+
 # Resume here
 
 Taken up again on 31/12/2026, 11:50 UTC, at step 1 of "What is left"; nothing has changed on `cloud/finish` yet. This section is for a session that has seen none of the work.
