@@ -6,7 +6,7 @@ REVIEWFIX: IN PROGRESS
 - **History replaced by Setup:** confirmed, and it was lost work. With nothing recorded for three hours Setup deleted every hour and shift row, and KPI's samples, and wrote demo data. It fills the gap now and deletes nothing, on both editions.
 - **Setup within two seconds of an import:** that is v3.4.1's own code still running, so a new release cannot stop it. The notes and the README say how to see that the page has changed over, which it does by itself about a second after the import.
 - New tests for all of it, each seen to fail on the build without the fix.
-- **Running now:** the six suites, two at a time; the release build; the four suites on the zips; one pass across midnight. Then `cloud/rc-3.5.0-b`. About two hours if nothing is found.
+- **Status, 10:40 UTC:** the first matrix was stopped at one failure in the Edge upgrade: a test clicked Save in the same instant as a widget was being drawn, and the click was held. It is Ignition's own: its answer waits until the session does anything at all, such as a mouse movement, and the dashboard was stored at the next click in 5 of 5 cases caught. The tests now work one step at a time, as a person does. That is being proven; then the matrix, the release build, the zips and the candidate, about two hours after that.
 
 Reviewed candidate: 0cc25708bfe0ca014fd2c29be44eb447bf0531e8
 
