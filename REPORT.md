@@ -1,4 +1,8 @@
-REVIEWFIX: DONE 0cc25708bfe0ca014fd2c29be44eb447bf0531e8
+REVIEWFIX: IN PROGRESS
+
+**01/01/2027:** the independent review of 0cc2570 found one fault that holds the release: a rate with decimals is cut to a whole number where a list begins with a whole one. It is being fixed on `cloud/finish`; the new candidate will be `cloud/rc-3.5.0-b`. What follows describes the candidate that was reviewed.
+
+Reviewed candidate: 0cc25708bfe0ca014fd2c29be44eb447bf0531e8
 
 # Release candidate 3.5.0
 
