@@ -1,6 +1,6 @@
 REVIEWFIX: IN PROGRESS
 
-**02/01/2027: the product fix is ready and can be reviewed:** 754dbe3f9f4e2886147d3c39eaa1396b62dfb6ed on `cloud/finish`. The whole gate is running at 0bd87947cd8b1b0451a06466e25844bb527cd398, which differs from it in two test files only; the third candidate will be `cloud/rc-3.5.0-c`. If the gate finds something, the commit here changes.
+**02/01/2027: the product fix is ready and can be reviewed:** 754dbe3f9f4e2886147d3c39eaa1396b62dfb6ed on `cloud/finish`. The whole gate is running at cfeeeee058d0341543a73d4da45e4279d29b860d, which differs from it in test files only; the third candidate will be `cloud/rc-3.5.0-c`. If the gate finds something, the commit here changes.
 
 What to expect of it:
 
