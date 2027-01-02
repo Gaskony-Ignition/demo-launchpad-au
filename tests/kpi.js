@@ -130,17 +130,21 @@ for (const [where, route] of BOTH) test(`${where}: the trend changes its aggrega
   await go('KPI', route);
   const trend = page.locator(cls('line-chart')).filter({ hasText: 'Hourly Case Analysis' });
   // How low the production line is drawn, on average: the least of each hour of a rising count lies below the most.
-  const level = () => trend.locator('svg path').evaluateAll((all) => {
+  // The chart grows into place, and holds its first frame for a moment on a busy machine. So a level counts once the page has
+  // painted 40 frames without moving it.
+  const still = () => trend.evaluate(async (chart) => {
     const y = (d) => [...d.matchAll(/[MLC,]?(-?[\d.]+),(-?[\d.]+)/g)].map((m) => Number(m[2]));
-    const lines = all.map((e) => y(e.getAttribute('d') || '')).filter((v) => v.length > 12 && Math.max(...v) - Math.min(...v) > 5);
-    return lines.length ? lines[0].reduce((a, b) => a + b, 0) / lines[0].length : null;
+    const level = () => {
+      const lines = [...chart.querySelectorAll('svg path')].map((e) => y(e.getAttribute('d') || '')).filter((v) => v.length > 12 && Math.max(...v) - Math.min(...v) > 5);
+      return lines.length ? lines[0].reduce((a, b) => a + b, 0) / lines[0].length : null;
+    };
+    const before = level(); let moved = false;
+    for (let n = 0; n < 40; n++) { await new Promise(requestAnimationFrame); moved = moved || level() !== before; }
+    return moved ? null : before;
   });
-  // The chart grows into place, so a level counts once it has stopped moving.
-  let last = null;
-  const still = async () => { const v = await level(); const same = v !== null && v === last; last = v; return same ? v : null; };
   const most = await becomes('a line drawn', still, (v) => v !== null);
-  const swatches = await trend.locator('.legend-container rect, .legend-container path').evaluateAll((e) => [...new Set(e.map((x) => getComputedStyle(x).fill))]);
-  ok(swatches.length === 2, `the two lines are drawn in ${swatches.length} colour: ${swatches}`);
+  const swatches = () => trend.locator('.legend-container rect, .legend-container path').evaluateAll((e) => [...new Set(e.map((x) => getComputedStyle(x).fill))]);
+  await becomes('the two lines drawn in a colour each', swatches, (v) => v.length === 2);
   await choose(page, trend.locator('.ia_dropdown'), 'Minimum');
   await becomes('the least of each hour, drawn lower', still, (v) => v > most + 0.8);
   await choose(page, trend.locator('.ia_dropdown'), 'Maximum');
