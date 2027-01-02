@@ -41,9 +41,9 @@ SHIFT_START_COLUMNS = [
 	"shift_timestamps",
 ]
 
-SHIFT_END_COLUMNS = [
+SHIFT_PROGRESS_COLUMNS = [
 	"utc_timestamp", "stat_timestamp", "raw_production_count",
-	"raw_reject_count", "shift_end", "shift_oee", "shift_oee_a", "shift_oee_p",
+	"raw_reject_count", "shift_oee", "shift_oee_a", "shift_oee_p",
 	"shift_oee_q", "shift_oee_u", "shift_production_count",
 	"target_production_count", "shift_reject_count", "shift_running_seconds",
 	"shift_seconds_elapsed", "shift_down_seconds", "shift_idle_seconds",
@@ -346,12 +346,14 @@ def recordHourStart(hour, startTime, lineName, lineValue ):
 	
 
 
-def recordHourEnd(lineName,  lineValue, hourStartTime):
-	"""Update the row for the hour starting at hourStartTime with its final figures; does nothing if lineValue is None."""
-	if lineValue is None:
-		return
+def _date(value):
+	"""Return a time read as part of a whole line, where it is a number of ms, as a date; None stays None."""
+	return system.date.fromMillis(long(value)) if isinstance(value, (int, long, float)) else value
+
+
+def _hourFigures(lineValue, hourStartTime, now):
+	"""Return the figures of a line's hour so far, in the order of HOUR_END_COLUMNS."""
 	params = []
-	now = system.date.now()
 	secondsElapsed = max(min(system.date.secondsBetween(hourStartTime, now), 3600), 1)
 	idleSeconds = (secondsElapsed -lineValue["HourOee"]["DownSeconds"] -lineValue["HourOee"]["RunSeconds"]) 
 
@@ -391,12 +393,25 @@ def recordHourEnd(lineName,  lineValue, hourStartTime):
 	params.append(secondsElapsed)
 	params.append(lineValue["HourOee"]["DownSeconds"])
 	params.append(idleSeconds)
+	return params
+
+
+def recordHourEnd(lineName,  lineValue, hourStartTime):
+	"""Update the row for the hour starting at hourStartTime with its final figures; does nothing if lineValue is None."""
+	now = system.date.now()
+	# An hour that began longer ago was cut off by a stopped gateway: what was counted since is not that hour's.
+	if lineValue is None or system.date.secondsBetween(hourStartTime, now) > 3900:
+		return
+	_updateHour(lineName, lineValue, hourStartTime, now)
+
+
+def _updateHour(lineName, lineValue, hourStartTime, now):
 	launchpad.store.update(
 		launchpad.store.HOUR,
 		[("line_name", launchpad.store.EQ, lineName),
 		 ("hour_timestamp", launchpad.store.EQ, _hourOf(hourStartTime))],
-		HOUR_END_COLUMNS, params)
-	
+		HOUR_END_COLUMNS, _hourFigures(lineValue, hourStartTime, now))
+
 
 def _countAtRate(linePath, intervals, rate, rateName):
 	"""Add the rate to each interval's rate history, and add it again if the timer script lands on top of it."""
@@ -429,11 +444,13 @@ def recordShiftRateChange(shift,  lineName,  lineBasePath, newTargetRate, newTar
 	"""Append a target rate change to the shift's rate history tag and to the open shift row."""
 	_countAtRate("%s/%s" % (lineBasePath, lineName), ["ShiftOee"], newTargetRate, newTargetRateName)
 
+	linePath = "%s/%s" % (lineBasePath, lineName)
+	held = system.tag.readBlocking(["%s/ShiftOee/StartTime" % linePath, "%s/Schedule/%s/StartTime" % (linePath, shift)])
+	row = _openShift(shift, lineName, held[0].value, held[1].value)
+	if row is None:
+		return
 	launchpad.store.appendText(
-		launchpad.store.SHIFT,
-		[("shift", launchpad.store.EQ, shift),
-		 ("line_name", launchpad.store.EQ, lineName),
-		 ("shift_end", launchpad.store.ISNULL, None)],
+		launchpad.store.SHIFT, row,
 		{"shift_rates": round(newTargetRate, 2),
 		 "rate_name": newTargetRateName,
 		 "shift_timestamps": system.date.format(system.date.now(),
@@ -453,14 +470,26 @@ def recordHourRateChange(hourTimestamp,  lineName, lineBasePath, newTargetRate, 
 		                                       "yyyy-MM-dd HH:mm:ss")})
 	
 	
-def recordShiftEnd(shift, lineName,  lineValue, shiftStart):
-	"""Update the open row for the shift with its final figures; does nothing if lineValue is None."""
-	if lineValue is None:
-		return
+def _openShift(shift, lineName, began, rosterStart):
+	"""Return the match of the open row of the shift in progress or just ending, or None where it has none."""
+	# Shift names repeat every day, and a shift cut off by a stopped gateway keeps its row without an end. So the row has to
+	# have begun no earlier than this shift did: by its interval, or by the roster (HHMM) where that was started late.
+	now = system.date.now()
+	since = began or now
+	if rosterStart is not None:
+		start = system.date.setTime(now, int(rosterStart) // 100, int(rosterStart) % 100, 0)
+		since = min(since, start if start <= now else system.date.addDays(start, -1))
+	since = max(system.date.addMinutes(since, -1), system.date.addHours(now, -24))
+	starts = [start for start, isOpen in launchpad.store.shiftRows(lineName, shift, since) if isOpen]
+	if not starts:
+		return None
+	return [("line_name", launchpad.store.EQ, lineName), ("shift", launchpad.store.EQ, shift),
+	        ("shift_start", launchpad.store.EQ, system.date.fromMillis(max(starts))), ("shift_end", launchpad.store.ISNULL, None)]
+
+
+def _shiftFigures(lineValue, now):
+	"""Return the figures of a line's shift so far, in the order of SHIFT_PROGRESS_COLUMNS."""
 	params = []
-	now = system.date.now()
-	shiftEnd = now 
-	now = system.date.now()
 	runSeconds = lineValue["ShiftOee"]["RunSeconds"]
 	idleSeconds = lineValue["ShiftOee"]["IdleSeconds"]
 	oee_u = lineValue["ShiftOee"]["U"]
@@ -475,8 +504,6 @@ def recordShiftEnd(shift, lineName,  lineValue, shiftStart):
 	params.append(now)
 	params.append(lineValue["Plc"]["ProductionCounter"])
 	params.append(lineValue["Plc"]["RejectCounter"])
-	params.append(shiftEnd)
-
 	params.append(lineValue["ShiftOee"]["O"])
 	params.append(lineValue["ShiftOee"]["A"])
 	params.append(lineValue["ShiftOee"]["P"])
@@ -490,19 +517,47 @@ def recordShiftEnd(shift, lineName,  lineValue, shiftStart):
 	params.append(lineValue["ShiftOee"]["SecondsElapsed"])
 	params.append(lineValue["ShiftOee"]["DownSeconds"])
 	params.append(idleSeconds)
+	return params
 
-	# The open shift is the row with no end; shift names repeat every day.
-	launchpad.store.update(
-		launchpad.store.SHIFT,
-		[("shift", launchpad.store.EQ, shift),
-		 ("line_name", launchpad.store.EQ, lineName),
-		 ("shift_end", launchpad.store.ISNULL, None)],
-		SHIFT_END_COLUMNS, params)
-	
+
+def _updateShift(shift, lineName, lineValue, shiftStart, now, end=None):
+	row = _openShift(shift, lineName, shiftStart, lineValue["Schedule"][str(shift)]["StartTime"])
+	if row is None:
+		return
+	columns, params = SHIFT_PROGRESS_COLUMNS, _shiftFigures(lineValue, now)
+	if end is not None:
+		columns, params = columns + ["shift_end"], params + [end]
+	launchpad.store.update(launchpad.store.SHIFT, row, columns, params)
+
+
+def recordShiftEnd(shift, lineName,  lineValue, shiftStart):
+	"""Close the row of the shift that began at shiftStart with its final figures; does nothing if lineValue is None."""
+	if lineValue is not None:
+		now = system.date.now()
+		_updateShift(shift, lineName, lineValue, shiftStart, now, now)
+
+
+def recordProgress():
+	"""Bring the rows of the hour and the shift in progress up to date, so that a stopped gateway leaves what was counted."""
+	for lineName in getLineNames(BASE_TAG_FOLDER):
+		lineValue = system.tag.readBlocking(["%s/%s" % (BASE_TAG_FOLDER, lineName)])[0].value
+		if lineValue is None:
+			continue
+		now = system.date.now()
+		# Only an interval the tags are in themselves: one missed while the gateway was off is for healAnchors to start.
+		hourStart = _date(lineValue["HourOee"]["StartTime"])
+		if hourStart and _hourOf(hourStart) == _hourOf(now):
+			_updateHour(lineName, lineValue, hourStart, now)
+		shift = lineValue["Schedule"]["CurrentShift"]
+		rosterStart, began = _date(lineValue["Schedule"]["CurrentShiftStartTime"]), _date(lineValue["ShiftOee"]["StartTime"])
+		if shift and rosterStart and began and system.date.secondsBetween(rosterStart, began) > -60:
+			_updateShift(shift, lineName, lineValue, began, now)
+
 
 def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	"""Insert the opening row for a shift begun at startTime (this minute if None); does nothing if lineValue is None."""
-	if lineValue is None:
+	# A Setup, a repair and the tag script can each come to open the same shift: the row that is there is the record of it.
+	if lineValue is None or _openShift(shift, lineName, startTime, lineValue["Schedule"][str(shift)]["StartTime"]):
 		return
 	params = []
 	tagFolder = BASE_TAG_FOLDER
@@ -536,36 +591,26 @@ def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	params.append(round(lineValue["Config"]["TargetRate"],2))
 	params.append(system.date.format(now,"yyyy-MM-dd HH:mm:ss" ))
 
-	# upsert: a roster switched off and on starts the same shift twice.
-	launchpad.store.upsert(launchpad.store.SHIFT,
-	                       [("line_name", launchpad.store.EQ, lineName),
-	                        ("shift", launchpad.store.EQ, shift),
-	                        ("shift_start", launchpad.store.EQ, startTime)],
-	                       SHIFT_START_COLUMNS, params)
-	
-def openCurrentRows():
-	"""Open a row for the hour and the shift in progress on every line, where the tag scripts have none to close."""
-	# They open a row only when an hour or shift begins, so the one a seeding lands in would never be recorded.
+	# A roster switched off and on within one minute starts the same shift twice: the first row stays.
+	if not [start for start, _isOpen in launchpad.store.shiftRows(lineName, shift, startTime) if start == long(system.date.toMillis(startTime))]:
+		launchpad.store.insert(launchpad.store.SHIFT, SHIFT_START_COLUMNS, params)
+
+
+def openCurrentRows(lines=None):
+	"""Open a row for the hour and the shift in progress on the lines given, or all, where there is none; one that is there stays as it is."""
+	# The tag scripts open a row only when an hour or shift begins, so the one a seeding or a restart lands in would never be recorded.
 	now = system.date.now()
-	for lineName in getLineNames(BASE_TAG_FOLDER):
+	hourStart = _hourOf(now)
+	hours = launchpad.store.starts(launchpad.store.HOUR, hourStart)
+	for lineName in lines or getLineNames(BASE_TAG_FOLDER):
 		lineValue = system.tag.readBlocking(["%s/%s" % (BASE_TAG_FOLDER, lineName)])[0].value
 		if lineValue is None:
 			continue
-		hour = system.date.getHour24(now)
-		if not launchpad.store.update(launchpad.store.HOUR,
-		                              [("line_name", launchpad.store.EQ, lineName),
-		                               ("hour_timestamp", launchpad.store.EQ, _hourOf(now))],
-		                              ["utc_timestamp"], [now]):
-			recordHourStart(hour, now, lineName, lineValue)
-		shift, shiftStart = lineValue["Schedule"]["CurrentShift"], lineValue["Schedule"]["CurrentShiftStartTime"]
+		if long(system.date.toMillis(hourStart)) not in hours.get(lineName, ()):
+			recordHourStart(system.date.getHour24(now), now, lineName, lineValue)
+		shift, shiftStart = lineValue["Schedule"]["CurrentShift"], _date(lineValue["Schedule"]["CurrentShiftStartTime"])
 		# The schedule publishes the two one after the other; without the start, a later call opens the row.
-		if shift and shiftStart:
-			# A roster just written has the tag script open this row too, as if the shift began at that minute.
-			launchpad.store.delete(launchpad.store.SHIFT,
-			                       [("line_name", launchpad.store.EQ, lineName),
-			                        ("shift", launchpad.store.EQ, shift),
-			                        ("shift_end", launchpad.store.ISNULL, None),
-			                        ("shift_start", launchpad.store.FROM, shiftStart)])
+		if shift and shiftStart and not launchpad.store.shiftRows(lineName, shift, shiftStart):
 			recordShiftStart(shift, lineName, lineValue, shiftStart)
 
 
@@ -918,7 +963,7 @@ def fillHistory():
 
 
 def healAnchors(logger=None):
-	"""Restart any day, shift or hour interval whose anchor or rollover is wrong; writes nothing when healthy."""
+	"""Restart any day, shift or hour interval whose anchor or rollover is wrong, and open its row; writes nothing when healthy."""
 	INTERVALS = ("DayOee", "ShiftOee", "HourOee")
 	LEAVES = ("StartCounter", "StartReject", "SecondsElapsed", "StartTime")
 	healed = []
@@ -946,7 +991,7 @@ def healAnchors(logger=None):
 			"DayOee": system.date.setTime(now, 0, 0, 0),
 			"ShiftOee": shiftStart}
 
-		writePaths, writeValues = [], []
+		writePaths, writeValues, missed = [], [], []
 		for n, iv in enumerate(INTERVALS):
 			base = 4 + n * len(LEAVES)
 			start = values[base].value
@@ -971,6 +1016,8 @@ def healAnchors(logger=None):
 			else:
 				continue
 
+			if startTime is not None and boundary is not None and startTime < boundary:
+				missed.append(iv)
 			# Rejects move with production, or Quality drops to zero.
 			for leaf, value in (("StartCounter", rawCount),
 			                    ("StartReject", rawReject),
@@ -984,6 +1031,16 @@ def healAnchors(logger=None):
 				writeValues.append(value)
 			healed.append("Line %s %s: %s" % (i, iv, why))
 
+		if missed:
+			# The interval in progress began with the gateway off, so nothing has opened its rows yet.
+			openCurrentRows(["Line %s" % i])
+			shift = system.tag.readBlocking(["%s/Schedule/CurrentShift" % linePath])[0].value
+			if "ShiftOee" in missed and shift:
+				# What the schedule's own script writes at a change: without it the next change to an earlier shift goes unnoticed.
+				held = system.tag.readBlocking(["%s/ShiftOee/CurrentInterval" % linePath, "%s/Schedule/%s/ShiftSeconds" % (linePath, shift)])
+				for leaf, value in (("CurrentInterval", shift), ("PreviousInterval", held[0].value), ("Duration", held[1].value)):
+					writePaths.append("%s/ShiftOee/%s" % (linePath, leaf))
+					writeValues.append(value)
 		if writePaths:
 			system.tag.writeBlocking(writePaths, writeValues)
 

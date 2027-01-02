@@ -103,6 +103,30 @@ async function choose(page, dropdown, option) {
   await item.click();
   await item.waitFor({ state: 'hidden' });
 }
+// Give the three shifts of a line that begin on one day, seeded at 06:00, 14:00 and 22:00, what each has made.
+const setShifts = async (line, midnight, made) => {
+  const starts = [6, 14, 22].map((h) => new Date(midnight).setHours(h, 0, 0, 0)); const had = [];
+  for (const [i, start] of starts.entries()) {
+    if (EDGE) {
+      const d = new Date(start); const file = `launchpad-oee/shift/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+      editStore(file, (rows) => { const r = rows.find((x) => x.line_name === line && x.shift_start === start); had.push(r.shift_production_count); r.shift_production_count = made[i]; });
+    } else {
+      had.push((await sql('OEE', 'SELECT CAST(shift_production_count AS REAL) FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift_start = ?', [line, start]))[0][0]);
+      await ask({ update: 'UPDATE ex_launchpad_oee_shift SET shift_production_count = ? WHERE line_name = ? AND shift_start = ?', args: [made[i], line, start], db: 'OEE' });
+    }
+  }
+  return had;
+};
+// Put a line on a rate the way a user does: Settings, the line, Line Rates, the rate as the dropdown words it, Set.
+async function setRate(page, go, line, rate, perMinute) {
+  await go('OEE', '/settings');
+  await choose(page, page.locator('.ia_dropdown:visible').nth(1), line);
+  await button(page, 'Line Rates...').click();
+  const box = page.locator('.ia_popup').last();
+  await choose(page, box.locator('.ia_dropdown'), rate);
+  await button(box, 'Set').click();
+  await becomes(`${line} at the rate`, () => tag(`OEE/Demo/${line}/Config/TargetRate`), perMinute);
+}
 // Pick a day in a Perspective date input's calendar.
 async function pickDay(page, input, date) {
   await input.click();
@@ -190,4 +214,4 @@ async function run() {
   process.exit(bad || !mine.length ? 1 : 0);
 }
 
-module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, hasStored, storedDays, editStore, addRates, dropRates, setHours, isoDay, same, ok, becomes, choose, pickDay, type, fill, watchAnswers, button, chosen, ownSettings };
+module.exports = { ...gw, URL, EDGE, CONTAINER, TAGS, project, test, run, http, ask, tag, setTag, counted, sql, route, stored, hasStored, storedDays, editStore, addRates, dropRates, setHours, setShifts, isoDay, same, ok, becomes, choose, pickDay, type, fill, watchAnswers, setRate, button, chosen, ownSettings };

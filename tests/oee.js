@@ -345,6 +345,37 @@ test('Settings: rates can be added, changed, set on a line and deleted', async (
   await t.ask({ write: { [`${t.TAGS}OEE/Demo/Line 6/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 6/Config/RateName`]: 'Default' } });
 }, { serial: true });
 
+for (const [what, press] of [['deleted', 'Yes.  Delete.'], ['saved', 'Save Changes']]) {
+  test(`Settings: a click on a rate just after another was ${what} changes only that one, and opens the form on the rate clicked`, async ({ page, go }) => {
+    await t.addRates([['R1', 'units', 1, 'minute'], ['R2', 'units', 2, 'minute'], ['R3', 'units', 3, 'minute']]);
+    try {
+      await go('OEE', '/settings');
+      await button(page, 'Line Rates...').click();
+      await button(page, 'Manage Rates').click();
+      const list = page.locator('#popup-oee-manage-rates-popup .ia_table');
+      const input = (n) => box(page).locator('input.ia_inputField:visible').nth(n);
+      const open = async () => (await button(box(page), 'Save Changes').isVisible() ? input(0).inputValue() : 'closed');
+      await list.getByText('R1', { exact: true }).click();
+      await becomes('the form on R1', open, 'R1');
+      if (what === 'deleted') await button(box(page), 'Delete').click(); else await fill(page, input(2), 'boxes');
+      await button(box(page), press).waitFor();
+      // Both clicks reach the page at once, as they reach the gateway over a slow line.
+      await button(box(page), press).evaluate((yes, rows) => {
+        const row = [...document.querySelectorAll(rows)].find((e) => e.innerText.trim() === 'R2');
+        yes.click(); row.click();
+      }, '#popup-oee-manage-rates-popup .ia_table [role=gridcell], #popup-oee-manage-rates-popup .ia_table .tc, #popup-oee-manage-rates-popup .ia_table .content');
+      const want = [['R1', 'boxes', 1, 'minute'], ['R2', 'units', 2, 'minute'], ['R3', 'units', 3, 'minute']].slice(what === 'deleted' ? 1 : 0);
+      await becomes('the rates after it', async () => (await rates()).filter((r) => r[0] !== 'default'), want);
+      await becomes('the form on R2, which was clicked', open, 'R2');
+      await becomes('the list as it is now', async () => (/\bR1\b/.test(await list.innerText()) ? /\bboxes\b/.test(await list.innerText()) : 'gone'), what === 'deleted' ? 'gone' : true);
+      same(await open(), 'R2', 'the form once the list was read again');
+      same((await rates()).filter((r) => r[0] !== 'default'), want, 'the rates in the end');
+    } finally {
+      await t.dropRates(['R1', 'R2', 'R3']);
+    }
+  }, { serial: true });
+}
+
 // A column of numbers once took the type of its first row, so a decimal after a whole number lost its decimals: both orders.
 for (const [order, decimal, whole] of [['after', 'Beta', 'Alpha'], ['before', 'Ampere', 'Bolt']]) {
   test(`Settings: a rate with decimals, listed ${order} a whole one, stays as typed when only its unit is changed`, async ({ page, go }) => {
@@ -386,7 +417,10 @@ for (const [order, decimal, whole] of [['after', 'Beta', 'Alpha'], ['before', 'A
 test('Line View and Production Summary show figures with decimals, worked out by hand', async ({ page, go }) => {
   // Line 6, three days ago: four hours at 15 a minute that made 899 and rejected 1, twenty at 100 an hour that made 90.58 and rejected 2.53.
   // Made: 4 x 899 + 20 x 90.58 = 5407.6. Rejected: 4 x 1 + 20 x 2.53 = 54.6. Targets: 900 an hour, then 100.
-  const day3 = day(3);
+  // By shift, that day: 5000, then 90.58 twice. By day, with the day before it: whole units first, then 5407.6.
+  const day3 = day(3); const day4 = day(4);
+  const before = await t.setHours('Line 6', day4, Array(24).fill({ target_rate: 15, hour_production_count: 800 }));
+  const shiftsWere = await t.setShifts('Line 6', day3, [5000, 90.58, 90.58]);
   const had = await t.setHours('Line 6', day3, [...Array(24).keys()].map((h) => (h < 4 ? { target_rate: 15, hour_production_count: 899, hour_reject_count: 1 }
     : { target_rate: 100 / 60, hour_production_count: 90.58, hour_reject_count: 2.53 })));
   const pick = async () => {
@@ -403,6 +437,12 @@ test('Line View and Production Summary show figures with decimals, worked out by
     await choose(page, drops(page).nth(2), 'Line 6');
     await choose(page, drops(page).nth(1), 'Hour');
     await becomes('an hour of it', async () => (await table(page).innerText()).includes('90.58') || (await table(page).innerText()).split(/\s+/).filter((x) => x === '91').length, (v) => v === true || v > 0);
+    const column = async () => (await table(page).innerText()).replace(/\s+/g, ' ');
+    await choose(page, drops(page).nth(1), 'Shift');
+    await becomes('its three shifts', async () => ((await column()).match(/\b(5,000|90\.58|91|90)(?= )/g) || []).filter((x) => x !== '90'), (v) => v.includes('5,000') && v.filter((x) => x === '90.58' || x === '91').length >= 2);
+    await choose(page, drops(page).nth(1), 'Day');
+    await t.pickDay(page, page.locator('.ia_dateTimeInputComponent:visible input').nth(0), day4);
+    await becomes('both days, the second with its decimals', async () => [/\b19,200\b/.test(await column()), /\b5,40(7\.6|8)\b/.test(await column())], [true, true]);
     await go('OEE', '/line-view');
     await choose(page, drops(page).first(), 'Line 6');
     await button(page, 'Historical').click();
@@ -419,7 +459,7 @@ test('Line View and Production Summary show figures with decimals, worked out by
     });
     await becomes('the target line and the line of what was made, at the end of the day', ends, (v) => v.length === 2 && Math.abs(v[0] - 100) <= 5 && Math.abs(v[1] - 90.58) <= 5);
   } finally {
-    await t.setHours('Line 6', day3, had);
+    await t.setHours('Line 6', day3, had); await t.setHours('Line 6', day4, before); await t.setShifts('Line 6', day3, shiftsWere);
   }
 }, { serial: true, size: { width: 1920, height: 1080 } });
 

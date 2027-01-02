@@ -44,9 +44,9 @@ if [ "${LP_CLOCK:-}" ]; then
   if [ $ahead -gt 12 ]; then TZ=Etc/GMT+$((24 - ahead)); else TZ=Etc/GMT-$ahead; fi
   export TZ LP_TIMEZONE=$TZ
 fi
-# The rollover suite needs a gateway whose midnight comes about twelve minutes after it starts.
+# The rollover and stop suites need a gateway whose midnight comes about twelve minutes after it starts.
 timezone() {
-  case " $SUITES " in *" rollover "*) ;; *) return ;; esac
+  case " $SUITES " in *" rollover "*|*" stop "*) ;; *) return ;; esac
   local ahead=$(( (1440 + 23*60 + 48 - $(date -u +%-H)*60 - $(date -u +%-M)) % 1440 )) sign=+
   [ $ahead -gt 720 ] && { ahead=$((1440 - ahead)); sign=-; }
   export LP_TIMEZONE=$(printf 'GMT%s%02d:%02d' $sign $((ahead / 60)) $((ahead % 60)))

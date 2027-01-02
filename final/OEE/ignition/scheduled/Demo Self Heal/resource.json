@@ -7,7 +7,7 @@
     "handleScheduleEvent.py"
   ],
   "attributes": {
-    "cronExpression": "*/5 * * * *",
+    "cronExpression": "* * * * *",
     "lastModification": {
       "actor": "external",
       "timestamp": "2026-08-11T23:31:39Z"

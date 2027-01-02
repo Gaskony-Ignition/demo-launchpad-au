@@ -1,5 +1,7 @@
 """Logic behind the OEE views' script transforms and event handlers."""
 
+from java.util.concurrent.locks import ReentrantLock
+
 
 def hourlyStatsAverageJson(self, value):
 	"""Parse the |~|-delimited binding text and return the hourly stats average as JSON, or None if incomplete."""
@@ -622,63 +624,104 @@ def ratesSetAddEditMode(self, payload):
 	self.custom.addMode = add
 
 
-def ratesSelected(self):
-	"""Open the form on the rate chosen in the table, or close it when none is."""
-	rows = self.props.selection.data
-	form = self.parent.getChild("AddEdit")
-	if not rows:
-		form.custom.updateMode = False
+# Ignition runs the scripts of two components at the same time, and two quick clicks can reach it together.
+_RATE_FORM = ReentrantLock()
+
+
+def _closeRateForm(form, name):
+	"""Close the rate form if it is still on that rate (None: on a new one), and not on one clicked since."""
+	if form.custom.updateMode and form.custom.editing != name:
 		return
-	rate, row = rows[0], self.props.selection.selectedRow
-	if form.custom.updateMode and row == form.custom.row and rate.rate_name != form.custom.editing:
-		# The list was refreshed and another rate stands in the chosen row: nobody chose that one.
-		self.props.selection.selectedRow = None
-		self.props.selection.selectedColumn = None
-		form.custom.updateMode = False
-		return
-	form.custom.editing, form.custom.row = rate.rate_name, row
-	_fillRateForm(form, rate.rate_name, rate.target_rate, rate.uom, rate.interval)
 	form.custom.addMode = False
-	form.custom.updateMode = True
+	form.custom.updateMode = False
+
+
+def ratesCancel(self, event):
+	"""Close the rate form without saving, and read the list again."""
+	form = self.parent.parent
+	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")
+	system.perspective.sendMessage("launchpadOeeTableReset", scope="page")
+	form.custom.addMode = False
+	form.custom.updateMode = False
+
+
+def ratesClicked(self, event):
+	"""Open the form on the rate that was clicked."""
+	from java.lang import Thread
+	# A Save or a Delete pressed just before may start in this same moment, and is about the rate the form is on now.
+	Thread.sleep(100)
+	_RATE_FORM.lock()
+	try:
+		# By the click and its name, not by the table's selection: that is a place in the list, and when the list is read
+		# again after a change it reports whichever rate stands there now.
+		rows = launchpad.store.rateData(event.value["rate_name"])
+		form = self.parent.getChild("AddEdit")
+		if not rows.getRowCount():
+			# Deleted a moment ago, and still in the list that was clicked.
+			system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")
+			return
+		form.getChild("Actions").custom.deleteMode = False
+		form.custom.editing = rows.getValueAt(0, "rate_name")
+		_fillRateForm(form, *[rows.getValueAt(0, column) for column in ("rate_name", "target_rate", "uom", "interval")])
+		form.custom.addMode = False
+		form.custom.updateMode = True
+	finally:
+		_RATE_FORM.unlock()
 
 
 def ratesSave(self, event):
 	"""Insert or update the rate record from the form, then refresh the rates table and rates; say why if it is refused."""
-	form = self.parent.parent
-	entry = form.getChild("RateEntry")
-	name = (form.getChild("NameEntry").getChild("TextEntry").props.text or "").strip()
-	rate = entry.getChild("RateValue").props.value
-	editing = form.custom.editing if form.custom.updateMode else None
-	if not name:
-		form.custom.message = "Give the rate a name."
-		return
-	if name != editing and launchpad.store.rateData(name).getRowCount():
-		form.custom.message = "There is already a rate called %s." % name
-		return
-	if not rate or rate <= 0:
-		form.custom.message = "The rate has to be above 0."
-		return
-	values = [name, entry.getChild("UnitsEntry").props.text, rate, entry.getChild("Interval").props.value]
-	if editing is not None:
-		launchpad.store.update(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, editing)],
-			launchpad.store.RATE_COLUMNS, values)
-	else:
-		launchpad.store.insert(launchpad.store.RATE, launchpad.store.RATE_COLUMNS, values)
-	system.perspective.sendMessage("launchpadOeeTableReset", scope="page")
-	system.perspective.sendMessage("launchpadOeeRateMode", payload = {"mode": ""} , scope="page")
-	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
-	system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
+	_RATE_FORM.lock()
+	try:
+		form = self.parent.parent
+		entry = form.getChild("RateEntry")
+		name = (form.getChild("NameEntry").getChild("TextEntry").props.text or "").strip()
+		rate = entry.getChild("RateValue").props.value
+		editing = form.custom.editing if form.custom.updateMode else None
+		if not name:
+			form.custom.message = "Give the rate a name."
+			return
+		if name != editing and launchpad.store.rateData(name).getRowCount():
+			form.custom.message = "There is already a rate called %s." % name
+			return
+		if not rate or rate <= 0:
+			form.custom.message = "The rate has to be above 0."
+			return
+		values = [name, entry.getChild("UnitsEntry").props.text, rate, entry.getChild("Interval").props.value]
+		if editing is not None:
+			launchpad.store.update(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, editing)],
+				launchpad.store.RATE_COLUMNS, values)
+		else:
+			launchpad.store.insert(launchpad.store.RATE, launchpad.store.RATE_COLUMNS, values)
+		system.perspective.sendMessage("launchpadOeeTableReset", scope="page")
+		_closeRateForm(form, editing)
+		system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
+		system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
+	finally:
+		_RATE_FORM.unlock()
+
+
+def ratesAskDelete(self, event):
+	"""Ask whether to delete the rate the form is on, and remember which one the question is about."""
+	actions = self.parent
+	actions.custom.deleting = actions.parent.custom.editing
+	actions.custom.deleteMode = True
 
 
 def ratesDelete(self, event):
-	"""Delete the rate the form is on, refresh the rates, and reset the table and editor mode."""
-	form = self.parent.parent.parent
-	launchpad.store.delete(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, form.custom.editing)])
-	system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")	
-	system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
-	self.parent.parent.parent.getChild("Actions").custom.deleteMode = False
-	system.perspective.sendMessage("launchpadOeeTableReset", scope="page")
-	system.perspective.sendMessage("launchpadOeeRateMode", payload = {"mode": ""} , scope="page")
+	"""Delete the rate the question named, refresh the rates, and reset the table and the form."""
+	_RATE_FORM.lock()
+	try:
+		form = self.parent.parent.parent
+		name = form.getChild("Actions").custom.deleting
+		launchpad.store.delete(launchpad.store.RATE, [("rate_name", launchpad.store.EQ, name)])
+		system.perspective.sendMessage("launchpadOeeRefreshRatesTable", scope="page")
+		system.perspective.sendMessage("launchpadOeeRefreshRates", scope="page")
+		form.getChild("Actions").custom.deleteMode = False
+		system.perspective.sendMessage("launchpadOeeTableReset", scope="page")
+		_closeRateForm(form, name)
+	finally:
+		_RATE_FORM.unlock()
 
 
 def settingsRunSetup(self, event):

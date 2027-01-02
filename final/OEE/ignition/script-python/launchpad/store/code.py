@@ -134,7 +134,7 @@ def _partitionOf(table, row):
 
 
 # A match is a list of (column, operator, value); ISNULL finds the open shift row.
-EQ, ISNULL, NOTNULL, FROM = "=", "isnull", "notnull", ">="
+EQ, ISNULL, NOTNULL = "=", "isnull", "notnull"
 
 
 def _matches(row, match):
@@ -145,9 +145,6 @@ def _matches(row, match):
 				return False
 		elif op == NOTNULL:
 			if have is None:
-				return False
-		elif op == FROM:
-			if have is None or _millis(have) < _millis(value):
 				return False
 		elif _millis(have) != _millis(value):
 			return False
@@ -162,9 +159,6 @@ def _whereSql(match):
 			parts.append("%s IS NULL" % column)
 		elif op == NOTNULL:
 			parts.append("%s IS NOT NULL" % column)
-		elif op == FROM:
-			parts.append("%s >= ?" % column)
-			params.append(value)
 		else:
 			parts.append("%s = ?" % column)
 			params.append(value)
@@ -471,6 +465,19 @@ def starts(table, since):
 	for line, start in found:
 		out.setdefault(line, set()).add(long(_millis(start)))
 	return out
+
+
+def shiftRows(lineName, shift, since):
+	"""Return [(start in ms, whether it has no end yet)] of the line's rows of that shift that begin at `since` or later."""
+	since = _millis(since)
+	if _noDatabase():
+		found = [(r["shift_start"], r.get("shift_end")) for r in _rowsBetween(SHIFT, since, long(_millis(system.date.now())))
+		         if r.get("line_name") == lineName and unicode(r.get("shift")) == unicode(shift)]
+	else:
+		found = [(r[0], r[1]) for r in system.db.runPrepQuery(
+			"SELECT shift_start, shift_end FROM %s WHERE line_name = ? AND shift = ? AND shift_start >= ?" % sqlName(SHIFT),
+			[lineName, shift, system.date.fromMillis(since)], database=launchpad.oee.db())]
+	return [(long(_millis(start)), end is None) for start, end in found]
 
 
 def addBegin():
@@ -948,7 +955,8 @@ def parity(lineName="", tagFolder=None, hours=720):
 		("hourlyStats", lambda: hourlyStats(lineName, folder, start, end)),
 		("hourlyStatsAverage",
 		 lambda: hourlyStatsAverage(lineName, folder, start, end)),
-		("shiftStats", lambda: shiftStats(lineName, folder, start, end)),
+		# Not the shift in progress: its row is brought up to date every minute.
+		("shiftStats", lambda: shiftStats(lineName, folder, start, system.date.addHours(end, -24))),
 		("selectRates", lambda: selectRates()),
 		("rateData", lambda: rateData("default")),
 	]

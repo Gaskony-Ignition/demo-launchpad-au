@@ -21,9 +21,9 @@ import sys
 # record function -> the constant naming the columns it writes
 PAIRS = {
     "recordHourStart": "HOUR_START_COLUMNS",
-    "recordHourEnd": "HOUR_END_COLUMNS",
+    "_hourFigures": "HOUR_END_COLUMNS",
     "recordShiftStart": "SHIFT_START_COLUMNS",
-    "recordShiftEnd": "SHIFT_END_COLUMNS",
+    "_shiftFigures": "SHIFT_PROGRESS_COLUMNS",
     "makeHistory": "SHIFT_HISTORY_COLUMNS",
     "makeHourlyHistory": "HOUR_HISTORY_COLUMNS",
 }

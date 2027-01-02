@@ -45,7 +45,7 @@ test('before: every line has a row for the hour and the shift in progress, and a
   planted = true;
 }, plant);
 
-test('every five minutes: the self-heal puts a wrong anchor right', async () => {
+test('every minute: the self-heal puts a wrong anchor right', async () => {
   ok(planted, 'no wrong anchor was planted');
   await becomes('the anchor back at the counter', async () => Math.abs(await tag('OEE/Demo/Line 3/DayOee/StartCounter') - await tag('OEE/Demo/Line 3/Plc/ProductionCounter')) < 200, true, until(at(23, 55)) + 20000);
 }, plant);

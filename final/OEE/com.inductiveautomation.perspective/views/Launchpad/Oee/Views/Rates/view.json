@@ -1,7 +1,5 @@
 {
-  "custom": {
-    "rateSelection": []
-  },
+  "custom": {},
   "params": {},
   "props": {
     "defaultSize": {
@@ -91,12 +89,6 @@
                 "path": "parent.custom.data"
               },
               "type": "property"
-            }
-          },
-          "props.selection.data": {
-            "onChange": {
-              "enabled": null,
-              "script": "\tself.view.custom.rateSelection = currentValue.value if currentValue else []\n\tlaunchpad.views.ratesSelected(self)"
             }
           }
         },
@@ -515,7 +507,18 @@
             }
           ]
         },
-        "type": "ia.display.table"
+        "type": "ia.display.table",
+        "events": {
+          "component": {
+            "onRowClick": {
+              "config": {
+                "script": "\tlaunchpad.views.ratesClicked(self, event)"
+              },
+              "scope": "G",
+              "type": "script"
+            }
+          }
+        }
       },
       {
         "children": [
@@ -530,16 +533,10 @@
             "propConfig": {
               "props.text": {
                 "binding": {
+                  "type": "expr",
                   "config": {
-                    "path": "view.custom.rateSelection"
-                  },
-                  "transforms": [
-                    {
-                      "code": "\tif len(value) ==0:\n\t\treturn 'New Rate Entry'\n\telse:\n\t\treturn \"Edit Rate\"",
-                      "type": "script"
-                    }
-                  ],
-                  "type": "property"
+                    "expression": "if({.../AddEdit.custom.updateMode}, \"Edit Rate\", \"New Rate Entry\")"
+                  }
                 }
               }
             },
@@ -744,7 +741,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tself.parent.custom.deleteMode = True"
+                        "script": "\tlaunchpad.views.ratesAskDelete(self, event)"
                       },
                       "scope": "G",
                       "type": "script"
@@ -780,7 +777,7 @@
                   "component": {
                     "onActionPerformed": {
                       "config": {
-                        "script": "\tsystem.perspective.sendMessage(\"launchpadOeeRefreshRatesTable\", scope=\"page\")\t\n\tsystem.perspective.sendMessage(\"launchpadOeeTableReset\", scope=\"page\")\n\tif self.parent.parent.parent.getChild(\"AddEdit\").custom.addMode:\n\t\tsystem.perspective.sendMessage(\"launchpadOeeRateMode\", payload = {\"mode\": \"\"} , scope=\"page\")"
+                        "script": "\tlaunchpad.views.ratesCancel(self, event)"
                       },
                       "scope": "G",
                       "type": "script"
@@ -886,7 +883,7 @@
                       "props.text": {
                         "binding": {
                           "config": {
-                            "expression": "\"Delete \" + {...../AddEdit.custom.editing} + \"?\""
+                            "expression": "\"Delete \" + {..../Actions.custom.deleting} + \"?\""
                           },
                           "type": "expr"
                         }
@@ -975,7 +972,8 @@
               }
             ],
             "custom": {
-              "deleteMode": false
+              "deleteMode": false,
+              "deleting": ""
             },
             "meta": {
               "name": "Actions"
@@ -999,8 +997,7 @@
           "addMode": false,
           "editing": "",
           "message": "",
-          "updateMode": false,
-          "row": -1
+          "updateMode": false
         },
         "meta": {
           "name": "AddEdit"

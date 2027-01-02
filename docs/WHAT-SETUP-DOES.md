@@ -169,6 +169,8 @@ partition of the month before.
   line is running, its shifts are yours, moved or switched off, all of them
   included. The `setupShifts` action of the `lp_init` route is the deliberate
   way back to the standard roster.
+- **It will not change or remove a recorded hour or shift.** The one in progress
+  gets a row only where it has none.
 - **It will not scan when nothing was written.** A config scan reloads tag
   definitions, which restamps shift start times and zeroes run counters — so
   scanning on every press would throw away a shift in progress. The scan runs

@@ -267,7 +267,18 @@ test('OEE: Setup leaves the rates and shifts alone while the counters read nothi
 }, { serial: true });
 
 // What a gateway that was off for some hours comes back to: nothing recorded lately, and a history that is the user's own.
-test('OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it', async () => {
+test('OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it, the one in progress too', async ({ page, go }) => {
+  // The shift in progress on line 2, with its rate changed on the way: its whole row, but for what the minute adds to it.
+  const openRow = async () => {
+    const cols = ['shift_start', 'shift_end', 'start_production_count', 'start_reject_count', 'shift_rates', 'shift_timestamps', 'rate_name'];
+    const rows = EDGE ? t.storedDays('shift').filter((r) => r.line_name === 'Line 2' && r.shift_end == null).map((r) => cols.map((c) => r[c] === undefined ? null : r[c]))
+      : await sql('OEE', `SELECT ${cols.join(', ')} FROM ex_launchpad_oee_shift WHERE line_name = 'Line 2' AND shift_end IS NULL`);
+    return rows.sort((a, b) => b[0] - a[0]);
+  };
+  await t.addRates([['Slow', 'units', 7.5, 'minute']]);
+  await t.setRate(page, go, 'Line 2', 'Slow: 7.5 units /minute', 7.5);
+  await becomes('both rates in the row of the shift', async () => String((await openRow())[0][4]).split(',').slice(-2).map(Number), [15, 7.5]);
+  const inProgress = await openRow();
   const since = new Date(); since.setHours(since.getHours() - 6, 0, 0, 0);
   const days = [0, 1, 2].map((n) => t.isoDay(n));
   const mark = new Date(); mark.setDate(mark.getDate() - 2); mark.setHours(0, 0, 0, 0);
@@ -282,8 +293,8 @@ test('OEE: Setup after hours with the gateway off fills the gap, and leaves ever
   };
   const gap = async () => (EDGE ? t.storedDays('hour').filter((r) => r.hour_timestamp >= +since).length : one('OEE', `${HOUR} WHERE hour_timestamp >= ?`, [+since]));
   if (EDGE) for (const d of days) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
-    if (t.hasStored(`launchpad-oee/${table}/${d}.json`)) t.editStore(`launchpad-oee/${table}/${d}.json`, (rows) => rows.filter((r) => r[key] < +since));
-  } else for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) await ask({ update: `DELETE FROM ex_launchpad_oee_${table} WHERE ${key} >= ?`, args: [+since], db: 'OEE' });
+    if (t.hasStored(`launchpad-oee/${table}/${d}.json`)) t.editStore(`launchpad-oee/${table}/${d}.json`, (rows) => rows.filter((r) => r[key] < +since || (table === 'shift' && r.shift_end == null)));
+  } else for (const [table, key, which] of [['hour', 'hour_timestamp', ''], ['shift', 'shift_start', 'AND shift_end IS NOT NULL']]) await ask({ update: `DELETE FROM ex_launchpad_oee_${table} WHERE ${key} >= ? ${which}`, args: [+since], db: 'OEE' });
   same(await gap(), 0, 'hours recorded in the gap');
   const before = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
   ok(before.hour.length > 4500 && before.hour.some((r) => / 123\.5$/.test(r)), `${before.hour.length} hours to keep, the marked one among them`);
@@ -291,7 +302,10 @@ test('OEE: Setup after hours with the gateway off fills the gap, and leaves ever
   const now = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
   for (const table of ['hour', 'shift']) same(before[table].filter((r) => !now[table].includes(r)).slice(0, 3), [], `${table} rows lost`);
   ok(await gap() >= 7 * 6, `${await gap()} hours in the gap, want 6 on each of 7 lines`);
+  same(await openRow(), inProgress, 'the row of the shift in progress');
   await t.setHours('Line 2', mark, had);
+  await t.dropRates(['Slow']);
+  await ask({ write: { [`${t.TAGS}OEE/Demo/Line 2/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 2/Config/RateName`]: 'Default' } });
 }, { serial: true });
 
 test('KPI: Setup after days with the gateway off fills the gap, and leaves every sample recorded before it', async () => {

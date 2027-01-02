@@ -13,6 +13,7 @@ tests/run.sh standard dist                     # a gateway that has never seen t
 tests/run.sh standard dist v3.4.1              # the published release, set up and used, then these zips over it
 tests/run.sh edge dist                         # each Edge zip on an Edge gateway of its own
 tests/run.sh standard dist install rollover    # a gateway whose midnight is twelve minutes away
+tests/run.sh standard dist install stop        # the same, stopped just before midnight and started after it
 LP_PORT=8092 tests/run.sh edge dist            # a second run beside one on port 8091; two fit a machine of 4 cores and 16 GB
 LP_CLOCK=23 tests/run.sh standard dist         # a gateway, browser and tests whose clock starts between 23:00 and 23:59
 ```
@@ -29,6 +30,7 @@ gateway. `KEEP=1` leaves it up; `node tests/kpi.js --only Trending` then runs pa
 | `tests/dashboard.js` | The dashboards and their editor |
 | `tests/screens.js` | Every page, popup and transcript at 1366x640 and 1920x1080: nothing scrolls, is cut off on any side, shows an error, or is in US units, dates or 12-hour time |
 | `tests/rollover.js` | The scheduled scripts and the tag scripts that close an hour, a shift and a day |
+| `tests/stop.js` | A gateway stopped in the middle of a shift, an hour and a day, and what their rows hold afterwards |
 
 `tests/probe/` is a small WebDev project the tests install beside the demo, to read tags and rows. It is never part of
 a release zip.
@@ -59,7 +61,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Set up this gateway, when something is missing | Settings, both projects | `tests/setup.js` Check names what is missing, and Set up this gateway puts it back | standard, edge |
 | Set up this gateway, after changing shifts, rates and multipliers | Settings, OEE | `tests/setup.js` Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set | standard, edge |
 | Set up this gateway, while the tags are loading again | Settings, OEE | `tests/setup.js` OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again | standard, edge |
-| Set up this gateway, after hours with it off | Settings, both projects | `tests/setup.js` OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it; KPI: Setup after days with the gateway off fills the gap | standard, edge |
+| Set up this gateway, after hours with it off | Settings, both projects | `tests/setup.js` OEE: Setup after hours with the gateway off fills the gap, and leaves every hour and shift recorded before it, the one in progress too; KPI: Setup after days with the gateway off fills the gap | standard, edge |
 | Set up this gateway, when nothing is missing | Settings, both projects | `tests/screens.js` settings with the Check and Setup transcripts | standard, edge |
 | Check | Settings, both projects | `tests/setup.js` Check names what is missing; Update tags puts back a definition | standard, edge |
 | Update tags, then restart | Settings, both projects | `tests/setup.js` Update tags puts back a definition that is not this build's; Setup and Check, in both projects, ask for that restart until it is done; after that restart the gateway is ready and counts each unit once; on Edge, KPI: after that restart the gateway is ready | standard, edge |
@@ -85,7 +87,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | Manage Rates: a rate with decimals beside whole ones | OEE Settings popup | `tests/oee.js` Settings: a rate with decimals, listed after a whole one (and before one), stays as typed when only its unit is changed; `tests/install.js` the upgrade kept the notes, shifts, rates, dashboards and history | standard, edge, upgrade, edge-upgrade |
 | Read figures with decimals | OEE Line View, Production Summary | `tests/oee.js` Line View and Production Summary show figures with decimals, worked out by hand | standard, edge |
 | Line Rates: outfeed and reject multipliers | OEE Settings popup | `tests/oee.js` Settings: the outfeed and reject multipliers write their tags | standard, edge |
-| Manage Rates: add, change, cancel, delete, change your mind, and what is refused | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted; what is typed as soon as the rate form opens is what is stored | standard, edge |
+| Manage Rates: add, change, cancel, delete, change your mind, and what is refused | OEE Settings popup | `tests/oee.js` Settings: rates can be added, changed, set on a line and deleted; what is typed as soon as the rate form opens is what is stored; a click on a rate just after another was deleted (and saved) changes only that one, and opens the form on the rate clicked | standard, edge |
 | Project Settings: the target slider | OEE Settings popup | `tests/oee.js` Settings: the target slider decides which lines read as good | standard, edge |
 | Project Settings: read the database and tag folder | OEE Settings popup | `tests/oee.js` Settings: the project settings show the database and the tag folder in use, to read only | standard, edge |
 | Close a popup | OEE and KPI | `tests/oee.js` Settings: the shift schedule popup; `tests/kpi.js` the history popup of Daily Production fits the window and its close button works | standard, edge |
@@ -133,7 +135,9 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | A chart after its history is seeded or re-seeded | KPI, every chart | `tests/setup.js` a chart draws what the history holds now, not what it held a minute ago | standard |
 | `repairBackfill` | WebDev `kpi_init` | `tests/setup.js` repairBackfill moves misfiled samples to their column | standard, edge |
 | A config scan of the gateway | Gateway | `tests/setup.js` a config scan disturbs nothing: no tag restarts and no script fails | standard, edge |
-| Demo Self Heal, every five minutes | Gateway scheduled script | `tests/rollover.js` every five minutes: the self-heal puts a wrong anchor right | rollover, edge-rollover |
+| Demo Self Heal, every minute: a wrong anchor | Gateway scheduled script | `tests/rollover.js` every minute: the self-heal puts a wrong anchor right | rollover, edge-rollover |
+| Demo Self Heal, every minute: the hour and shift in progress | Gateway scheduled script | `tests/stop.js` the shift and the hour the gateway came back in get rows of their own | stop, edge-stop |
+| Stop the gateway in the middle of a shift, and start it in a later one | Gateway, with its shutdown script | `tests/stop.js` back after the end of the shift, its row holds what was counted up to the stop, and no end; the next shift of the same name closes its own row, and leaves the one that was cut off | stop, edge-stop |
 | Scheduled Script, the purge at midnight | Gateway scheduled script | `tests/rollover.js` midnight purges rows older than 335 days and keeps the rest | rollover, edge-rollover |
 | A shift changes | Tag event script | `tests/rollover.js` a shift change closes the row of the old shift and opens one for the new, on every line | rollover, edge-rollover |
 | Read live hours beside seeded ones | OEE, every page | `tests/rollover.js` the pages can read the live hours beside the seeded ones | rollover, edge-rollover |
@@ -149,3 +153,5 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | edge-upgrade | `tests/run.sh edge dist v3.4.1` |
 | rollover | `tests/run.sh standard dist install rollover` |
 | edge-rollover | `LP_ONLY=OEE tests/run.sh edge dist install rollover` |
+| stop | `tests/run.sh standard dist install stop` |
+| edge-stop | `LP_ONLY=OEE tests/run.sh edge dist install stop` |
