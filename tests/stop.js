@@ -105,7 +105,9 @@ test('a stop and a kill in the middle of a shift, an hour and a day: each goes o
     while (Date.now() < at(min, 8)) { await look(); await wait(Math.min(Date.now() + 5000, at(min, 8))); }
     await look();
     const row = (await shifts())[2]; const was = (await hours(at(0)));
-    ok(row.shift_production_count > 15 && row.shift_seconds_elapsed > 150, `before the ${how[0]}: ${JSON.stringify(row)}`);
+    ok(row.shift_seconds_elapsed > 150, `before the ${how[0]}: ${JSON.stringify(row)}`);
+    // The simulator makes a unit or none at each step, by chance, so what there should be is the PLC's own count and not a number.
+    beside(row.shift_production_count, plc.made - first, how[0] === 'kill' ? 7 : 4, `the shift before the ${how[0]}`);
     const { off, told, ran } = await stopped(async () => {}, how);
     up[0] += off - from; up[1] += off - from; from = told; up[1] -= ran - told;
     plc.at = null; await look();
