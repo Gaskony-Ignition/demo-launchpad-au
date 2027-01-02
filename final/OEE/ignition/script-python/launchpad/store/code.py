@@ -644,6 +644,11 @@ def _num(v):
 	return 0.0 if v is None else float(v)
 
 
+def _share(row, column):
+	"""Return the number in a column; a generated shift has no utilisation, and the tables make that 1."""
+	return 1 if row.get(column) is None and column.endswith("_oee_u") else _num(row.get(column))
+
+
 def rowsAsJson(ds):
 	"""Return a dataset as a list of dicts keyed by column name."""
 	out = []
@@ -709,7 +714,7 @@ def dailyStats(lineName, tagFolder, startTime, stopTime):
 	for key in sorted(groups.keys(), key=lambda k: (k[1], k[0])):
 		g = groups[key]
 		n = float(len(g))
-		avg = lambda c: sum([_num(r.get(c)) for r in g]) / n
+		avg = lambda c: sum([_share(r, c) for r in g]) / n
 		total = lambda c: sum([_num(r.get(c)) for r in g])
 		out.append([
 			key[0], system.date.fromMillis(key[1]),
@@ -754,7 +759,7 @@ def hourlyStats(lineName, tagFolder, startTime, stopTime):
 			r.get("line_name"),
 			system.date.fromMillis(long(r["hour_timestamp"])),
 			r.get("hour_oee_a"), r.get("hour_oee_p"), r.get("hour_oee_q"),
-			r.get("hour_oee_u"), r.get("hour_oee"), r.get("target_rate"),
+			_share(r, "hour_oee_u"), r.get("hour_oee"), r.get("target_rate"),
 			r.get("target_production_count"), r.get("hour_production_count"),
 			r.get("hour_reject_count"), r.get("hour_seconds_elapsed"),
 			r.get("hour_seconds_running"), r.get("hour_down_seconds"),
@@ -789,7 +794,7 @@ def hourlyStatsAverage(lineName, tagFolder, startTime, stopTime):
 	for line in sorted(groups.keys()):
 		g = groups[line]
 		n = float(len(g))
-		avg = lambda c: sum([_num(r.get(c)) for r in g]) / n
+		avg = lambda c: sum([_share(r, c) for r in g]) / n
 		total = lambda c: sum([_num(r.get(c)) for r in g])
 		out.append([
 			line,
@@ -834,7 +839,7 @@ def shiftStats(lineName, tagFolder, startTime, stopTime):
 	for key in sorted(groups.keys(), key=lambda k: (k[1], k[0])):
 		g = groups[key]
 		n = float(len(g))
-		avg = lambda c: sum([_num(r.get(c)) for r in g]) / n
+		avg = lambda c: sum([_share(r, c) for r in g]) / n
 		total = lambda c: sum([_num(r.get(c)) for r in g])
 		out.append([
 			key[0], system.date.fromMillis(key[1]), key[2],

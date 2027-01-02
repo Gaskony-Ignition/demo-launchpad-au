@@ -19,9 +19,9 @@ const HOUR = ['line_name', 'hour_timestamp', 'hour_production_count', 'hour_seco
 const pick = (r, cols) => Object.fromEntries(cols.map((c) => [c, r[c] === undefined ? null : r[c]]));
 
 // The line's shift rows that began from 23:55 on, in order.
-async function shifts() {
-  const rows = EDGE ? t.storedDays('shift').filter((r) => r.line_name === LINE && r.shift_start >= at(-6)).map((r) => pick(r, SHIFT))
-    : (await sql('OEE', `SELECT ${SHIFT.join(', ')} FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift_start >= ?`, [LINE, at(-6)])).map((r) => Object.fromEntries(SHIFT.map((c, i) => [c, r[i]])));
+async function shifts(line = LINE, from = at(-6)) {
+  const rows = EDGE ? t.storedDays('shift').filter((r) => r.line_name === line && r.shift_start >= from).map((r) => pick(r, SHIFT))
+    : (await sql('OEE', `SELECT ${SHIFT.join(', ')} FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift_start >= ?`, [line, from])).map((r) => Object.fromEntries(SHIFT.map((c, i) => [c, r[i]])));
   return rows.sort((a, b) => a.shift_start - b.shift_start).map((r) => ({ ...r, shift: Number(r.shift) }));
 }
 async function hours(start) {
@@ -29,7 +29,7 @@ async function hours(start) {
     : (await sql('OEE', `SELECT ${HOUR.join(', ')} FROM ex_launchpad_oee_hour WHERE hour_timestamp = ?`, [start])).map((r) => Object.fromEntries(HOUR.map((c, i) => [c, r[i]])));
   return rows.sort((a, b) => (a.line_name < b.line_name ? -1 : 1));
 }
-const roster = (n, start, stop) => ask({ write: { [`${t.TAGS}${L}/Schedule/${n}/StartTime`]: start, [`${t.TAGS}${L}/Schedule/${n}/StopTime`]: stop, [`${t.TAGS}${L}/Schedule/${n}/ShiftEnabled`]: true } });
+const roster = (n, start, stop, line = LINE) => { const a = `${t.TAGS}OEE/Demo/${line}/Schedule/${n}`; return ask({ write: { [`${a}/StartTime`]: start, [`${a}/StopTime`]: stop, [`${a}/ShiftEnabled`]: true } }); };
 // Stop the gateway as its service is stopped, or pull its plug, and start it again after `meanwhile`.
 // Resolves to when it was stopped, when it was told to start and when it ran.
 async function stopped(meanwhile, how = ['stop', '-t', '60']) {
@@ -55,6 +55,8 @@ test('a shift runs up to the stop, with its rate changed on the way', async ({ p
   await t.addRates([['Slow', 'units', 7.5, 'minute']]);
   await ask({ write: { [`${t.TAGS}${L}/Schedule/3/ShiftEnabled`]: false } });
   await roster(2, 0, 5); await roster(1, 2355, 0);
+  // On line 3 shift 1 is the only one, all day but for the minute after midnight: it is followed by itself.
+  await roster(1, 1, 0, 'Line 3');
   await becomes('the row of shift 1, begun at 23:55', async () => (await shifts()).map((r) => [r.shift, r.shift_start, r.shift_end]), [[1, at(-5), null]], at(-5) - Date.now() + 30000);
   await t.setRate(page, go, LINE, 'Slow: 7.5 units /minute', 7.5);
   await becomes('both rates in its row', async () => String((await shifts())[0].shift_rates).split(',').map(Number), [15, 7.5]);
@@ -70,7 +72,7 @@ test('a shift runs up to the stop, with its rate changed on the way', async ({ p
   ok(cutHours.every((r) => r.hour_production_count > 0 && r.hour_seconds_running > 60), `figures of the hour in progress: ${JSON.stringify(cutHours)}`);
   back = await stopped(async () => {
     ok(Date.now() < at(0), 'the gateway stopped only after midnight');
-    await wait(at(0, 15));
+    await wait(at(0, 45));
   });
   await look();
 }, serial);
@@ -85,6 +87,7 @@ test('back after the end of the shift, its row is closed at the last moment it w
 test('the shift and the hour the gateway came back in have rows of their own within a minute', async () => {
   await becomes('a row for shift 2', async () => (await shifts()).map((r) => [r.shift, r.shift_start, !!r.shift_end]), [[1, at(-5), true], [2, at(0), false]], back.ran - Date.now() + 75000);
   await becomes('a row of the first hour for each line', async () => (await hours(at(0))).length, 7, back.ran - Date.now() + 75000);
+  await becomes('on line 3, whose shift is followed by one of the same name, the old row closed and a new one', async () => (await shifts('Line 3', at(-180))).map((r) => [r.shift, r.shift_start >= at(1), Math.abs(r.shift_end - at(-1)) < 15000]), [[1, false, true], [1, true, false]], back.ran - Date.now() + 75000);
   await becomes('units counted in shift 2, and in the hour', async () => [(await shifts())[1].shift_production_count > 0, (await hours(at(0))).every((r) => r.hour_production_count > 0)], [true, true], 130000);
 }, serial);
 
@@ -135,30 +138,38 @@ test('Production Summary shows the shift, the hour and the day that went on', as
   const drops = page.locator('.ia_dropdown:visible');
   await t.button(page, 'Line').click();
   await t.choose(page, drops.nth(2), LINE);
-  const made = async (start) => { const m = (await page.locator('.ia_table').first().innerText()).replace(/\s+/g, ' ').match(new RegExp(`${start} ([\\d,.]+) `)); return m && Number(m[1].replace(/,/g, '')); };
+  // The browser is in another time zone than the gateway: the days picked reach past the gateway's own on both sides, and
+  // the table gives its times in the browser's.
   const input = (n) => page.locator('.ia_dateTimeInputComponent:visible input').nth(n);
-  const today = new Date(at(0) + OFFSET + new Date().getTimezoneOffset() * 60000);
-  await t.pickDay(page, input(1), today); await t.pickDay(page, input(0), today);
-  const date = day(at(0)).split('-').reverse().join('/');
+  const here = (ms, back) => { const d = new Date(ms); d.setDate(d.getDate() + back); return d; };
+  await t.pickDay(page, input(1), here(at(0), 1)); await t.pickDay(page, input(0), here(at(0), 0));
+  const pad = (n) => String(n).padStart(2, '0');
+  const date = (ms) => { const d = new Date(ms); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const time = (ms) => { const d = new Date(ms); return `${date(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`; };
+  const made = async (start) => { const m = (await page.locator('.ia_table:visible').first().innerText()).replace(/\s+/g, ' ').match(new RegExp(`${start} ([\\d,.]+) `)); return m && Number(m[1].replace(/,/g, '')); };
   await t.choose(page, drops.nth(1), 'Shift');
-  await becomes('the shift', () => made(`${date} 00:05:00`), Math.round(end.shift_production_count));
+  await becomes('the shift', () => made(time(at(5))), Math.round(end.shift_production_count));
   await t.choose(page, drops.nth(1), 'Hour');
-  await becomes('the hour', () => made(`${date} 00:00:00`), (v) => v >= plc.made - 10);
+  await becomes('the hour', () => made(time(at(0))), (v) => v >= plc.made - 10 && v < plc.made + 60);
   await t.choose(page, drops.nth(1), 'Day');
-  await becomes('the day', () => made(date), (v) => v >= plc.made - 10 && v < plc.made + 60);
-}, serial);
+  await becomes('the day', () => made(date(at(0))), (v) => v >= plc.made - 10 && v < plc.made + 60);
+}, { ...serial, size: { width: 1366, height: 1800 } });
 
 test('no script failed on the way', async () => {
   const log = execFileSync('sh', ['-c', `docker logs ${t.CONTAINER} 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });
   // While it stops, Ignition takes the tags away under the tag scripts that are still running, and logs each.
+  // While it stops, Ignition takes the tags away under the tag scripts that are still running. Two scripts of the tag type, the
+  // same as in v3.4.1, then read nothing and fail on it: the start of an interval, and the second that is added. What they
+  // would have written goes with the tags. Nothing else may fail, then or at any other time.
   const lines = []; let stops = 0; let stopping = false;
   for (const l of log.split('\n')) {
     if (/TERM trapped/.test(l)) { stopping = true; stops++; }
-    if (!stopping) lines.push(l);
+    if (!stops && /Error browsing/.test(l)) continue;  // a page opened before Setup, which makes the tags
+    if (!stopping || (/ E \[/.test(l) && !/Oee\/(Enabled|SecondsElapsed), valueChanged\) Error executing tag event script/.test(l))) lines.push(l);
     if (/Wrapper Stopped/.test(l)) stopping = false;
   }
   same(stops, 2, 'stops in the log, and one kill');
-  same(lines.filter((l) => /Error executing|Traceback|failed to execute/i.test(l) && !/setup/.test(l)).slice(0, 5), [], 'log lines');
+  same(lines.filter((l) => /Error executing|Error browsing|Traceback|failed to execute/i.test(l) && !/setup/.test(l)).slice(0, 5), [], 'log lines');
 }, serial);
 
 t.run();

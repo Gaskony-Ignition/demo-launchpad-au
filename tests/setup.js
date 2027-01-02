@@ -121,22 +121,31 @@ test('OEE route: heal opens the row of an hour that has none, and opens that of 
   await becomes('the shift open again, in the same row, and a row for the hour', async () => { await act('OEE', 'heal'); return [await ends(), await hours()]; }, [[null], 1], 130000);
 }, { serial: true });
 
-test('OEE: a shift switched off and on twice within a minute has one open row again', async () => {
-  const L4 = `${t.TAGS}OEE/Demo/Line 4/Schedule`;
-  const shift = Number(await tag('OEE/Demo/Line 4/Schedule/CurrentShift'));
-  const open = async () => (EDGE ? t.storedDays('shift').filter((r) => r.line_name === 'Line 4' && r.shift_end == null).map((r) => Number(r.shift))
-    : (await sql('OEE', "SELECT shift FROM ex_launchpad_oee_shift WHERE line_name = 'Line 4' AND shift_end IS NULL")).map(([n]) => Number(n)));
-  await becomes('the shift open', open, [shift], 70000);
-  await becomes('the start of a minute', () => new Date().getSeconds(), (v) => v > 4 && v < 20, 50000);
-  for (const on of [false, true, false, true]) {
-    await ask({ write: { [`${L4}/${shift}/ShiftEnabled`]: on } });
-    await becomes(on ? 'the shift on' : 'the shift off', async () => Number(await tag('OEE/Demo/Line 4/Schedule/CurrentShift')), on ? shift : 0);
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  await becomes('one open row', open, [shift], 75000);
-  await new Promise((r) => setTimeout(r, 62000));
-  same(await open(), [shift], 'open rows a minute later');
-}, { serial: true });
+for (const [line, how] of [['Line 4', 'by its tag'], ['Line 5', 'in Settings']]) {
+  test(`OEE: a shift switched off and on twice within a minute, ${how}, has one open row again`, async ({ page, go }) => {
+    const at = `OEE/Demo/${line}/Schedule`;
+    const shift = Number(await tag(`${at}/CurrentShift`));
+    const open = async () => (EDGE ? t.storedDays('shift').filter((r) => r.line_name === line && r.shift_end == null).map((r) => Number(r.shift))
+      : (await sql('OEE', 'SELECT shift FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift_end IS NULL', [line])).map(([n]) => Number(n)));
+    await becomes('the shift open', open, [shift], 70000);
+    if (how === 'in Settings') {
+      await go('OEE', '/settings');
+      await t.choose(page, page.locator('.ia_dropdown:visible').nth(1), line);
+      await button(page, 'Shift Schedule...').click();
+      await page.getByText(`${line} Shifts`).waitFor();
+    }
+    await becomes('the start of a minute', () => new Date().getSeconds(), (v) => v > 4 && v < 20, 50000);
+    for (const on of [false, true, false, true]) {
+      if (how === 'in Settings') await page.locator('.ia_popup').last().locator('.ia_checkbox').nth(shift - 1).click();
+      else await ask({ write: { [`${t.TAGS}${at}/${shift}/ShiftEnabled`]: on } });
+      await becomes(on ? 'the shift on' : 'the shift off', async () => Number(await tag(`${at}/CurrentShift`)), on ? shift : 0);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    await becomes('one open row', open, [shift], 75000);
+    await new Promise((r) => setTimeout(r, 62000));
+    same(await open(), [shift], 'open rows a minute later');
+  }, { serial: true });
+}
 
 test('OEE route: initTables leaves existing tables alone; seedHistory replaces the history', async () => {
   const before = EDGE ? 0 : await one('OEE', HOUR);
@@ -281,14 +290,17 @@ test('OEE Settings: Check names what is missing, and Set up this gateway puts it
 
 test('OEE Settings: Set up this gateway, pressed again, leaves the shifts, rate and multiplier the user has set', async ({ page, go }) => {
   await t.ownSettings.make();
-  await go('OEE', '/settings');
-  await button(page, 'Set up this gateway').click();
-  await page.getByText(/SETUP COMPLETE/).waitFor();
-  await page.getByText(/writing the shift roster - already there, left as it is/).waitFor();
-  await t.ownSettings.check('after Setup');
-  await button(page, 'Check').click();
-  await page.getByText(/everything is in place/).waitFor();
-  await t.ownSettings.undo();
+  try {
+    await go('OEE', '/settings');
+    await button(page, 'Set up this gateway').click();
+    await page.getByText(/SETUP COMPLETE/).waitFor();
+    await page.getByText(/writing the shift roster - already there, left as it is/).waitFor();
+    await t.ownSettings.check('after Setup');
+    await button(page, 'Check').click();
+    await page.getByText(/everything is in place/).waitFor();
+  } finally {
+    await t.ownSettings.undo();
+  }
 }, { serial: true });
 
 test('OEE: Setup leaves the rates and shifts alone while the counters read nothing, as they do when the tags load again', async () => {
@@ -302,10 +314,10 @@ test('OEE: Setup leaves the rates and shifts alone while the counters read nothi
     await t.ownSettings.check('after Setup');
   } finally {
     await setTag('OEE/Demo/Line 1/Plc/ProductionCounter.Enabled', true);
+    await becomes('the counter back', there, true);
+    await t.ownSettings.undo();
+    await act('OEE', 'initDemoTags');
   }
-  await becomes('the counter back', there, true);
-  await t.ownSettings.undo();
-  await act('OEE', 'initDemoTags');
 }, { serial: true });
 
 // What a gateway that was off for some hours comes back to: nothing recorded lately, and a history that is the user's own.
@@ -318,36 +330,40 @@ test('OEE: Setup after hours with the gateway off fills the gap, and leaves ever
     return rows.sort((a, b) => b[0] - a[0]);
   };
   await t.addRates([['Slow', 'units', 7.5, 'minute']]);
-  await t.setRate(page, go, 'Line 2', 'Slow: 7.5 units /minute', 7.5);
-  await becomes('both rates in the row of the shift', async () => String((await openRow())[0][4]).split(',').slice(-2).map(Number), [15, 7.5]);
-  const inProgress = await openRow();
-  const since = new Date(); since.setHours(since.getHours() - 6, 0, 0, 0);
-  const days = [0, 1, 2].map((n) => t.isoDay(n));
   const mark = new Date(); mark.setDate(mark.getDate() - 2); mark.setHours(0, 0, 0, 0);
   const figures = [{ hour_production_count: 123.5 }];
-  const had = await t.setHours('Line 2', mark, figures);
-  // Every row from before the gap, as one line of text each, and how many hours the gap has.
-  const older = async (table, key) => {
-    const made = `${table}_production_count`;
-    const rows = EDGE ? t.storedDays(table).filter((r) => r[key] < +since).map((r) => [r.line_name, r[key], r[made]])
-      : await sql('OEE', `SELECT line_name, ${key}, CAST(${made} AS REAL) FROM ex_launchpad_oee_${table} WHERE ${key} < ?`, [+since]);
-    return rows.map((r) => r.join(' ')).sort();
-  };
-  const gap = async () => (EDGE ? t.storedDays('hour').filter((r) => r.hour_timestamp >= +since).length : one('OEE', `${HOUR} WHERE hour_timestamp >= ?`, [+since]));
-  if (EDGE) for (const d of days) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
-    if (t.hasStored(`launchpad-oee/${table}/${d}.json`)) t.editStore(`launchpad-oee/${table}/${d}.json`, (rows) => rows.filter((r) => r[key] < +since || (table === 'shift' && r.shift_end == null)));
-  } else for (const [table, key, which] of [['hour', 'hour_timestamp', ''], ['shift', 'shift_start', 'AND shift_end IS NOT NULL']]) await ask({ update: `DELETE FROM ex_launchpad_oee_${table} WHERE ${key} >= ? ${which}`, args: [+since], db: 'OEE' });
-  same(await gap(), 0, 'hours recorded in the gap');
-  const before = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
-  ok(before.hour.length > 4500 && before.hour.some((r) => / 123\.5$/.test(r)), `${before.hour.length} hours to keep, the marked one among them`);
-  await act('OEE', 'setup');
-  const now = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
-  for (const table of ['hour', 'shift']) same(before[table].filter((r) => !now[table].includes(r)).slice(0, 3), [], `${table} rows lost`);
-  ok(await gap() >= 7 * 6, `${await gap()} hours in the gap, want 6 on each of 7 lines`);
-  same(await openRow(), inProgress, 'the row of the shift in progress');
-  await t.setHours('Line 2', mark, had);
-  await t.dropRates(['Slow']);
-  await ask({ write: { [`${t.TAGS}OEE/Demo/Line 2/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 2/Config/RateName`]: 'Default' } });
+  let had;
+  try {
+    await t.setRate(page, go, 'Line 2', 'Slow: 7.5 units /minute', 7.5);
+    await becomes('both rates in the row of the shift', async () => String((await openRow())[0][4]).split(',').slice(-2).map(Number), [15, 7.5]);
+    const inProgress = await openRow();
+    const since = new Date(); since.setHours(since.getHours() - 6, 0, 0, 0);
+    const days = [0, 1, 2].map((n) => t.isoDay(n));
+    had = await t.setHours('Line 2', mark, figures);
+    // Every row from before the gap, as one line of text each, and how many hours the gap has.
+    const older = async (table, key) => {
+      const made = `${table}_production_count`;
+      const rows = EDGE ? t.storedDays(table).filter((r) => r[key] < +since).map((r) => [r.line_name, r[key], r[made]])
+        : await sql('OEE', `SELECT line_name, ${key}, CAST(${made} AS REAL) FROM ex_launchpad_oee_${table} WHERE ${key} < ?`, [+since]);
+      return rows.map((r) => r.join(' ')).sort();
+    };
+    const gap = async () => (EDGE ? t.storedDays('hour').filter((r) => r.hour_timestamp >= +since).length : one('OEE', `${HOUR} WHERE hour_timestamp >= ?`, [+since]));
+    if (EDGE) for (const d of days) for (const [table, key] of [['hour', 'hour_timestamp'], ['shift', 'shift_start']]) {
+      if (t.hasStored(`launchpad-oee/${table}/${d}.json`)) t.editStore(`launchpad-oee/${table}/${d}.json`, (rows) => rows.filter((r) => r[key] < +since || (table === 'shift' && r.shift_end == null)));
+    } else for (const [table, key, which] of [['hour', 'hour_timestamp', ''], ['shift', 'shift_start', 'AND shift_end IS NOT NULL']]) await ask({ update: `DELETE FROM ex_launchpad_oee_${table} WHERE ${key} >= ? ${which}`, args: [+since], db: 'OEE' });
+    same(await gap(), 0, 'hours recorded in the gap');
+    const before = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
+    ok(before.hour.length > 4500 && before.hour.some((r) => / 123\.5$/.test(r)), `${before.hour.length} hours to keep, the marked one among them`);
+    await act('OEE', 'setup');
+    const now = { hour: await older('hour', 'hour_timestamp'), shift: await older('shift', 'shift_start') };
+    for (const table of ['hour', 'shift']) same(before[table].filter((r) => !now[table].includes(r)).slice(0, 3), [], `${table} rows lost`);
+    ok(await gap() >= 7 * 6, `${await gap()} hours in the gap, want 6 on each of 7 lines`);
+    same(await openRow(), inProgress, 'the row of the shift in progress');
+  } finally {
+    if (had) await t.setHours('Line 2', mark, had);
+    await t.dropRates(['Slow']);
+    await ask({ write: { [`${t.TAGS}OEE/Demo/Line 2/Config/TargetRate`]: 15, [`${t.TAGS}OEE/Demo/Line 2/Config/RateName`]: 'Default' } });
+  }
 }, { serial: true });
 
 test('KPI: Setup after days with the gateway off fills the gap, and leaves every sample recorded before it', async () => {

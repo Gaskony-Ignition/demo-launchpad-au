@@ -1,6 +1,7 @@
 """OEE project library: demo tag setup, shift and hour records, history seeding and repair."""
 
 from java.lang import System, Thread
+from java.lang.management import ManagementFactory
 from java.util.concurrent.locks import ReentrantLock
 
 DATABASE_NAME = "OEE"
@@ -414,7 +415,7 @@ def _withEarlier(table, row, columns, figures, start, now):
 	earlier, late = _earlier(table, row, columns, figures[-3])
 	if not earlier[4]:
 		return figures
-	made, target, rejects, running, elapsed, down, _idle = [a + b for a, b in zip(earlier, figures[-7:])]
+	made, target, rejects, running, elapsed, down, _idle = [a + (b or 0) for a, b in zip(earlier, figures[-7:])]
 	elapsed = max(min(elapsed - late, system.date.secondsBetween(start, now)), running + down, 1)
 	a, p = 1.0 * running / elapsed, min(made / target, 1) if target else 1
 	q = max(made - rejects, 0) / made if made else 1
@@ -540,6 +541,13 @@ def recordHourRateChange(hourTimestamp,  lineName, lineBasePath, newTargetRate, 
 		                                       "yyyy-MM-dd HH:mm:ss")})
 	
 	
+def _rosterTime(hhmm, now):
+	"""Return the last time the clock showed hhmm, to the second."""
+	start = system.date.setTime(now, int(hhmm) // 100, int(hhmm) % 100, 0)
+	start = start if start <= now else system.date.addDays(start, -1)
+	return system.date.fromMillis(system.date.toMillis(start) // 1000 * 1000)
+
+
 def _openShift(shift, lineName, began, rosterStart):
 	"""Return the match of the open row of the shift in progress or just ending, or None where it has none."""
 	# Shift names repeat every day, and a shift cut off by a stopped gateway keeps its row without an end. So the row has to
@@ -547,8 +555,7 @@ def _openShift(shift, lineName, began, rosterStart):
 	now = system.date.now()
 	since = began or now
 	if rosterStart is not None:
-		start = system.date.setTime(now, int(rosterStart) // 100, int(rosterStart) % 100, 0)
-		since = min(since, start if start <= now else system.date.addDays(start, -1))
+		since = min(since, _rosterTime(rosterStart, now))
 	since = max(system.date.addMinutes(since, -1), system.date.addHours(now, -24))
 	starts = [start for start, isOpen in launchpad.store.shiftRows(lineName, shift, since) if isOpen]
 	if not starts:
@@ -614,6 +621,11 @@ def recordProgress():
 		lineValue = system.tag.readBlocking(["%s/%s" % (BASE_TAG_FOLDER, lineName)])[0].value
 		if lineValue is None or not lineValue["Enabled"]:
 			continue
+		# While the tags load again they read nothing for a moment: the next minute will do.
+		if None in [lineValue["Plc"][leaf] for leaf in ("ProductionCounter", "RejectCounter")] + [
+			lineValue[iv][leaf] for iv in ("HourOee", "ShiftOee") for leaf in ("ProductionCount", "RejectCount", "TargetProductionCount", "RunSeconds",
+			                                                                   "DownSeconds", "IdleSeconds", "SecondsElapsed")]:
+			continue
 		now = system.date.now()
 		# Only an interval the tags are in themselves: one missed while the gateway was off is for healAnchors to start.
 		hourStart = _date(lineValue["HourOee"]["StartTime"])
@@ -635,9 +647,9 @@ def checkCounters(logger):
 def everyMinute(logger):
 	"""Put right what a stopped gateway missed, and bring the rows of the hour and the shift in progress up to date."""
 	healAnchors(logger)
+	closeCutOff()
 	goOn(logger)
 	recordProgress()
-	closeCutOff()
 
 
 def _rateRow(name, rate, figures):
@@ -661,7 +673,7 @@ def goOn(logger):
 		enabled, state, raw, rawReject, factor, rejectFactor, rate, rateName, shift = [v.value for v in read[:9]]
 		tags = dict([(iv, read[9 + 7 * n:16 + 7 * n]) for n, iv in enumerate(("Hour", "Shift", "Day"))])
 		# One that began this moment is not settled yet: the next minute will do.
-		if not enabled or None in [t[0].value for t in tags.values()] or min([system.date.secondsBetween(t[0].timestamp, now) for t in tags.values()]) < 5:
+		if not enabled or None in [v.value for v in read[:7] + read[9:]] or min([system.date.secondsBetween(t[0].timestamp, now) for t in tags.values()]) < 5:
 			continue
 		hour, day = _hourOf(now), system.date.fromMillis(system.date.toMillis(system.date.setTime(now, 0, 0, 0)) // 1000 * 1000)
 		rows = {"Hour": (launchpad.store.HOUR, [("line_name", launchpad.store.EQ, lineName), ("hour_timestamp", launchpad.store.EQ, hour)], HOUR_END_COLUMNS, hour)}
@@ -739,7 +751,8 @@ def closeCutOff():
 	"""Close the rows of shifts that were cut off by a stopped gateway and are over, at the last moment they were counted."""
 	now = system.date.now()
 	# Between an import and the first Setup there may be nowhere to keep a row, and no line is enabled.
-	if not [v for v in system.tag.readBlocking(["%s/%s/Enabled" % (BASE_TAG_FOLDER, line) for line in getLineNames(BASE_TAG_FOLDER)]) if v.value]:
+	lines = getLineNames(BASE_TAG_FOLDER)
+	if not lines or not [v for v in system.tag.readBlocking(["%s/%s/Enabled" % (BASE_TAG_FOLDER, line) for line in lines]) if v.value]:
 		return
 	for lineName, shift, start, counted in launchpad.store.openShifts():
 		if system.date.toMillis(now) - counted < 90000:
@@ -754,7 +767,7 @@ def closeCutOff():
 
 
 def recordShiftStart(shift, lineName, lineValue, startTime=None):
-	"""Insert the opening row for a shift begun at startTime (this minute if None); does nothing if lineValue is None."""
+	"""Insert the opening row for a shift begun at startTime, or where its roster has it if None; does nothing if lineValue is None."""
 	if lineValue is None:
 		return
 	params = []
@@ -765,7 +778,11 @@ def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	params.append(shift)
 	params.append(lineName)
 	params.append(tagFolder)
-	startTime = startTime or system.date.addSeconds(system.date.addMillis(now, 0-system.date.getMillis(now)), 0-system.date.getSecond(now))
+	if startTime is None:
+		startTime = _rosterTime(lineValue["Schedule"][str(shift)]["StartTime"], now)
+		if launchpad.store.shiftRows(lineName, shift, startTime):
+			# Left and come back to: this is a second part of it.
+			startTime = system.date.addSeconds(system.date.addMillis(now, 0-system.date.getMillis(now)), 0-system.date.getSecond(now))
 	params.append(startTime)
 	params.append(None)
 	params.append(0)
@@ -821,7 +838,7 @@ def openCurrentRows(settled=0):
 			rows = launchpad.store.shiftRows(lineName, shift, shiftStart)
 			if not rows:
 				recordShiftStart(shift, lineName, lineValue, shiftStart)
-			elif settled and not [start for start, isOpen in rows if isOpen]:
+			elif system.date.secondsBetween(shiftStart, now) >= 5 and not [start for start, isOpen in rows if isOpen]:
 				# Closed by a schedule that left the shift and came straight back, as it does while tags load or a time is edited.
 				launchpad.store.update(launchpad.store.SHIFT, [
 					("line_name", launchpad.store.EQ, lineName), ("shift", launchpad.store.EQ, shift),
@@ -1147,19 +1164,23 @@ def seedHistory():
 
 
 def fillHistory():
-	"""Add generated rows for the time since each line's last hour row, when the gateway was off; nothing held is touched."""
+	"""Add generated rows for the time the gateway was off before this start; an hour or shift that has a row is not touched."""
 	now = system.date.now()
+	# The hour the gateway came back in has its row within a minute, so the gap is before that one and not before the newest.
+	back = long(system.date.toMillis(_hourOf(system.date.fromMillis(ManagementFactory.getRuntimeMXBean().getStartTime()))))
 	since = system.date.addDays(system.date.midnight(now), -33)
 	held = dict([(table, launchpad.store.starts(table, since)) for table in (launchpad.store.HOUR, launchpad.store.SHIFT)])
 	added = {launchpad.store.HOUR: 0, launchpad.store.SHIFT: 0}
 	tx = launchpad.store.addBegin()
 	try:
 		for ln in launchpad.oee.getLineNames(BASE_TAG_FOLDER):
-			last = max(held[launchpad.store.HOUR].get(ln) or [0])
+			last = max([h for h in held[launchpad.store.HOUR].get(ln, ()) if h < back] or [0])
 			def wanted(table, start):
 				start = long(system.date.toMillis(start)) // 1000 * 1000
 				if start <= last or start in held[table].get(ln, ()):
 					return False
+				if table == launchpad.store.SHIFT and [h for h in held[table].get(ln, ()) if start <= h < start + 8 * 3600000]:
+					return False  # one of the line's own began in it
 				added[table] += 1
 				return True
 			launchpad.oee.makeHistory(ln, tx, wanted)

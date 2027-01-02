@@ -1056,7 +1056,12 @@ def _freshHistory(reporter, maxAgeHours=3):
 	if existing and drawableHistory():
 		# A tag the first seeding missed is still empty behind its live samples; this fills only those.
 		late = 0
-		if not _isOee():
+		if _isOee():
+			# The gateway may have been back for a while: a gap behind it is filled, and a row missing now is opened.
+			late = sum(launchpad.oee.fillHistory().values())
+			if late:
+				return "%d rows added for the time the gateway was off" % late
+		else:
 			_awaitRegistration(reporter)
 			late = launchpad.init.backfill().get("rows", 0)
 		return "already current (%d rows in the last %d hours)%s" % (
