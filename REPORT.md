@@ -1,6 +1,11 @@
 REVIEWFIX: IN PROGRESS
 
-**02/01/2027: the product fix is ready and can be reviewed:** 3dee134d2aaf3b23f572e903e644657b3d590324 on `cloud/finish`, where the whole gate is running. It takes the place of 754dbe3f9f4e2886147d3c39eaa1396b62dfb6ed: the one change to the product since is that Edge's file store, in both projects, swaps a file in whole. It wrote over it in place, and a gateway killed in that moment could lose a day's record. The third candidate will be `cloud/rc-3.5.0-c`. If the gate finds something, the commit here changes.
+**02/01/2027: the product fix is ready and can be reviewed:** 95f7b1b821a37e61fb921cf5da7d1d594f836b31 on `cloud/finish`, where the whole gate is running. It takes the place of 754dbe3f9f4e2886147d3c39eaa1396b62dfb6ed and 3dee134d2aaf3b23f572e903e644657b3d590324. Two changes to the product since the first of them, both found by the gate:
+
+- Edge's file store, in both projects, swaps a file in whole. It wrote over it in place, and a gateway killed in that moment could lose a day's record.
+- A PLC counter that goes back to zero in the moment the line starts is not counted twice.
+
+The stop suite has passed twice on each edition at this commit's code. The third candidate will be `cloud/rc-3.5.0-c`. If the gate finds something, the commit here changes.
 
 What to expect of it:
 
