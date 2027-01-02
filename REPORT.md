@@ -1,6 +1,20 @@
 REVIEWFIX: IN PROGRESS
 
-**02/01/2027:** the review of the second candidate, a3b7973, passed the decimals and the upgrade and holds the release on how the record of a shift is kept. That is being put right on `cloud/finish`; the third candidate will be `cloud/rc-3.5.0-c`. What follows describes the second.
+**02/01/2027: the product fix is ready and can be reviewed:** 754dbe3f9f4e2886147d3c39eaa1396b62dfb6ed on `cloud/finish`. The whole gate is running at that commit now; the third candidate will be `cloud/rc-3.5.0-c`. If the gate finds something, the commit here changes.
+
+What to expect of it:
+
+- **A start inside an hour, a shift or a day.** The row goes on: start, starting counts, rates and change times stay, and what is counted after is added. That holds over a stop and a kill in one shift, with the PLC's counter back at zero. Line View's hour, shift and day go on too, within a minute of the start. Nothing is made up for the time off. What was counted after the last whole minute before a stop, less than a minute of it, is not kept.
+- **A start in a later hour or shift.** The new rows are there within a minute, without Setup, also when the shift before has the same name and after three days off. A shift that was cut off is closed with its own figures. Its end is the last moment it was counted, which is a real time and not a made-up one. Open rows from v3.4.1 hold no figures and are left as they are.
+- **Setup** opens a row that is missing. It fills the gap before the last start even when the gateway has been back for a while, and leaves an hour it ran in alone.
+- **A shift switched off and on twice within a minute**, by tag or in Settings, has one open row.
+- **Manage Rates.** One cause was found for a delete that took a rate that was not clicked: the scripts of two quick clicks run at the same time, and the form followed the table's selection. The question could also still show the name before. It names a rate only while the form is on it.
+- **The rate left in the list** was not a lost delete. A test that failed had not taken its own rate out. The tests clean up when they fail now.
+- **Script errors during a stop** come from two scripts of the tag type, unchanged since v3.4.1: Ignition takes the tags away under them while they run, and they read nothing. They write nothing. The stop test allows those two and no other. Changing them would change the tag definitions of every gateway for no gain.
+
+Already run on both editions, on builds up to this one: install, setup and oee suites, the stop suite, and three days off with a shifted clock.
+
+What follows describes the second candidate.
 
 Reviewed candidate: a3b797395cdcba71a47e6bb238c495a92834e7e6
 
