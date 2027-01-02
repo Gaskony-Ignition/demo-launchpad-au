@@ -147,6 +147,17 @@ for (const [line, how] of [['Line 4', 'by its tag'], ['Line 5', 'in Settings']])
   }, { serial: true });
 }
 
+if (EDGE) test('OEE: a day file is replaced whole, so a gateway killed in the middle of a write keeps it', async () => {
+  // A second name for the file as it is now. Written in place, the change would show under both; replaced, the old one stays.
+  const inside = (c) => execFileSync('docker', ['exec', '-u', 'ignition', t.CONTAINER, 'sh', '-c', `cd /usr/local/bin/ignition/data/launchpad-oee/hour && f=$(ls *.json | tail -1) && ${c}`], { encoding: 'utf8' });
+  await becomes('the middle of a minute', () => new Date().getSeconds(), (v) => v > 12 && v < 50, 30000);
+  inside('ln -f "$f" ../held && md5sum ../held > ../sum');
+  try {
+    await becomes('the file written again', () => inside('cmp -s "$f" ../held && echo same || echo other').trim(), 'other', 75000);
+    same(inside('md5sum -c ../sum 2>&1 || true').trim(), '../held: OK', 'the file as it was');
+  } finally { inside('rm -f ../held ../sum'); }
+}, { serial: true });
+
 test('OEE route: initTables leaves existing tables alone; seedHistory replaces the history', async () => {
   const before = EDGE ? 0 : await one('OEE', HOUR);
   same((await act('OEE', 'initTables')).skipped, 'OEE tables already present', 'initTables');

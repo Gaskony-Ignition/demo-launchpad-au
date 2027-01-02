@@ -3,8 +3,11 @@ launchpad.store - the OEE records, in SQL or, on Edge, as JSON files in the gate
 Callers name the table, the match and the columns; the SQL is generated from that.
 """
 
+from java.io import File, FileOutputStream
+from java.lang import String
 from java.lang import System as JSystem
 from java.lang import Throwable as JThrowable
+from java.nio.file import Files, StandardCopyOption
 from java.util import Date as JDate
 from java.util.concurrent.locks import ReentrantLock
 
@@ -118,8 +121,20 @@ def _read(path):
 		return []
 
 
+def _writeWhole(path, text):
+	"""Write a file beside the one it replaces and swap it in, so that a gateway killed meanwhile leaves the one or the other."""
+	beside = File(path + ".new")
+	out = FileOutputStream(beside)
+	try:
+		out.write(String(text).getBytes("UTF-8"))
+		out.getFD().sync()
+	finally:
+		out.close()
+	Files.move(beside.toPath(), File(path).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+
+
 def _write(path, rows):
-	system.file.writeFile(path, system.util.jsonEncode(rows, 0))
+	_writeWhole(path, system.util.jsonEncode(rows, 0))
 
 
 def _partitionOf(table, row):
@@ -210,7 +225,6 @@ def _fileInsert(table, row):
 
 
 def _dayFiles(table):
-	from java.io import File
 	d = File(_stagedRoot() + "/" + table)
 	names = d.list()
 	if names is None:
@@ -226,7 +240,6 @@ _DAYS_KEPT = 62
 
 def _dayRows(path):
 	"""Return a day file's rows, from memory while the file is unchanged. They are shared: do not change them."""
-	from java.io import File
 	f = File(path)
 	stamp = (f.lastModified(), f.length())
 	held = _DAYS.get(path)
@@ -426,7 +439,6 @@ def deleteAll(table, tx=None):
 	if _noDatabase():
 		_LOCK.lock()
 		try:
-			from java.io import File
 			_name, tsColumn = TABLES[table]
 			if tsColumn is None:
 				_write(_path(table), [])
@@ -535,7 +547,6 @@ def seedBegin():
 	if not _noDatabase():
 		return system.db.beginTransaction(database=launchpad.oee.db(),
 		                                  timeout=300000)
-	from java.io import File
 	stage = root() + ".rebuilding"
 	_deleteTree(File(stage))
 	for sub in ("", "/" + HOUR, "/" + SHIFT):
@@ -554,7 +565,6 @@ def seedCommit(handle):
 	if not _noDatabase():
 		system.db.commitTransaction(handle)
 		return
-	from java.io import File
 	live, stage = File(root()), File(handle)
 	old = File(root() + ".replaced")
 	_deleteTree(old)
@@ -572,7 +582,6 @@ def seedRollback(handle):
 	if not _noDatabase():
 		system.db.rollbackTransaction(handle)
 		return
-	from java.io import File
 	_STAGE["root"] = None
 	_deleteTree(File(handle))
 
@@ -602,7 +611,6 @@ DEFAULT_RATE = {"rate_name": "default", "uom": "units", "target_rate": 15,
 
 def ready():
 	"""Return True if the store can hold records (file store: directories and default rate exist)."""
-	from java.io import File
 	if not _noDatabase():
 		return True
 	return (File(root() + "/" + SHIFT).exists()
@@ -614,7 +622,6 @@ def ensure():
 	"""Create the file store directories and default rate; does nothing on SQL."""
 	if not _noDatabase():
 		return u"tables are the database's"
-	from java.io import File
 	for sub in ("", "/" + HOUR, "/" + SHIFT):
 		File(root() + sub).mkdirs()
 	if not [r for r in _read(_path(RATE))
@@ -927,7 +934,6 @@ def _tableColumns(table):
 
 def mirrorFromSql(scratchRoot):
 	"""Copy every OEE record from SQL into a file store at scratchRoot; return row counts per table."""
-	from java.io import File
 	_deleteTree(File(scratchRoot))
 	for sub in ("", "/" + HOUR, "/" + SHIFT):
 		File(scratchRoot + sub).mkdirs()
@@ -1043,7 +1049,6 @@ def parity(lineName="", tagFolder=None, hours=720):
 						break
 			results.append(row)
 	finally:
-		from java.io import File
 		_forceFile(False)
 		_deleteTree(File(scratch))
 

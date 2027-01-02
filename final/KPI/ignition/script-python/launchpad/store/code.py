@@ -4,8 +4,11 @@ The file path (Edge has no database) returns the same columns in the same order 
 Tables are whole files under data/launchpad-kpi/; new ids are MAX + 1.
 """
 
+from java.io import File, FileOutputStream
+from java.lang import String
 from java.lang import System as JSystem
 from java.lang import Throwable as JThrowable
+from java.nio.file import Files, StandardCopyOption
 from java.util.concurrent.locks import ReentrantLock
 
 LOG = system.util.getLogger("launchpad.store")
@@ -52,8 +55,20 @@ def _read(table):
 		return []
 
 
+def _writeWhole(path, text):
+	"""Write a file beside the one it replaces and swap it in, so that a gateway killed meanwhile leaves the one or the other."""
+	beside = File(path + ".new")
+	out = FileOutputStream(beside)
+	try:
+		out.write(String(text).getBytes("UTF-8"))
+		out.getFD().sync()
+	finally:
+		out.close()
+	Files.move(beside.toPath(), File(path).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+
+
 def _write(table, rows):
-	system.file.writeFile(_path(table), system.util.jsonEncode(rows, 0))
+	_writeWhole(_path(table), system.util.jsonEncode(rows, 0))
 
 
 def _nextId(rows):
@@ -82,7 +97,6 @@ def ensure():
 	"""Seed empty tables from SEED; no-op on a gateway with a database."""
 	if not _noDatabase():
 		return u"tables are the database's"
-	from java.io import File
 	File(root()).mkdirs()
 	made = []
 	_LOCK.lock()

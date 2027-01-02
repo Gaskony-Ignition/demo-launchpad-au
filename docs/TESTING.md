@@ -128,6 +128,7 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | `setupShifts` | WebDev `lp_init` | `tests/setup.js` setupShifts puts a changed roster back, and only what changed | standard, edge |
 | `resetDemoTags`, `initDemoTags` | WebDev `lp_init` | `tests/setup.js` resetDemoTags zeroes the run times, and initDemoTags fills in the day so far | standard, edge |
 | A shift switched off and on twice within a minute | Shift Schedule, tag event and scheduled scripts | `tests/setup.js` a shift switched off and on twice within a minute, by its tag and in Settings, has one open row again | standard, edge |
+| Kill an Edge gateway while it writes a day's record | The file store | `tests/setup.js` a day file is replaced whole, so a gateway killed in the middle of a write keeps it | edge |
 | `heal` | WebDev `lp_init` | `tests/setup.js` heal restarts an interval whose anchor is wrong, and leaves a healthy one; heal opens the row of an hour that has none, and opens that of a shift in progress again | standard, edge |
 | `initTables`, `seedHistory` | WebDev `lp_init` | `tests/setup.js` initTables leaves existing tables alone; seedHistory replaces the history | standard, edge |
 | `status`, `initDashboard` | WebDev `kpi_init` | `tests/setup.js` status and initDashboard find the dashboards already there | standard, edge |
