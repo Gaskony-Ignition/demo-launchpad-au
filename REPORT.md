@@ -1,4 +1,8 @@
-REVIEWFIX: DONE a3b797395cdcba71a47e6bb238c495a92834e7e6
+REVIEWFIX: IN PROGRESS
+
+**02/01/2027:** the review of the second candidate, a3b7973, passed the decimals and the upgrade and holds the release on how the record of a shift is kept. That is being put right on `cloud/finish`; the third candidate will be `cloud/rc-3.5.0-c`. What follows describes the second.
+
+Reviewed candidate: a3b797395cdcba71a47e6bb238c495a92834e7e6
 
 # Release candidate 3.5.0, second
 
