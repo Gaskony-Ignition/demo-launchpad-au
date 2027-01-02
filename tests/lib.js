@@ -103,16 +103,18 @@ async function choose(page, dropdown, option) {
   await item.click();
   await item.waitFor({ state: 'hidden' });
 }
-// Give the three shifts of a line that begin on one day, seeded at 06:00, 14:00 and 22:00, what each has made.
-const setShifts = async (line, midnight, made) => {
+// Give the three shifts of a line that begin on one day, seeded at 06:00, 14:00 and 22:00, the figures given, by column.
+const setShifts = async (line, midnight, figures) => {
   const starts = [6, 14, 22].map((h) => new Date(midnight).setHours(h, 0, 0, 0)); const had = [];
   for (const [i, start] of starts.entries()) {
     if (EDGE) {
       const d = new Date(start); const file = `launchpad-oee/shift/${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
-      editStore(file, (rows) => { const r = rows.find((x) => x.line_name === line && x.shift_start === start); had.push(r.shift_production_count); r.shift_production_count = made[i]; });
+      editStore(file, (rows) => { const r = rows.find((x) => x.line_name === line && x.shift_start === start); had.push(Object.fromEntries(Object.keys(figures[i]).map((k) => [k, r[k]]))); Object.assign(r, figures[i]); });
     } else {
-      had.push((await sql('OEE', 'SELECT CAST(shift_production_count AS REAL) FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift_start = ?', [line, start]))[0][0]);
-      await ask({ update: 'UPDATE ex_launchpad_oee_shift SET shift_production_count = ? WHERE line_name = ? AND shift_start = ?', args: [made[i], line, start], db: 'OEE' });
+      const keys = Object.keys(figures[i]);
+      const [row] = await sql('OEE', `SELECT ${keys.map((k) => `CAST(${k} AS REAL)`).join(', ')} FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift_start = ?`, [line, start]);
+      had.push(Object.fromEntries(keys.map((k, n) => [k, row[n]])));
+      await ask({ update: `UPDATE ex_launchpad_oee_shift SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE line_name = ? AND shift_start = ?`, args: [...Object.values(figures[i]), line, start], db: 'OEE' });
     }
   }
   return had;

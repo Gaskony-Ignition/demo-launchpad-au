@@ -996,7 +996,7 @@ def _seed(step, report, reporter, history):
 		report["history"] = "skipped"
 	# Re-anchor a running demo rather than resetting it to zero.
 	if _demoInitialised():
-		step("demoTags", lambda: launchpad.oee.healAnchors(LOG),
+		step("demoTags", lambda: launchpad.oee.checkCounters(LOG),
 		     "checking the demo counters")
 	else:
 		step("resetDemoTags", launchpad.oee.resetDemoTags,

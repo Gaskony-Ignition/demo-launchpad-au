@@ -127,7 +127,8 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | `parity` | WebDev `lp_init` | `tests/setup.js` parity finds the file store and the database in agreement | standard, edge |
 | `setupShifts` | WebDev `lp_init` | `tests/setup.js` setupShifts puts a changed roster back, and only what changed | standard, edge |
 | `resetDemoTags`, `initDemoTags` | WebDev `lp_init` | `tests/setup.js` resetDemoTags zeroes the run times, and initDemoTags fills in the day so far | standard, edge |
-| `heal` | WebDev `lp_init` | `tests/setup.js` heal restarts an interval whose anchor is wrong, and leaves a healthy one | standard, edge |
+| A shift switched off and on twice within a minute | Shift Schedule, tag event and scheduled scripts | `tests/setup.js` a shift switched off and on twice within a minute has one open row again | standard, edge |
+| `heal` | WebDev `lp_init` | `tests/setup.js` heal restarts an interval whose anchor is wrong, and leaves a healthy one; heal opens the row of an hour that has none, and opens that of a shift in progress again | standard, edge |
 | `initTables`, `seedHistory` | WebDev `lp_init` | `tests/setup.js` initTables leaves existing tables alone; seedHistory replaces the history | standard, edge |
 | `status`, `initDashboard` | WebDev `kpi_init` | `tests/setup.js` status and initDashboard find the dashboards already there | standard, edge |
 | `backfill` | WebDev `kpi_init` | `tests/setup.js` backfill leaves seeded history alone, and with force writes it again | standard, edge |
@@ -136,8 +137,9 @@ In the Test column, the words after the path are the test's name. Where a row ha
 | `repairBackfill` | WebDev `kpi_init` | `tests/setup.js` repairBackfill moves misfiled samples to their column | standard, edge |
 | A config scan of the gateway | Gateway | `tests/setup.js` a config scan disturbs nothing: no tag restarts and no script fails | standard, edge |
 | Demo Self Heal, every minute: a wrong anchor | Gateway scheduled script | `tests/rollover.js` every minute: the self-heal puts a wrong anchor right | rollover, edge-rollover |
-| Demo Self Heal, every minute: the hour and shift in progress | Gateway scheduled script | `tests/stop.js` the shift and the hour the gateway came back in get rows of their own | stop, edge-stop |
-| Stop the gateway in the middle of a shift, and start it in a later one | Gateway, with its shutdown script | `tests/stop.js` back after the end of the shift, its row holds what was counted up to the stop, and no end; the next shift of the same name closes its own row, and leaves the one that was cut off | stop, edge-stop |
+| Demo Self Heal, every minute: the hour and shift in progress | Gateway scheduled script | `tests/stop.js` the shift and the hour the gateway came back in have rows of their own within a minute | stop, edge-stop |
+| Stop the gateway in the middle of a shift, and start it in a later one | Gateway | `tests/stop.js` back after the end of the shift, its row is closed at the last moment it was counted, with its own figures; the next shift of the same name has its own row, and leaves the one that was cut off | stop, edge-stop |
+| Stop or kill the gateway and start it in the same shift, hour and day | Gateway | `tests/stop.js` a stop and a kill in the middle of a shift, an hour and a day: each goes on, with nothing made up for the time off; Production Summary shows the shift, the hour and the day that went on | stop, edge-stop |
 | Scheduled Script, the purge at midnight | Gateway scheduled script | `tests/rollover.js` midnight purges rows older than 335 days and keeps the rest | rollover, edge-rollover |
 | A shift changes | Tag event script | `tests/rollover.js` a shift change closes the row of the old shift and opens one for the new, on every line | rollover, edge-rollover |
 | Read live hours beside seeded ones | OEE, every page | `tests/rollover.js` the pages can read the live hours beside the seeded ones | rollover, edge-rollover |

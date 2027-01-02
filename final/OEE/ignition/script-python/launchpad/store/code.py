@@ -480,6 +480,51 @@ def shiftRows(lineName, shift, since):
 	return [(long(_millis(start)), end is None) for start, end in found]
 
 
+def figures(table, match, columns):
+	"""Return the numbers in those columns of the row `match` finds, 0 for one that is empty; None where there is no row."""
+	if _noDatabase():
+		for day in _searchDays(table, match):
+			for row in _read(_path(table, day)):
+				if _matches(row, match):
+					return [float(row.get(column) or 0) for column in columns]
+		return None
+	where, params = _whereSql(match)
+	found = system.db.runPrepQuery("SELECT %s FROM %s WHERE %s" % (", ".join(["CAST(%s AS REAL)" % c for c in columns]), sqlName(table), where),
+	                               params, database=launchpad.oee.db())
+	return [float(found[0][i] or 0) for i in range(len(columns))] if len(found) else None
+
+
+def hoursTogether(lineName, since, before):
+	"""Return [made, target, rejects, seconds running, elapsed, down, idle] of the line's hours from `since`, and before `before`, added up."""
+	COLUMNS = ["hour_production_count", "target_production_count", "hour_reject_count", "hour_seconds_running", "hour_seconds_elapsed",
+	           "hour_down_seconds", "hour_idle_seconds"]
+	if _noDatabase():
+		rows = [r for r in _rowsBetween(HOUR, _millis(since), _millis(before) - 1) if r.get("line_name") == lineName]
+		return [sum([float(r.get(column) or 0) for r in rows]) for column in COLUMNS]
+	found = system.db.runPrepQuery(
+		"SELECT %s FROM %s WHERE line_name = ? AND hour_timestamp >= ? AND hour_timestamp < ?" % (
+			", ".join(["CAST(SUM(%s) AS REAL)" % column for column in COLUMNS]), sqlName(HOUR)),
+		[lineName, since, before], database=launchpad.oee.db())
+	return [float(found[0][i] or 0) for i in range(len(COLUMNS))]
+
+
+def openShifts():
+	"""Return [(line, shift, start in ms, last counted in ms)] of the shift rows that have figures and no end."""
+	if _noDatabase():
+		# One cut off is in the newest files, however long the gateway was off.
+		_LOCK.lock()
+		try:
+			found = [(r.get("line_name"), r.get("shift"), r["shift_start"], r.get("utc_timestamp")) for day in _dayFiles(SHIFT)[-3:]
+			         for r in _dayRows(_path(SHIFT, day)) if r.get("shift_end") is None and r.get("shift_seconds_elapsed")]
+		finally:
+			_LOCK.unlock()
+	else:
+		found = [tuple(r) for r in system.db.runPrepQuery(
+			"SELECT line_name, shift, shift_start, utc_timestamp FROM %s WHERE shift_end IS NULL AND shift_seconds_elapsed > ?" % sqlName(SHIFT),
+			[0], database=launchpad.oee.db())]
+	return [(line, shift, long(_millis(start)), long(_millis(counted))) for line, shift, start, counted in found if counted is not None]
+
+
 def addBegin():
 	"""Start adding many rows to what is there; return the transaction, or None where the store is files."""
 	return None if _noDatabase() else system.db.beginTransaction(database=launchpad.oee.db(), timeout=300000)
@@ -943,20 +988,21 @@ def parity(lineName="", tagFolder=None, hours=720):
 		                 u"is the only one that runs here")}
 
 	folder = tagFolder or launchpad.oee.BASE_TAG_FOLDER
-	# Stop at the top of the hour: the live engine rewrites the current hour every tick.
+	# The rows of the hour and the shift in progress are brought up to date every minute: stop before the hour, and for whole
+	# days and shifts a day earlier.
 	now = system.date.now()
-	end = system.date.setTime(now, system.date.getHour24(now), 0, 0)
+	end = system.date.addSeconds(system.date.setTime(now, system.date.getHour24(now), 0, 0), -1)
+	dayBefore = system.date.addHours(end, -24)
 	start = system.date.addHours(end, -int(hours))
 	scratch = root() + ".parity"
 	mirrored = mirrorFromSql(scratch)
 
 	cases = [
-		("dailyStats", lambda: dailyStats(lineName, folder, start, end)),
+		("dailyStats", lambda: dailyStats(lineName, folder, start, dayBefore)),
 		("hourlyStats", lambda: hourlyStats(lineName, folder, start, end)),
 		("hourlyStatsAverage",
 		 lambda: hourlyStatsAverage(lineName, folder, start, end)),
-		# Not the shift in progress: its row is brought up to date every minute.
-		("shiftStats", lambda: shiftStats(lineName, folder, start, system.date.addHours(end, -24))),
+		("shiftStats", lambda: shiftStats(lineName, folder, start, dayBefore)),
 		("selectRates", lambda: selectRates()),
 		("rateData", lambda: rateData("default")),
 	]
@@ -1000,6 +1046,6 @@ def parity(lineName="", tagFolder=None, hours=720):
 	        "window": {"hours": hours, "line": lineName or "(all)",
 	                   "tagFolder": folder,
 	                   "endsAt": system.date.format(end, "yyyy-MM-dd HH:mm:ss"),
-	                   "note": "ends at the top of the hour - the hour in "
-	                           "progress is still being written"},
+	                   "note": "ends before the hour in progress, and for days and shifts a day earlier: those are "
+	                           "still being written"},
 	        "results": results}

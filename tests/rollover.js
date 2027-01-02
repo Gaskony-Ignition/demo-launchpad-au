@@ -47,7 +47,10 @@ test('before: every line has a row for the hour and the shift in progress, and a
 
 test('every minute: the self-heal puts a wrong anchor right', async () => {
   ok(planted, 'no wrong anchor was planted');
-  await becomes('the anchor back at the counter', async () => Math.abs(await tag('OEE/Demo/Line 3/DayOee/StartCounter') - await tag('OEE/Demo/Line 3/Plc/ProductionCounter')) < 200, true, until(at(23, 55)) + 20000);
+  // The day goes on from what its hours had, as they were recorded.
+  const sum = async () => (EDGE ? t.stored(`launchpad-oee/hour/${day(at(0, 0))}.json`).filter((r) => r.line_name === 'Line 3').reduce((a, r) => a + r.hour_production_count, 0)
+    : (await sql('OEE', "SELECT SUM(hour_production_count) FROM ex_launchpad_oee_hour WHERE line_name = 'Line 3' AND hour_timestamp >= ?", [at(0, 0)]))[0][0]);
+  await becomes('the day at what its hours add up to', async () => Math.abs(await tag('OEE/Demo/Line 3/DayOee/ProductionCount') - await sum()) < 40, true, until(at(23, 55)) + 20000);
 }, plant);
 
 test('a shift change closes the row of the old shift and opens one for the new, on every line', async () => {

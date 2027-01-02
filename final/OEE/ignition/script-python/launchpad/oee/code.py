@@ -1,5 +1,8 @@
 """OEE project library: demo tag setup, shift and hour records, history seeding and repair."""
 
+from java.lang import System, Thread
+from java.util.concurrent.locks import ReentrantLock
+
 DATABASE_NAME = "OEE"
 
 def db():
@@ -295,6 +298,9 @@ def initDemoTags():
 	openCurrentRows()
 
 
+_ROWS, _NOTES = ReentrantLock(), ReentrantLock()  # opening a row; the notes of the intervals that began again
+
+
 def _hourOf(moment):
 	"""Return the start of the hour a time is in; hour rows are kept under it, whatever second the interval began."""
 	return system.date.fromMillis(system.date.toMillis(
@@ -302,7 +308,7 @@ def _hourOf(moment):
 
 
 def recordHourStart(hour, startTime, lineName, lineValue ):
-	"""Insert the opening row for an hour; does nothing if lineValue is None."""
+	"""Insert the opening row for an hour; does nothing if lineValue is None, or if the hour has its row already."""
 	if lineValue is None:
 		return
 	params = []
@@ -338,17 +344,83 @@ def recordHourStart(hour, startTime, lineName, lineValue ):
 	params.append(round(lineValue["Config"]["TargetRate"],2))
 	params.append(system.date.format(now,"yyyy-MM-dd HH:mm:ss" ))
 
-	# upsert: the interval can start twice in one hour, after a restart or a repaired anchor.
-	launchpad.store.upsert(launchpad.store.HOUR,
-	                       [("line_name", launchpad.store.EQ, lineName),
-	                        ("hour_timestamp", launchpad.store.EQ, _hourOf(startTime))],
-	                       HOUR_START_COLUMNS, params)
+	# The interval can start twice in one hour, after a restart or a repaired anchor: the row that is there is the record of it.
+	hourStart = _hourOf(startTime)
+	_ROWS.lock()
+	try:
+		if long(system.date.toMillis(hourStart)) not in launchpad.store.starts(launchpad.store.HOUR, hourStart).get(lineName, ()):
+			launchpad.store.insert(launchpad.store.HOUR, HOUR_START_COLUMNS, params)
+	finally:
+		_ROWS.unlock()
 	
 
 
 def _date(value):
 	"""Return a time read as part of a whole line, where it is a number of ms, as a date; None stays None."""
 	return system.date.fromMillis(long(value)) if isinstance(value, (int, long, float)) else value
+
+
+def _notes(change=None):
+	"""Return what is known of the intervals that began again, after change(notes) if given: {row: [began, earlier figures, gone on]}."""
+	# In the Java system properties: they last as long as the gateway runs, as the tags' counting does, and a project saved
+	# meanwhile does not clear them.
+	_NOTES.lock()
+	try:
+		notes = system.util.jsonDecode(System.getProperty("launchpad.oee.earlier") or "{}")
+		if change:
+			change(notes)
+			System.setProperty("launchpad.oee.earlier", system.util.jsonEncode(notes))
+		return notes
+	finally:
+		_NOTES.unlock()
+
+
+def _note(key, began, earlier, goneOn):
+	def change(notes):
+		# One for each line and interval is enough: the row before it is closed.
+		for old in [k for k in notes.keys() if k.rsplit(" ", 1)[0] == key.rsplit(" ", 1)[0]]:
+			del notes[old]
+		notes[key] = [began, earlier, goneOn]
+	_notes(change)
+
+
+def _earlier(table, row, columns, elapsed):
+	"""Return (what the row had before the tags began counting again, the seconds their start time is early by); zeros where they did not."""
+	# A restart, a line switched off and on and a repaired anchor each start the tags from nothing in the middle of an hour or
+	# shift. The row goes on: what it had is added to what the tags count from there.
+	nothing = [0] * 7
+	lineName, start = row[0][2], long(system.date.toMillis(row[-1][2] if table == launchpad.store.HOUR else row[2][2]))
+	held = launchpad.store.figures(table, row, columns[-7:])
+	interval = "HourOee" if table == launchpad.store.HOUR else "ShiftOee"
+	tag = system.tag.readBlocking(["%s/%s/%s/StartTime" % (BASE_TAG_FOLDER, lineName, interval)])[0]
+	if held is None or tag.value is None:
+		return nothing, 0
+	began = long(system.date.toMillis(tag.value))
+	if began < start + 1000:
+		return nothing, 0  # they have counted all of it
+	key = "%s %s %d" % (table, lineName, start)
+	known = _notes().get(key)
+	if not known or known[0] != began or held[4] > known[1][4] + elapsed + 5:
+		known = [began, held, False]
+		_note(key, *known)
+	# The tag type starts an interval at the whole minute; until the second it did so the gateway was off.
+	late = 0 if known[2] else (long(system.date.toMillis(tag.timestamp)) - began) // 1000
+	return list(known[1]), late if 0 < late < 75 else 0
+
+
+def _withEarlier(table, row, columns, figures, start, now):
+	"""Return the figures with what the row had before the tags began counting again added to them."""
+	# Both column lists end with: OEE, A, P, Q, U, made, target, rejects, running, elapsed, down, idle.
+	earlier, late = _earlier(table, row, columns, figures[-3])
+	if not earlier[4]:
+		return figures
+	made, target, rejects, running, elapsed, down, _idle = [a + b for a, b in zip(earlier, figures[-7:])]
+	elapsed = max(min(elapsed - late, system.date.secondsBetween(start, now)), running + down, 1)
+	a, p = 1.0 * running / elapsed, min(made / target, 1) if target else 1
+	q = max(made - rejects, 0) / made if made else 1
+	counts = [made, target, rejects, running, elapsed, down, elapsed - running - down]
+	return (figures[:-12] + [a * p * q, a, p, q, 1.0 * (running + down) / elapsed]
+	        + [int(n) if n == int(n) else n for n in counts])
 
 
 def _hourFigures(lineValue, hourStartTime, now):
@@ -406,11 +478,10 @@ def recordHourEnd(lineName,  lineValue, hourStartTime):
 
 
 def _updateHour(lineName, lineValue, hourStartTime, now):
-	launchpad.store.update(
-		launchpad.store.HOUR,
-		[("line_name", launchpad.store.EQ, lineName),
-		 ("hour_timestamp", launchpad.store.EQ, _hourOf(hourStartTime))],
-		HOUR_END_COLUMNS, _hourFigures(lineValue, hourStartTime, now))
+	hour = _hourOf(hourStartTime)
+	row = [("line_name", launchpad.store.EQ, lineName), ("hour_timestamp", launchpad.store.EQ, hour)]
+	figures = _withEarlier(launchpad.store.HOUR, row, HOUR_END_COLUMNS, _hourFigures(lineValue, hourStartTime, now), hour, now)
+	launchpad.store.update(launchpad.store.HOUR, row, HOUR_END_COLUMNS, figures)
 
 
 def _countAtRate(linePath, intervals, rate, rateName):
@@ -428,7 +499,6 @@ def _countAtRate(linePath, intervals, rate, rateName):
 
 	def watch():
 		# The timer script reads, adds a second and writes back, once a second; three looks in a row clear of it will do.
-		from java.lang import Thread
 		clear = 0
 		while clear < 3:
 			Thread.sleep(1000)
@@ -524,7 +594,8 @@ def _updateShift(shift, lineName, lineValue, shiftStart, now, end=None):
 	row = _openShift(shift, lineName, shiftStart, lineValue["Schedule"][str(shift)]["StartTime"])
 	if row is None:
 		return
-	columns, params = SHIFT_PROGRESS_COLUMNS, _shiftFigures(lineValue, now)
+	columns = SHIFT_PROGRESS_COLUMNS
+	params = _withEarlier(launchpad.store.SHIFT, row, columns, _shiftFigures(lineValue, now), row[2][2], now)
 	if end is not None:
 		columns, params = columns + ["shift_end"], params + [end]
 	launchpad.store.update(launchpad.store.SHIFT, row, columns, params)
@@ -541,7 +612,7 @@ def recordProgress():
 	"""Bring the rows of the hour and the shift in progress up to date, so that a stopped gateway leaves what was counted."""
 	for lineName in getLineNames(BASE_TAG_FOLDER):
 		lineValue = system.tag.readBlocking(["%s/%s" % (BASE_TAG_FOLDER, lineName)])[0].value
-		if lineValue is None:
+		if lineValue is None or not lineValue["Enabled"]:
 			continue
 		now = system.date.now()
 		# Only an interval the tags are in themselves: one missed while the gateway was off is for healAnchors to start.
@@ -554,10 +625,137 @@ def recordProgress():
 			_updateShift(shift, lineName, lineValue, began, now)
 
 
+def checkCounters(logger):
+	"""Put a wrong counter right, and write down what has been counted: after an upgrade a restart follows."""
+	healed = healAnchors(logger)
+	recordProgress()
+	return healed
+
+
+def everyMinute(logger):
+	"""Put right what a stopped gateway missed, and bring the rows of the hour and the shift in progress up to date."""
+	healAnchors(logger)
+	goOn(logger)
+	recordProgress()
+	closeCutOff()
+
+
+def _rateRow(name, rate, figures):
+	"""Return the rate history row of what was counted before, at the one rate that gives its target."""
+	_made, target, _rejects, running, elapsed, down, idle = figures
+	return [name, 60.0 * target / running if running else float(rate), int(elapsed), int(running), int(down), int(idle)]
+
+
+def goOn(logger):
+	"""Put the hour, shift and day tags that began again in the middle back to what the rows had, with what was counted since added."""
+	HEADERS = ["RateName", "RateValue", "SecondsElapsed", "SecondsRunning", "SecondsFaulted", "SecondsIdle"]
+	LEAVES = ("StartTime", "StartCounter", "StartReject", "SecondsElapsed", "RunSeconds", "DownSeconds", "TargetRateHistory")
+	LINE = ("Enabled", "Plc/State", "Plc/ProductionCounter", "Plc/RejectCounter", "Config/OutfeedFactor", "Config/RejectFactor",
+	        "Config/TargetRate", "Config/RateName", "Schedule/CurrentShift")
+	plans, writes = [], []
+	for lineName in getLineNames(BASE_TAG_FOLDER):
+		base = "%s/%s/" % (BASE_TAG_FOLDER, lineName)
+		now = system.date.now()
+		read = system.tag.readBlocking([base + leaf for leaf in LINE]
+		                               + ["%s%sOee/%s" % (base, iv, leaf) for iv in ("Hour", "Shift", "Day") for leaf in LEAVES])
+		enabled, state, raw, rawReject, factor, rejectFactor, rate, rateName, shift = [v.value for v in read[:9]]
+		tags = dict([(iv, read[9 + 7 * n:16 + 7 * n]) for n, iv in enumerate(("Hour", "Shift", "Day"))])
+		# One that began this moment is not settled yet: the next minute will do.
+		if not enabled or None in [t[0].value for t in tags.values()] or min([system.date.secondsBetween(t[0].timestamp, now) for t in tags.values()]) < 5:
+			continue
+		hour, day = _hourOf(now), system.date.fromMillis(system.date.toMillis(system.date.setTime(now, 0, 0, 0)) // 1000 * 1000)
+		rows = {"Hour": (launchpad.store.HOUR, [("line_name", launchpad.store.EQ, lineName), ("hour_timestamp", launchpad.store.EQ, hour)], HOUR_END_COLUMNS, hour)}
+		if shift:
+			roster = system.tag.readBlocking(["%sSchedule/%s/StartTime" % (base, shift)])[0].value
+			row = _openShift(shift, lineName, tags["Shift"][0].value, roster)
+			if row:
+				rows["Shift"] = (launchpad.store.SHIFT, row, SHIFT_PROGRESS_COLUMNS, row[2][2])
+		counted = {}
+		for iv in ("Hour", "Shift", "Day"):
+			start, counter, reject, elapsed, running, down, history = [v.value for v in tags[iv]]
+			history = [[history.getValueAt(r, c) for c in range(6)] for r in range(history.rowCount)]
+			since = [(raw - counter) * factor, sum([h[3] / 60.0 * h[1] for h in history]), (rawReject - reject) * rejectFactor, running, elapsed, down, 0]
+			if iv == "Day":
+				# The day has no row of its own: it is its hours before this one, and this one.
+				key = "day %s %d" % (lineName, system.date.toMillis(day))
+				known = _notes().get(key)
+				if system.date.toMillis(start) < system.date.toMillis(day) + 1000 or (known and known[0] == long(system.date.toMillis(start))):
+					continue
+				before, boundary = launchpad.store.hoursTogether(lineName, day, hour), day
+				since, history = counted["Hour"]
+				late = 0
+			else:
+				counted[iv] = (since, history)
+				if iv not in rows or system.date.toMillis(start) < system.date.toMillis(rows[iv][3]) + 1000:
+					continue
+				table, row, columns, boundary = rows[iv]
+				before, late = _earlier(table, row, columns, elapsed)
+				key = "%s %s %d" % (table, lineName, system.date.toMillis(boundary))
+			if before[4] + since[4] <= elapsed + (5 if iv == "Day" else 0):
+				continue
+			since = since[:4] + [max(since[4] - late, since[3] + since[5])] + since[5:]
+			total = [x + y for x, y in zip(before, since)]
+			if before[4]:
+				history = [_rateRow(rateName, rate, before)] + history
+			if iv == "Hour":
+				counted[iv] = (total, history)
+			began = max(system.date.toMillis(now) - long(total[4]) * 1000, system.date.toMillis(boundary))
+			path = "%s%sOee/" % (base, iv)
+			writes += [(path + "StartTime", system.date.fromMillis(began)),
+			           (path + "StartCounter", raw - total[0] / (factor or 1)), (path + "StartReject", rawReject - total[2] / (rejectFactor or 1))]
+			plans.append((path, base + "Plc/State", now, int(total[3]), int(total[5]), history))
+			_note(key, long(began), [0] * 7, True)
+	if not plans:
+		return
+	system.tag.writeBlocking([path for path, _value in writes], [value for _path, value in writes])
+	# The timer script takes the earlier start for time that has just gone by, and adds it to what the line is doing now. So the
+	# seconds are written after it has, and again if it lands on top of them; three looks in a row clear of it will do.
+	clear = 0
+	for _look in range(20):
+		Thread.sleep(1000)
+		held = system.tag.readBlocking([path + leaf for path, _s, _n, _r, _d, _h in plans for leaf in ("RunSeconds", "DownSeconds", "TargetRateHistory")]
+		                               + [plan[1] for plan in plans])
+		lost = []
+		for n, (path, _state, read, running, down, history) in enumerate(plans):
+			gone = system.date.secondsBetween(read, system.date.now())
+			isRunning, isDown, rates = [v.value for v in held[3 * n:3 * n + 3]]
+			if running <= isRunning <= running + gone + 2 and down <= isDown <= down + gone + 2 and rates.rowCount >= len(history) and abs(rates.getValueAt(0, 3) - history[0][3]) < 1:
+				continue
+			state = held[3 * len(plans) + n].value
+			ran, stood = gone if state == 1 else 0, gone if state == 2 else 0
+			last = history[-1]
+			rates = history[:-1] + [[last[0], last[1], last[2] + gone, last[3] + ran, last[4] + stood, last[5] + gone - ran - stood]]
+			lost += [(path + "RunSeconds", running + ran), (path + "DownSeconds", down + stood),
+			         (path + "TargetRateHistory", system.dataset.toDataSet(HEADERS, [[r[0], float(r[1])] + [int(v) for v in r[2:]] for r in rates]))]
+		if lost:
+			system.tag.writeBlocking([path for path, _value in lost], [value for _path, value in lost])
+		clear = 0 if lost else clear + 1
+		if clear == 3:
+			break
+	logger.info("%d interval(s) go on from what their rows had: %s" % (len(plans), ", ".join([plan[0][len(BASE_TAG_FOLDER) + 1:-1] for plan in plans])))
+
+
+def closeCutOff():
+	"""Close the rows of shifts that were cut off by a stopped gateway and are over, at the last moment they were counted."""
+	now = system.date.now()
+	# Between an import and the first Setup there may be nowhere to keep a row, and no line is enabled.
+	if not [v for v in system.tag.readBlocking(["%s/%s/Enabled" % (BASE_TAG_FOLDER, line) for line in getLineNames(BASE_TAG_FOLDER)]) if v.value]:
+		return
+	for lineName, shift, start, counted in launchpad.store.openShifts():
+		if system.date.toMillis(now) - counted < 90000:
+			continue
+		held = system.tag.readBlocking(["%s/%s/Schedule/%s" % (BASE_TAG_FOLDER, lineName, leaf) for leaf in ("CurrentShift", "CurrentShiftStartTime")])
+		if None in [v.value for v in held] or (unicode(held[0].value) == unicode(shift) and start >= system.date.toMillis(held[1].value) - 60000):
+			continue
+		launchpad.store.update(launchpad.store.SHIFT, [
+			("line_name", launchpad.store.EQ, lineName), ("shift", launchpad.store.EQ, shift),
+			("shift_start", launchpad.store.EQ, system.date.fromMillis(start)), ("shift_end", launchpad.store.ISNULL, None)],
+			["shift_end"], [system.date.fromMillis(counted)])
+
+
 def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	"""Insert the opening row for a shift begun at startTime (this minute if None); does nothing if lineValue is None."""
-	# A Setup, a repair and the tag script can each come to open the same shift: the row that is there is the record of it.
-	if lineValue is None or _openShift(shift, lineName, startTime, lineValue["Schedule"][str(shift)]["StartTime"]):
+	if lineValue is None:
 		return
 	params = []
 	tagFolder = BASE_TAG_FOLDER
@@ -591,27 +789,43 @@ def recordShiftStart(shift, lineName, lineValue, startTime=None):
 	params.append(round(lineValue["Config"]["TargetRate"],2))
 	params.append(system.date.format(now,"yyyy-MM-dd HH:mm:ss" ))
 
-	# A roster switched off and on within one minute starts the same shift twice: the first row stays.
-	if not [start for start, _isOpen in launchpad.store.shiftRows(lineName, shift, startTime) if start == long(system.date.toMillis(startTime))]:
-		launchpad.store.insert(launchpad.store.SHIFT, SHIFT_START_COLUMNS, params)
+	# A Setup, a repair and the tag script can each come to open the same shift, and a roster switched off and on within one
+	# minute starts it twice: the row that is there is the record of it.
+	_ROWS.lock()
+	try:
+		if (not _openShift(shift, lineName, startTime, lineValue["Schedule"][str(shift)]["StartTime"])
+		    and long(system.date.toMillis(startTime)) not in [start for start, _isOpen in launchpad.store.shiftRows(lineName, shift, startTime)]):
+			launchpad.store.insert(launchpad.store.SHIFT, SHIFT_START_COLUMNS, params)
+	finally:
+		_ROWS.unlock()
 
 
-def openCurrentRows(lines=None):
-	"""Open a row for the hour and the shift in progress on the lines given, or all, where there is none; one that is there stays as it is."""
+def openCurrentRows(settled=0):
+	"""Open a row on every line for the hour and the shift in progress, where there is none and it began `settled` seconds ago or more."""
 	# The tag scripts open a row only when an hour or shift begins, so the one a seeding or a restart lands in would never be recorded.
 	now = system.date.now()
 	hourStart = _hourOf(now)
-	hours = launchpad.store.starts(launchpad.store.HOUR, hourStart)
-	for lineName in lines or getLineNames(BASE_TAG_FOLDER):
+	hours = None
+	for lineName in getLineNames(BASE_TAG_FOLDER):
 		lineValue = system.tag.readBlocking(["%s/%s" % (BASE_TAG_FOLDER, lineName)])[0].value
-		if lineValue is None:
+		# Between an import and the first Setup no line is enabled, and there may be nowhere to keep a row.
+		if lineValue is None or (settled and not lineValue["Enabled"]):
 			continue
-		if long(system.date.toMillis(hourStart)) not in hours.get(lineName, ()):
+		if hours is None:
+			hours = launchpad.store.starts(launchpad.store.HOUR, hourStart)
+		if system.date.secondsBetween(hourStart, now) >= settled and long(system.date.toMillis(hourStart)) not in hours.get(lineName, ()):
 			recordHourStart(system.date.getHour24(now), now, lineName, lineValue)
 		shift, shiftStart = lineValue["Schedule"]["CurrentShift"], _date(lineValue["Schedule"]["CurrentShiftStartTime"])
 		# The schedule publishes the two one after the other; without the start, a later call opens the row.
-		if shift and shiftStart and not launchpad.store.shiftRows(lineName, shift, shiftStart):
-			recordShiftStart(shift, lineName, lineValue, shiftStart)
+		if shift and shiftStart and system.date.secondsBetween(shiftStart, now) >= settled:
+			rows = launchpad.store.shiftRows(lineName, shift, shiftStart)
+			if not rows:
+				recordShiftStart(shift, lineName, lineValue, shiftStart)
+			elif settled and not [start for start, isOpen in rows if isOpen]:
+				# Closed by a schedule that left the shift and came straight back, as it does while tags load or a time is edited.
+				launchpad.store.update(launchpad.store.SHIFT, [
+					("line_name", launchpad.store.EQ, lineName), ("shift", launchpad.store.EQ, shift),
+					("shift_start", launchpad.store.EQ, system.date.fromMillis(max(rows)[0]))], ["shift_end"], [None])
 
 
 def makeHistory(lineName, tx=None, wanted=None):
@@ -976,6 +1190,7 @@ def healAnchors(logger=None):
 		for iv in INTERVALS:
 			for leaf in LEAVES:
 				paths.append("%s/%s/%s" % (linePath, iv, leaf))
+		paths += ["%s/Schedule/CurrentShift" % linePath, "%s/ShiftOee/CurrentInterval" % linePath]
 		values = system.tag.readBlocking(paths)
 
 		rawCount = values[0].value
@@ -991,7 +1206,7 @@ def healAnchors(logger=None):
 			"DayOee": system.date.setTime(now, 0, 0, 0),
 			"ShiftOee": shiftStart}
 
-		writePaths, writeValues, missed = [], [], []
+		writePaths, writeValues = [], []
 		for n, iv in enumerate(INTERVALS):
 			base = 4 + n * len(LEAVES)
 			start = values[base].value
@@ -1016,8 +1231,6 @@ def healAnchors(logger=None):
 			else:
 				continue
 
-			if startTime is not None and boundary is not None and startTime < boundary:
-				missed.append(iv)
 			# Rejects move with production, or Quality drops to zero.
 			for leaf, value in (("StartCounter", rawCount),
 			                    ("StartReject", rawReject),
@@ -1031,19 +1244,19 @@ def healAnchors(logger=None):
 				writeValues.append(value)
 			healed.append("Line %s %s: %s" % (i, iv, why))
 
-		if missed:
-			# The interval in progress began with the gateway off, so nothing has opened its rows yet.
-			openCurrentRows(["Line %s" % i])
-			shift = system.tag.readBlocking(["%s/Schedule/CurrentShift" % linePath])[0].value
-			if "ShiftOee" in missed and shift:
-				# What the schedule's own script writes at a change: without it the next change to an earlier shift goes unnoticed.
-				held = system.tag.readBlocking(["%s/ShiftOee/CurrentInterval" % linePath, "%s/Schedule/%s/ShiftSeconds" % (linePath, shift)])
-				for leaf, value in (("CurrentInterval", shift), ("PreviousInterval", held[0].value), ("Duration", held[1].value)):
-					writePaths.append("%s/ShiftOee/%s" % (linePath, leaf))
-					writeValues.append(value)
 		if writePaths:
 			system.tag.writeBlocking(writePaths, writeValues)
 
+		shift, counted = values[-2].value, values[-1].value
+		if shift and shift != counted and shiftStart is not None and system.date.secondsBetween(shiftStart, now) >= 5:
+			# What the schedule's own script writes at a change; missed, the next change to an earlier shift goes unnoticed.
+			seconds = system.tag.readBlocking(["%s/Schedule/%s/ShiftSeconds" % (linePath, shift)])[0].value
+			system.tag.writeBlocking(["%s/ShiftOee/%s" % (linePath, leaf) for leaf in ("CurrentInterval", "PreviousInterval", "Duration")],
+			                         [shift, counted, seconds])
+			healed.append("Line %s: shift %s had not begun" % (i, shift))
+
+	# An hour or a shift that began with the gateway off has no row yet: the tag scripts open one at a change only.
+	openCurrentRows(5)
 	if healed and logger:
 		logger.info("re-anchored %d interval(s): %s" % (len(healed), "; ".join(healed)))
 	return {"healed": len(healed), "detail": healed}

@@ -417,12 +417,14 @@ for (const [order, decimal, whole] of [['after', 'Beta', 'Alpha'], ['before', 'A
 test('Line View and Production Summary show figures with decimals, worked out by hand', async ({ page, go }) => {
   // Line 6, three days ago: four hours at 15 a minute that made 899 and rejected 1, twenty at 100 an hour that made 90.58 and rejected 2.53.
   // Made: 4 x 899 + 20 x 90.58 = 5407.6. Rejected: 4 x 1 + 20 x 2.53 = 54.6. Targets: 900 an hour, then 100.
-  // By shift, that day: 5000, then 90.58 twice. By day, with the day before it: whole units first, then 5407.6.
+  // By shift, that day: 5000 of 6000 with 15 rejects, then 90.58 of 100.55 with 2.53, twice. By day, with one of whole units before it:
+  // 19200 of 21600 with 48, then 5407.6 of 4 x 900 + 20 x 100.04 = 5600.8 with 54.6.
   const day3 = day(3); const day4 = day(4);
-  const before = await t.setHours('Line 6', day4, Array(24).fill({ target_rate: 15, hour_production_count: 800 }));
-  const shiftsWere = await t.setShifts('Line 6', day3, [5000, 90.58, 90.58]);
-  const had = await t.setHours('Line 6', day3, [...Array(24).keys()].map((h) => (h < 4 ? { target_rate: 15, hour_production_count: 899, hour_reject_count: 1 }
-    : { target_rate: 100 / 60, hour_production_count: 90.58, hour_reject_count: 2.53 })));
+  const before = await t.setHours('Line 6', day4, Array(24).fill({ target_rate: 15, hour_production_count: 800, target_production_count: 900, hour_reject_count: 2 }));
+  const shiftsWere = await t.setShifts('Line 6', day3, [[5000, 6000, 15], [90.58, 100.55, 2.53], [90.58, 100.55, 2.53]]
+    .map(([a, b, c]) => ({ shift_production_count: a, target_production_count: b, shift_reject_count: c })));
+  const had = await t.setHours('Line 6', day3, [...Array(24).keys()].map((h) => (h < 4 ? { target_rate: 15, hour_production_count: 899, target_production_count: 900, hour_reject_count: 1 }
+    : { target_rate: 100 / 60, hour_production_count: 90.58, target_production_count: 100.04, hour_reject_count: 2.53 })));
   const pick = async () => {
     const input = (n) => page.locator('.ia_dateTimeInputComponent:visible input').nth(n);
     await becomes("yesterday's dates in the fields", async () => [await input(0).inputValue(), await input(1).inputValue()], [au(day(1)), au(day(1))]);
@@ -439,10 +441,11 @@ test('Line View and Production Summary show figures with decimals, worked out by
     await becomes('an hour of it', async () => (await table(page).innerText()).includes('90.58') || (await table(page).innerText()).split(/\s+/).filter((x) => x === '91').length, (v) => v === true || v > 0);
     const column = async () => (await table(page).innerText()).replace(/\s+/g, ' ');
     await choose(page, drops(page).nth(1), 'Shift');
-    await becomes('its three shifts', async () => ((await column()).match(/\b(5,000|90\.58|91|90)(?= )/g) || []).filter((x) => x !== '90'), (v) => v.includes('5,000') && v.filter((x) => x === '90.58' || x === '91').length >= 2);
+    const counts = async (starts) => [...(await column()).matchAll(new RegExp(`${starts} ([\\d,.]+) ([\\d,.]+) ([\\d,.]+) `, 'g'))].map((m) => m.slice(1, 4).join(' '));
+    await becomes('made, target and rejects of its three shifts', () => counts('\\d\\d:00:00'), ['5,000 6,000 15', '91 101 3', '91 101 3']);
     await choose(page, drops(page).nth(1), 'Day');
     await t.pickDay(page, page.locator('.ia_dateTimeInputComponent:visible input').nth(0), day4);
-    await becomes('both days, the second with its decimals', async () => [/\b19,200\b/.test(await column()), /\b5,40(7\.6|8)\b/.test(await column())], [true, true]);
+    await becomes('made, target and rejects of both days', () => counts('Line 6 \\d\\d/\\d\\d/\\d{4}'), ['19,200 21,600 48', '5,408 5,601 55']);
     await go('OEE', '/line-view');
     await choose(page, drops(page).first(), 'Line 6');
     await button(page, 'Historical').click();

@@ -96,6 +96,48 @@ test('OEE route: heal restarts an interval whose anchor is wrong, and leaves a h
   await act('OEE', 'initDemoTags');
 }, { serial: true });
 
+test('OEE route: heal opens the row of an hour that has none, and opens that of a shift in progress again', async () => {
+  // What a schedule that leaves a shift and comes straight back does to the row, and what an hour begun with the gateway off lacks.
+  const hour = new Date((await ask({ read: ['[System]Gateway/CurrentDateTime'] }))[0].value).setMinutes(0, 0, 0);
+  const L3 = `${t.TAGS}OEE/Demo/Line 3`;
+  const [shift, start] = (await ask({ read: [`${L3}/Schedule/CurrentShift`, `${L3}/Schedule/CurrentShiftStartTime`] })).map((r) => +new Date(r.value));
+  const d = new Date(start); const pad = (n) => String(n).padStart(2, '0'); const file = `launchpad-oee/shift/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  const mine = (r) => r.line_name === 'Line 3' && Number(r.shift) === shift && r.shift_start === start;
+  const ends = async () => (EDGE ? t.stored(file).filter(mine).map((r) => r.shift_end || null)
+    : (await sql('OEE', 'SELECT shift_end FROM ex_launchpad_oee_shift WHERE line_name = ? AND shift = ? AND shift_start = ?', ['Line 3', shift, start])).map(([end]) => end));
+  const hours = async () => (EDGE ? t.storedDays('hour').filter((r) => r.line_name === 'Line 3' && r.hour_timestamp === hour).length : one('OEE', `${HOUR} WHERE line_name = 'Line 3' AND hour_timestamp = ?`, [hour]));
+  await becomes('the shift open', ends, [null]);
+  // The same check runs by itself on the minute: keep clear of it until both are seen gone.
+  await becomes('the middle of a minute', () => new Date().getSeconds(), (v) => v > 4 && v < 45, 25000);
+  if (EDGE) {
+    t.editStore(file, (rows) => { rows.find(mine).shift_end = Date.now(); });
+    const h = new Date(hour); t.editStore(`launchpad-oee/hour/${h.getFullYear()}-${pad(h.getMonth() + 1)}-${pad(h.getDate())}.json`, (rows) => rows.filter((r) => r.line_name !== 'Line 3' || r.hour_timestamp !== hour));
+  } else {
+    await ask({ update: 'UPDATE ex_launchpad_oee_shift SET shift_end = ? WHERE line_name = ? AND shift = ? AND shift_start = ?', args: [Date.now(), 'Line 3', shift, start], db: 'OEE' });
+    await ask({ update: 'DELETE FROM ex_launchpad_oee_hour WHERE line_name = ? AND hour_timestamp = ?', args: ['Line 3', hour], db: 'OEE' });
+  }
+  same([(await ends()).map((e) => e > 0), await hours()], [[true], 0], 'the shift closed, the hour gone');
+  // The first two minutes of an hour or a shift belong to the tag scripts.
+  await becomes('the shift open again, in the same row, and a row for the hour', async () => { await act('OEE', 'heal'); return [await ends(), await hours()]; }, [[null], 1], 130000);
+}, { serial: true });
+
+test('OEE: a shift switched off and on twice within a minute has one open row again', async () => {
+  const L4 = `${t.TAGS}OEE/Demo/Line 4/Schedule`;
+  const shift = Number(await tag('OEE/Demo/Line 4/Schedule/CurrentShift'));
+  const open = async () => (EDGE ? t.storedDays('shift').filter((r) => r.line_name === 'Line 4' && r.shift_end == null).map((r) => Number(r.shift))
+    : (await sql('OEE', "SELECT shift FROM ex_launchpad_oee_shift WHERE line_name = 'Line 4' AND shift_end IS NULL")).map(([n]) => Number(n)));
+  await becomes('the shift open', open, [shift], 70000);
+  await becomes('the start of a minute', () => new Date().getSeconds(), (v) => v > 4 && v < 20, 50000);
+  for (const on of [false, true, false, true]) {
+    await ask({ write: { [`${L4}/${shift}/ShiftEnabled`]: on } });
+    await becomes(on ? 'the shift on' : 'the shift off', async () => Number(await tag('OEE/Demo/Line 4/Schedule/CurrentShift')), on ? shift : 0);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  await becomes('one open row', open, [shift], 75000);
+  await new Promise((r) => setTimeout(r, 62000));
+  same(await open(), [shift], 'open rows a minute later');
+}, { serial: true });
+
 test('OEE route: initTables leaves existing tables alone; seedHistory replaces the history', async () => {
   const before = EDGE ? 0 : await one('OEE', HOUR);
   same((await act('OEE', 'initTables')).skipped, 'OEE tables already present', 'initTables');

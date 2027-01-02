@@ -94,7 +94,7 @@ const mine = {
     return out;
   },
 };
-let before;
+let before; let counted;
 
 if (UPGRADE) {
   test('the older release is installed, set up and used', async ({ ctx }) => {
@@ -109,6 +109,7 @@ if (UPGRADE) {
       if (EDGE) mine.edit('launchpad-kpi/ex_lp_dashboards.json', (rows) => Object.assign(rows.find((b) => b.id === 2), { name: 'Mine', row_gutter_size: 9 }));
       else await ask({ update: "UPDATE ex_lp_dashboards SET name = 'Mine', row_gutter_size = 9 WHERE id = 2", db: 'KPI' });
     }
+    if (PROJECTS.includes('OEE')) counted = await tag('OEE/Demo/Line 2/ShiftOee/ProductionCount');
     before = await mine.history();
     ok([...(before.hour || []), ...(before.shift || [])].every((n) => n > 0) && (OLD_MONTH || !(before.samples < 50)), `history to keep: ${JSON.stringify(before)}`);
   }, { serial: true, before: true });
@@ -203,6 +204,11 @@ if (UPGRADE) {
     if (OLD_MONTH && before.samples < 50) { ok(now.samples >= 90, `yesterday's samples, which only this release can seed: ${now.samples}`); now.samples = before.samples; }
     same(now, before, "yesterday's hours, shifts and samples, and their production");
     if (PROJECTS.includes('OEE')) {
+      // The shift the upgrade fell in, and the restart it asks for: one row, with what the older release had counted.
+      const open = async () => (EDGE ? t.storedDays('shift').filter((r) => r.line_name === 'Line 2' && r.shift_end == null).map((r) => r.shift_production_count)
+        : (await sql('OEE', "SELECT shift_production_count FROM ex_launchpad_oee_shift WHERE line_name = 'Line 2' AND shift_end IS NULL")).map(([n]) => n));
+      ok(counted > 0, `line 2 had made ${counted} in its shift before the upgrade`);
+      await becomes(`the shift in progress, ${counted} made before the upgrade`, open, (v) => v.length === 1 && v[0] >= counted, 70000);
       await t.ownSettings.check('after the upgrade, Setup and the restart');
       same(await mine.rates(), [['cases', 7.5, 'minute']], 'the rate');
       // On the page as well: the older release's table calls the column whole, and the rate before this one is.

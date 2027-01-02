@@ -883,7 +883,7 @@
                       "props.text": {
                         "binding": {
                           "config": {
-                            "expression": "\"Delete \" + {..../Actions.custom.deleting} + \"?\""
+                            "expression": "if({..../Actions.custom.deleting} = {...../AddEdit.custom.editing}, \"Delete \" + {..../Actions.custom.deleting} + \"?\", \"\")"
                           },
                           "type": "expr"
                         }
