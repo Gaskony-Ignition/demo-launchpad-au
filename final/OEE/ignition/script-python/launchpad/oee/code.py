@@ -686,6 +686,12 @@ def goOn(logger):
 		for iv in ("Hour", "Shift", "Day"):
 			start, counter, reject, elapsed, running, down, history = [v.value for v in tags[iv]]
 			history = [[history.getValueAt(r, c) for c in range(6)] for r in range(history.rowCount)]
+			# A PLC counter that goes back to zero in the moment the line starts is allowed for by two tag scripts, and what it
+			# had stays in. No line makes that in so short a time: what was made is what the counter shows since.
+			most = 3 * (rate or 15) * max(elapsed, 60) / 60.0 + 10
+			if iv != "Day" and raw - counter > most and system.date.toMillis(start) >= system.date.toMillis(hour if iv == "Hour" else rows.get(iv, (0, 0, 0, start))[3]) + 1000:
+				counter = 0 if raw <= most else raw
+				reject = 0 if rawReject <= raw - counter else rawReject
 			since = [(raw - counter) * factor, sum([h[3] / 60.0 * h[1] for h in history]), (rawReject - reject) * rejectFactor, running, elapsed, down, 0]
 			if iv == "Day":
 				# The day has no row of its own: it is its hours before this one, and this one.
